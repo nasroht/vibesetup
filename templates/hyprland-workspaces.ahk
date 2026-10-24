@@ -99,22 +99,32 @@ SetTimer(OrganizeWorkspaces, -1000)
 ; ==============================================================================
 global cheatSheetGui := ""
 
+CloseCheatSheet() {
+    global cheatSheetGui
+    if (cheatSheetGui is Gui) {
+        try {
+            cheatSheetGui.Destroy()
+        }
+        cheatSheetGui := ""
+    }
+}
+
 ToggleCheatSheet() {
     global cheatSheetGui
-    if (cheatSheetGui != "" && WinExist("ahk_id " . cheatSheetGui.Hwnd)) {
-        cheatSheetGui.Destroy()
-        cheatSheetGui := ""
+    if (cheatSheetGui is Gui) {
+        CloseCheatSheet()
         return
     }
 
     g := Gui("+AlwaysOnTop -Caption +ToolWindow +Border", "VibeSetup Shortcuts")
+    cheatSheetGui := g
     g.BackColor := "1e1e2e" ; Catppuccin Mocha base
 
     g.SetFont("s14 bold cCBA6F7", "Segoe UI Variable Display")
     g.AddText("w680 Center", "⚡ Sovereign Mesh Hotkey Cheat Sheet")
 
     g.SetFont("s9 cA6ADC8", "Segoe UI")
-    g.AddText("w680 Center", "Press Alt + < or Escape to dismiss  |  Editable via templates/cheatsheet.json")
+    g.AddText("w680 Center", "Press Alt + < (or Alt + F1 or Escape) to dismiss  |  Editable via templates/cheatsheet.json")
     g.AddText("w680 0x10", "") ; Divider line
 
     ; Column 1: Workspaces & Routing
@@ -152,9 +162,9 @@ ToggleCheatSheet() {
     g.AddText("w320", "Win + Home`t`tMinimize inactive windows")
     g.AddText("w320", "Win + V`t`tClipboard history manager")
 
-    g.OnEvent("Escape", (*) => (g.Destroy(), cheatSheetGui := ""))
+    g.OnEvent("Escape", (*) => CloseCheatSheet())
+    g.OnEvent("Close", (*) => CloseCheatSheet())
     g.Show("Center")
-    cheatSheetGui := g
 }
 
 ; -----------------------------------------------------------------------------
@@ -187,9 +197,13 @@ ToggleCheatSheet() {
 ; Hotkeys: Workspace Utility, Quake Terminal & Cheat Sheet HUD
 ; -----------------------------------------------------------------------------
 !+o::OrganizeWorkspaces()
-!sc056::ToggleCheatSheet() ; Norwegian < key (VK_OEM_102 between Left Shift & Z)
-!<::ToggleCheatSheet()
-!/::ToggleCheatSheet() ; Fallback alias
+
+; Cheat sheet toggle hotkeys (Norwegian < key has VK 0xE2 and SC 0x056)
+!vkE2::ToggleCheatSheet()
+!sc056::ToggleCheatSheet()
+!+vkE2::ToggleCheatSheet()
+!+sc056::ToggleCheatSheet()
+!F1::ToggleCheatSheet() ; Universal fallback: Alt + F1
 
 ; Quake Terminal Dropdown Toggle (Alt + Space)
 ToggleQuakeTerminal() {

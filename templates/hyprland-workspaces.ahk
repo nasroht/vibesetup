@@ -114,7 +114,7 @@ ToggleCheatSheet() {
     g.AddText("w680 Center", "⚡ Sovereign Mesh Hotkey Cheat Sheet")
 
     g.SetFont("s9 cA6ADC8", "Segoe UI")
-    g.AddText("w680 Center", "Press Alt + / or Escape to dismiss  |  Editable via templates/cheatsheet.json")
+    g.AddText("w680 Center", "Press Alt + < or Escape to dismiss  |  Editable via templates/cheatsheet.json")
     g.AddText("w680 0x10", "") ; Divider line
 
     ; Column 1: Workspaces & Routing
@@ -148,7 +148,7 @@ ToggleCheatSheet() {
     g.AddText("w320 xs", "⚡ Quick Summons & Shell")
     g.SetFont("s9 cCDD6F4", "Consolas")
     g.AddText("w320", "Alt + Space`t`tQuake Terminal dropdown")
-    g.AddText("w320", "Alt + /`t`tToggle this cheat sheet")
+    g.AddText("w320", "Alt + <`t`tToggle this cheat sheet")
     g.AddText("w320", "Win + Home`t`tMinimize inactive windows")
     g.AddText("w320", "Win + V`t`tClipboard history manager")
 
@@ -187,7 +187,9 @@ ToggleCheatSheet() {
 ; Hotkeys: Workspace Utility, Quake Terminal & Cheat Sheet HUD
 ; -----------------------------------------------------------------------------
 !+o::OrganizeWorkspaces()
-!/::ToggleCheatSheet()
+!sc056::ToggleCheatSheet() ; Norwegian < key (VK_OEM_102 between Left Shift & Z)
+!<::ToggleCheatSheet()
+!/::ToggleCheatSheet() ; Fallback alias
 
 ; Quake Terminal Dropdown Toggle (Alt + Space)
 ToggleQuakeTerminal() {

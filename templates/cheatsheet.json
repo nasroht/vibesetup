@@ -50,7 +50,7 @@
       "color": "#f38ba8",
       "shortcuts": [
         { "keys": "Alt + Space", "action": "Summon Quake Dropdown Terminal anywhere" },
-        { "keys": "Alt + /", "action": "Toggle this Cheat Sheet HUD overlay" },
+        { "keys": "Alt + <", "action": "Toggle this Cheat Sheet HUD overlay" },
         { "keys": "Win + V", "action": "Clipboard History Manager" },
         { "keys": "Win + Shift + S", "action": "Snipping Tool area screenshot" }
       ]

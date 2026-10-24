@@ -647,6 +647,7 @@ Stop-Process -Name explorer -Force
 | `Alt + 6..9` | `workspace, 6..9` | Switch to Desktop 6 through 9 (auto-created on demand) |
 | `Alt + Shift + 1..9` | `movetoworkspace, 1..9` | Move currently active window to Desktop 1..9 & follow |
 | `Alt + Shift + O` | *Auto-Organize* | Route all running apps to their home workspaces instantly |
+| `Alt + <` | *Help Overlay* | Toggle floating Cheat Sheet HUD overlay (`<` next to Left Shift) |
 
 * **Hands-Off Startup:** A shortcut (`HyprlandWorkspaces.lnk`) in `shell:startup` launches the script silently in the background at logon.
 

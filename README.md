@@ -384,6 +384,30 @@ open -a Amethyst
   * **2+ Windows on a Space:** Automatically **divided 50/50** (and further split as more windows open, with a `6px` gap).
   * **Remember Which Virtual Desktop Apps Open On:** Switch to the desired native Space, **right-click the app icon in the Dock -> Options -> Assign To -> This Desktop**.
 
+# **Cross-Device Clipboard & Peripheral Sharing (Mac to Windows)**
+
+To seamlessly share your clipboard and control both your MacBook Pro and Windows PC (`miniwin`) with a single mouse and keyboard:
+
+* **KDE Connect (Dedicated Real-Time Clipboard Sync):**
+  Syncs clipboard content automatically in the background over local Wi-Fi or Tailscale with end-to-end TLS encryption:
+
+```bash
+brew install --cask kde-connect
+```
+
+* **Deskflow (Shared Mouse & Keyboard Virtual KVM):**
+  Allows your mouse cursor to glide across screen edges between Mac and Windows:
+
+```bash
+curl -LO https://github.com/deskflow/deskflow/releases/download/v1.27.0/deskflow-1.27.0-macos-arm64.dmg
+hdiutil attach deskflow-1.27.0-macos-arm64.dmg
+cp -R /Volumes/Deskflow/Deskflow.app /Applications/
+hdiutil detach /Volumes/Deskflow
+rm deskflow-1.27.0-macos-arm64.dmg
+```
+
+  * **Important Configuration:** In **Deskflow Settings**, uncheck **"Share Clipboard"** so Deskflow handles mouse/keyboard redirection exclusively, while **KDE Connect** handles 100% of the clipboard synchronization without race conditions or echo loops.
+
 # **Part Two: Windows Setup (The Speed Node & Gaming Rig)**
 
 Your Windows machine serves as your primary desktop workspace and high refresh rate gaming station. When you are coding, its RTX 5080 (16GB VRAM) powers `vibe-fast` at over 110 tokens per second. When you launch a game, it automatically frees 100% of your VRAM and lets the MacBook take over silently.
@@ -599,6 +623,28 @@ git config --global core.excludesFile "$HOME/.config/git/ignore"
 * Configure your `agents.md` in your repositories to use:  
   * `vibe-fast` (`http://mac-llm:4000/v1`) for git commit messages, single file Lua edits, and unit test scaffolding.  
   * `vibe-deep` (`http://mac-llm:4000/v1`) for multi file Go concurrency refactors, Rails migrations, and executing steps from `plan.md`.
+
+# **Cross-Device Clipboard & Peripheral Sharing (Windows to Mac)**
+
+Pair your Windows PC (`miniwin`) with your MacBook Pro for seamless mouse/keyboard redirection and real-time clipboard sync:
+
+* **KDE Connect (Dedicated Real-Time Clipboard Sync):**
+  Install KDE Connect via Winget:
+
+```powershell
+winget install KDE.KDEConnect
+```
+
+  Launch KDE Connect from the Start Menu, locate `mac-llm` on your local network or Tailscale, and click **Pair**.
+
+* **Deskflow (Shared Mouse & Keyboard Virtual KVM):**
+  Install Deskflow via Winget (or download `deskflow-1.27.0-win-x64.msi` from GitHub Releases):
+
+```powershell
+winget install deskflow.deskflow
+```
+
+  * In **Deskflow Settings**, uncheck **"Share Clipboard"** so Deskflow manages mouse and keyboard movement cleanly while KDE Connect manages background clipboard sharing.
 
 # **Part Three: iOS Setup (Mobile Architecture & Plan Generator)**
 

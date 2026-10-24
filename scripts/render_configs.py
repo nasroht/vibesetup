@@ -60,7 +60,7 @@ TEMPLATES_DIR = os.path.join(REPO_ROOT, "templates")
 
 def load_inventory():
     nodes = {}
-    for path in glob.glob(os.path.join(INVENTORY_DIR, "*.yaml")):
+    for path in sorted(glob.glob(os.path.join(INVENTORY_DIR, "*.yaml"))):
         with open(path, "r", encoding="utf-8") as f:
             data = load_yaml(f.read())
             nodes[data["name"]] = data
@@ -69,7 +69,7 @@ def load_inventory():
 def render_mac_litellm_config(nodes):
     """Renders litellm-config.yaml for mac-llm, pooling all Windows nodes under vibe-fast."""
     mac_node = nodes.get("mac-llm", {})
-    win_nodes = [n for n in nodes.values() if n.get("os") == "windows"]
+    win_nodes = sorted([n for n in nodes.values() if n.get("os") == "windows"], key=lambda x: x["name"])
     
     lines = [
         "# ==============================================================================",

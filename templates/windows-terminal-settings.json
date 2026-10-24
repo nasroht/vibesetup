@@ -1,4 +1,4 @@
-{
+﻿{
   "$help": "https://aka.ms/terminal-documentation",
   "$schema": "https://aka.ms/terminal-profiles-schema",
   "showTabsInTitlebar": true,
@@ -22,7 +22,7 @@
       "colorScheme": "Catppuccin Mocha",
       "cursorShape": "filledBox",
       "font": {
-        "face": "JetBrainsMono Nerd Font",
+        "face": "JetBrainsMono NF",
         "size": 14
       },
       "opacity": 85,
@@ -56,3 +56,4 @@
     }
   ]
 }
+

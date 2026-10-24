@@ -674,10 +674,18 @@ Register-ScheduledTask -TaskName "VibeSetup-VRAMGuard-Boot" -Action $action -Tri
 To guarantee zero downtime if `mac-llm` reboots or undergoes maintenance, configure a mirror standby LiteLLM proxy on Windows:
 
 * **Configuration (`templates/litellm-config-miniwin.yaml`):** Routes `vibe-fast` locally (`http://127.0.0.1:1234/v1`) and forwards `vibe-deep` to `mac-llm` over Tailscale, backed by the identical multi-pool Gemini cloud safety net.
-* **Launch Script (`templates/start-ai-gateway.ps1`):**
+* **Secure Secret Storage (Windows Credential Manager / DPAPI):**
+  Matching the macOS Keychain architecture, secrets are stored in **Windows Credential Manager** (encrypted with Windows DPAPI under your user account) or `Microsoft.PowerShell.SecretManagement`—never as plaintext environment variables in the Windows Registry:
   ```powershell
-  # Set User-level GEMINI_API_KEY for cloud safety net failover
-  [System.Environment]::SetEnvironmentVariable("GEMINI_API_KEY", "your-api-key", "User")
+  # Option A: Interactive prompt (hidden input, no secret in PowerShell history)
+  .\templates\manage-secrets.ps1 -Set GEMINI_API_KEY
+
+  # Option B: Built-in Windows cmdkey CLI
+  cmdkey /generic:GEMINI_API_KEY /user:$env:USERNAME /pass:your-google-ai-studio-key
+  ```
+* **Launch Script (`templates/start-ai-gateway.ps1`):**
+  Loads `GEMINI_API_KEY` directly from Windows Credential Manager into ephemeral process memory, automatically purges any legacy plaintext `GEMINI_API_KEY` registry entries, binds to your Tailscale IP, and starts the standby proxy:
+  ```powershell
   .\templates\start-ai-gateway.ps1
   ```
 * **Client Redundancy:** In `opencode.json` and `continue-config.yaml`, add `http://miniwin:4000/v1` as standby fallback.

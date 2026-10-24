@@ -509,30 +509,6 @@ chmod +x templates/configure-macos-keyboard.sh
   * **Full Keyboard Access (`AppleKeyboardUIMode = 2`):** Enables Windows-style `Tab` key navigation across all buttons in modal dialogs and alerts.
 * **Important Note:** You must **log out and log back in** (or restart your Mac) for active applications to pick up the new key repeat speed.
 
-# **Cross-Device Clipboard & Peripheral Sharing (Mac to Windows)**
-
-To seamlessly share your clipboard and control both your MacBook Pro and Windows PC (`miniwin`) with a single mouse and keyboard:
-
-* **KDE Connect (Dedicated Real-Time Clipboard Sync):**
-  Syncs clipboard content automatically in the background over local Wi-Fi or Tailscale with end-to-end TLS encryption:
-
-```bash
-brew install --cask kde-connect
-```
-
-* **Deskflow (Shared Mouse & Keyboard Virtual KVM):**
-  Allows your mouse cursor to glide across screen edges between Mac and Windows:
-
-```bash
-curl -LO https://github.com/deskflow/deskflow/releases/download/v1.27.0/deskflow-1.27.0-macos-arm64.dmg
-hdiutil attach deskflow-1.27.0-macos-arm64.dmg
-cp -R /Volumes/Deskflow/Deskflow.app /Applications/
-hdiutil detach /Volumes/Deskflow
-rm deskflow-1.27.0-macos-arm64.dmg
-```
-
-  * **Important Configuration:** In **Deskflow Settings**, uncheck **"Share Clipboard"** so Deskflow handles mouse/keyboard redirection exclusively, while **KDE Connect** handles 100% of the clipboard synchronization without race conditions or echo loops.
-
 # **Part Two: Windows Setup (The Speed Node & Gaming Rig)**
 
 Your Windows machine serves as your primary desktop workspace and high refresh rate gaming station. When you are coding, its RTX 5080 (16GB VRAM) powers `vibe-fast` at over 60 tokens per second with full 16,384 context length resident in dedicated GDDR7 memory. When you launch a game, it automatically frees 100% of your VRAM and lets the MacBook take over silently.
@@ -842,28 +818,6 @@ git config --global alias.vibe-commit 'commit -m "ai"'
   * `vibe-fast` (`http://mac-llm:4000/v1`) for git commit messages, reactive edits, and unit test scaffolding.  
   * `vibe-deep` (`http://mac-llm:4000/v1`) for multi-file Go concurrency refactors, Rails migrations, and milestone execution.
 
-# **Cross-Device Clipboard & Peripheral Sharing (Windows to Mac)**
-
-Pair your Windows PC (`miniwin`) with your MacBook Pro for seamless mouse/keyboard redirection and real-time clipboard sync:
-
-* **KDE Connect (Dedicated Real-Time Clipboard Sync):**
-  Install KDE Connect via Winget:
-
-```powershell
-winget install KDE.KDEConnect
-```
-
-  Launch KDE Connect from the Start Menu, locate `mac-llm` on your local network or Tailscale, and click **Pair**.
-
-* **Deskflow (Shared Mouse & Keyboard Virtual KVM):**
-  Install Deskflow via Winget (or download `deskflow-1.27.0-win-x64.msi` from GitHub Releases):
-
-```powershell
-winget install deskflow.deskflow
-```
-
-  * In **Deskflow Settings**, uncheck **"Share Clipboard"** so Deskflow manages mouse and keyboard movement cleanly while KDE Connect manages background clipboard sharing.
-
 # **Cross-Device Remote Execution (SSH between Mac & Windows)**
 
 Set up bidirectional passwordless SSH so you or your AI coding agents can execute commands across both devices seamlessly:
@@ -927,6 +881,18 @@ Instead of traditional RDP (which requires passwords, lacks hardware gaming supp
   brew install --cask moonlight
   ```
   Open Moonlight, select `miniwin`, enter the 4-digit PIN in Sunshine's web portal, and enjoy 120Hz remote PC gaming and full Antigravity desktop control with native macOS trackpad and Bluetooth game controller support.
+
+  * **Essential Moonlight macOS Shortcuts:**
+    | Action | Shortcut |
+    | :--- | :--- |
+    | **Disconnect & Exit stream** | **`Ctrl + Option + Shift + Q`** |
+    | **Toggle Fullscreen / Windowed** | **`Ctrl + Option + Shift + F`** |
+    | **Release Mouse Capture** (unlocks cursor to Mac) | **`Ctrl + Option + Shift + Z`** |
+    | **Toggle Performance Stats / Overlay** | **`Ctrl + Option + Shift + C`** |
+
+  * **Recommended Client Settings (Moonlight Gear Icon):**
+    * In **Input Settings**, uncheck *"Capture system keyboard shortcuts like Alt+Tab"* so native macOS shortcuts (`Cmd + Tab`, `Cmd + Space` for Raycast/Spotlight, 3-finger trackpad swipes) always remain functional and never trap you inside Windows.
+    * Under **Display Mode**, choose **Borderless Windowed** or **Windowed** for frictionless switching between macOS apps and the Windows stream.
 * **iPhone & iPad Client:**
   Install **Moonlight** from the iOS App Store. Connect over Tailscale from anywhere to edit code in Antigravity or play games on the go with touch mouse emulation or a mobile gamepad.
 * **VRAM Guard Auto-Arbitration:**

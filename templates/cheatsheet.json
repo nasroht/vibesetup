@@ -49,7 +49,7 @@
       "name": "Quick Launch & Utilities",
       "color": "#f38ba8",
       "shortcuts": [
-        { "keys": "Ctrl + Alt + Enter", "action": "Summon Quake Dropdown Terminal anywhere" },
+        { "keys": "Alt + 3", "action": "Jump to Desktop 3: Term (Dedicated Terminal Workspace)" },
         { "keys": "Alt + <", "action": "Toggle this Cheat Sheet HUD overlay" },
         { "keys": "Win + V", "action": "Clipboard History Manager" },
         { "keys": "Win + Shift + S", "action": "Snipping Tool area screenshot" }

@@ -3,20 +3,8 @@
   "$schema": "https://aka.ms/terminal-profiles-schema",
   "showTabsInTitlebar": true,
   "confirmCloseAllTabs": false,
-  " copyFormatting": "none",
+  "copyFormatting": "none",
   "copyOnSelect": false,
-  "actions": [
-    {
-      "command": {
-        "action": "GlobalSummon",
-        "name": "_quake",
-        "dropdownDuration": 150,
-        "monitor": "any",
-        "toggleVisibility": true
-      },
-      "keys": "ctrl+alt+enter"
-    }
-  ],
   "profiles": {
     "defaults": {
       "colorScheme": "Catppuccin Mocha",
@@ -56,4 +44,3 @@
     }
   ]
 }
-

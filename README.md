@@ -574,9 +574,9 @@ Use a **Native-First Hybrid Approach** on Windows so your RTX 5080 and system RA
   * Store Ruby on Rails repositories inside the **WSL2 Linux filesystem** (`~/Projects`), never under `/mnt/c/`.
   * When finished working on Rails, run `wsl --shutdown` in PowerShell to immediately reclaim 100% of the VM's memory.
 
-# **Configure Windows Terminal (Ghostty Equivalent: Catppuccin Mocha + `Ctrl + Alt + Enter` Quake Dropdown) for PowerShell & CMD**
+# **Configure Windows Terminal (Ghostty Equivalent: Catppuccin Mocha + 85% Acrylic Blur) for PowerShell & CMD**
 
-Windows Terminal natively supports every feature from your macOS Ghostty config (`Catppuccin Mocha`, `85%` Acrylic blur, `JetBrainsMono Nerd Font`, and `Ctrl + Alt + Enter` global dropdown summon) across **PowerShell 7, Windows PowerShell, CMD, and WSL2** simultaneously.
+Windows Terminal natively supports every feature from your macOS Ghostty config (`Catppuccin Mocha`, `85%` Acrylic blur, and `JetBrainsMono Nerd Font`) across **PowerShell 7, Windows PowerShell, CMD, and WSL2** simultaneously. Terminal is dedicated to **Desktop 3 (`Term`)**, accessible via **`Alt + 3`** from anywhere.
 
 * Install **PowerShell 7**, **Starship**, **`eza`**, **Clink** (for `cmd.exe`), **`mods`**, **`aichat`**, **`opencode`**, **`luacheck`**, and **`gitleaks`** via Winget and Scoop, and install **JetBrainsMono Nerd Font** globally (`-g`) so both modern Windows Terminal and classic Command Prompt GDI renderers have direct access to `C:\Windows\Fonts`:
 
@@ -591,7 +591,7 @@ scoop install -g JetBrainsMono-NF
 * **Enable System-Wide Unicode UTF-8 (Reboot required):**
   Open Region Administrative Settings (`intl.cpl`), click **Change system locale...**, tick **"Beta: Use Unicode UTF-8 for worldwide language support"**, and reboot. This permanently sets Windows Active Code Page (`ACP = 65001` and `OEMCP = 65001`) across all Win32 applications, PowerShell, and Command Prompt.
 
-* Apply the Ghostty-matching **Windows Terminal `settings.json`** ([`templates/windows-terminal-settings.json`](templates/windows-terminal-settings.json)) so `Ctrl + Alt + Enter` toggles the global Quake terminal and all shells (PowerShell & CMD) inherit Catppuccin Mocha + 85% Acrylic blur:
+* Apply the Ghostty-matching **Windows Terminal `settings.json`** ([`templates/windows-terminal-settings.json`](templates/windows-terminal-settings.json)) so all shells (PowerShell & CMD) inherit Catppuccin Mocha + 85% Acrylic blur:
 
 ```powershell
 Copy-Item ".\templates\windows-terminal-settings.json" "$env:LOCALAPPDATA\Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState\settings.json" -Force

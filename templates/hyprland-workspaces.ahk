@@ -3,99 +3,34 @@
 Persistent(true)
 
 ; ==============================================================================
-; Hyprland-style Workspaces & Hotkey HUD for Windows 11
-; Alt + 1..9         : Instant switch to Desktop 1..9
+; Hyprland-style Workspaces for Windows 11
+; Alt + 1..9         : Instant switch to Desktop 1..9 (0ms snap)
 ; Alt + Shift + 1..9   : Move active window to Desktop 1..9 & follow
-; Alt + Shift + O      : Re-organize all windows into their designated home desktops
-; Alt + / (or Alt + ?) : Toggle Floating Hotkey Cheat Sheet HUD
+; Alt + < (or Alt+F1)  : Toggle Floating Hotkey Cheat Sheet HUD
 ; ==============================================================================
 
-dllPath := A_ScriptDir . "\VirtualDesktopAccessor.dll"
-if !FileExist(dllPath) {
-    dllPath := "C:\Scripts\VirtualDesktopAccessor.dll"
+global vdExe := "C:\Scripts\VirtualDesktop11.exe"
+if !FileExist(vdExe) {
+    vdExe := A_ScriptDir . "\VirtualDesktop11.exe"
 }
 
-if !FileExist(dllPath) {
-    MsgBox("VirtualDesktopAccessor.dll not found at: " . dllPath, "Hyprland Workspaces Error", 16)
-    ExitApp(1)
-}
-
-hDll := DllCall("LoadLibrary", "Str", dllPath, "Ptr")
-if !hDll {
-    MsgBox("Failed to load VirtualDesktopAccessor.dll", "Hyprland Workspaces Error", 16)
-    ExitApp(1)
-}
-
-; Tray Menu
-A_IconTip := "Hyprland Workspaces & Hotkeys (Alt+/ for Help)"
+; Tray tooltip
+A_IconTip := "Hyprland Workspaces (Alt+1..9)"
 
 ; Switch directly to desktop index (0-indexed: 0 = Desktop 1, etc.)
 SwitchToDesktop(targetIndex) {
-    global hDll
-    count := DllCall("VirtualDesktopAccessor.dll\GetDesktopCount", "Int")
-    while (count <= targetIndex) {
-        DllCall("VirtualDesktopAccessor.dll\CreateDesktop")
-        count := DllCall("VirtualDesktopAccessor.dll\GetDesktopCount", "Int")
-    }
-    DllCall("VirtualDesktopAccessor.dll\GoToDesktopNumber", "Int", targetIndex)
+    global vdExe
+    Run('"' . vdExe . '" /Animation:0 /Switch:' . targetIndex,, "Hide")
 }
 
 ; Move currently focused window to desktop index and switch there
 MoveActiveWindowToDesktop(targetIndex) {
-    global hDll
-    count := DllCall("VirtualDesktopAccessor.dll\GetDesktopCount", "Int")
-    while (count <= targetIndex) {
-        DllCall("VirtualDesktopAccessor.dll\CreateDesktop")
-        count := DllCall("VirtualDesktopAccessor.dll\GetDesktopCount", "Int")
-    }
-    try {
-        hwnd := WinGetID("A")
-        if (hwnd) {
-            DllCall("VirtualDesktopAccessor.dll\MoveWindowToDesktopNumber", "Ptr", hwnd, "Int", targetIndex)
-            DllCall("VirtualDesktopAccessor.dll\GoToDesktopNumber", "Int", targetIndex)
-        }
-    }
+    global vdExe
+    Run('"' . vdExe . '" /Animation:0 /GetDesktop:' . targetIndex . ' /MoveActiveWindow /Switch',, "Hide")
 }
-
-; Auto-Organize applications into their dedicated workspaces
-; Desktop 0: Web (Browsers)
-; Desktop 1: Code (Antigravity / VS Code)
-; Desktop 2: Term (Windows Terminal)
-; Desktop 3: Gaming (WoW, Steam, CurseForge, Battle.net)
-; Desktop 4: Audio (Spotify, CLIAMP)
-OrganizeWorkspaces() {
-    global hDll
-    rules := Map(
-        "chrome.exe", 0,
-        "msedge.exe", 0,
-        "firefox.exe", 0,
-        "brave.exe", 0,
-        "Antigravity.exe", 1,
-        "Code.exe", 1,
-        "WindowsTerminal.exe", 2,
-        "Wow.exe", 3,
-        "WowB.exe", 3,
-        "WowClassic.exe", 3,
-        "steam.exe", 3,
-        "CurseForge.exe", 3,
-        "Battle.net.exe", 3,
-        "Spotify.exe", 4
-    )
-
-    for procName, targetDesktop in rules {
-        try {
-            for hwnd in WinGetList("ahk_exe " . procName) {
-                DllCall("VirtualDesktopAccessor.dll\MoveWindowToDesktopNumber", "Ptr", hwnd, "Int", targetDesktop)
-            }
-        }
-    }
-}
-
-; Run workspace organizer on launch
-SetTimer(OrganizeWorkspaces, -1000)
 
 ; ==============================================================================
-; Floating Cheat Sheet HUD Overlay (Alt + /)
+; Floating Cheat Sheet HUD Overlay (Alt + < or Alt + F1)
 ; ==============================================================================
 global cheatSheetGui := ""
 
@@ -124,7 +59,7 @@ ToggleCheatSheet() {
     g.AddText("w680 Center", "⚡ Sovereign Mesh Hotkey Cheat Sheet")
 
     g.SetFont("s9 cA6ADC8", "Segoe UI")
-    g.AddText("w680 Center", "Press Alt + < (or Alt + F1 or Escape) to dismiss  |  Editable via templates/cheatsheet.json")
+    g.AddText("w680 Center", "Press Alt + < (or Alt + F1 or Escape) to dismiss")
     g.AddText("w680 0x10", "") ; Divider line
 
     ; Column 1: Workspaces & Routing
@@ -136,13 +71,12 @@ ToggleCheatSheet() {
     g.AddText("w320", "Alt + 3`t`tDesktop 3: Term (PowerShell)")
     g.AddText("w320", "Alt + 4`t`tDesktop 4: Gaming (WoW/Steam)")
     g.AddText("w320", "Alt + 5`t`tDesktop 5: Audio (Spotify)")
-    g.AddText("w320", "Alt + 6..9`t`tDesktops 6–9 (Auto-spawns)")
+    g.AddText("w320", "Alt + 6..9`t`tDesktops 6–9")
 
     g.SetFont("s10 bold cA6E3A1", "Segoe UI Variable Text")
     g.AddText("w320 xs", "📦 Window Routing")
     g.SetFont("s9 cCDD6F4", "Consolas")
-    g.AddText("w320", "Alt + Shift + 1..9`tMove window to Desktop N")
-    g.AddText("w320", "Alt + Shift + O`tAuto-Organize all apps")
+    g.AddText("w320", "Alt + Shift + 1..9`tMove window to Desktop N & follow")
 
     ; Column 2: Snap, Tile & Minimize
     g.SetFont("s10 bold cFAB387", "Segoe UI Variable Text")
@@ -157,7 +91,7 @@ ToggleCheatSheet() {
     g.SetFont("s10 bold cF38BA8", "Segoe UI Variable Text")
     g.AddText("w320 xs", "⚡ Quick Summons & Shell")
     g.SetFont("s9 cCDD6F4", "Consolas")
-    g.AddText("w320", "Ctrl+Alt+Enter`tQuake Terminal dropdown")
+    g.AddText("w320", "Alt + 3`t`tFull Terminal Workspace")
     g.AddText("w320", "Alt + <`t`tToggle this cheat sheet")
     g.AddText("w320", "Win + Home`t`tMinimize inactive windows")
     g.AddText("w320", "Win + V`t`tClipboard history manager")
@@ -194,33 +128,13 @@ ToggleCheatSheet() {
 !+9::MoveActiveWindowToDesktop(8)
 
 ; -----------------------------------------------------------------------------
-; Hotkeys: Workspace Utility, Quake Terminal & Cheat Sheet HUD
+; Hotkeys: Cheat Sheet HUD (Norwegian < key has VK 0xE2 and SC 0x056)
 ; -----------------------------------------------------------------------------
-!+o::OrganizeWorkspaces()
-
-; Cheat sheet toggle hotkeys (Norwegian < key has VK 0xE2 and SC 0x056)
 !vkE2::ToggleCheatSheet()
 !sc056::ToggleCheatSheet()
 !+vkE2::ToggleCheatSheet()
 !+sc056::ToggleCheatSheet()
 !F1::ToggleCheatSheet() ; Universal fallback: Alt + F1
-
-; Quake Terminal Dropdown Toggle (Ctrl + Alt + Enter)
-ToggleQuakeTerminal() {
-    DetectHiddenWindows(true)
-    if (hwnd := WinExist("ahk_class CASCADIA_HOSTING_WINDOW_CLASS")) {
-        if WinActive("ahk_id " . hwnd) {
-            WinHide("ahk_id " . hwnd)
-        } else {
-            WinShow("ahk_id " . hwnd)
-            WinActivate("ahk_id " . hwnd)
-        }
-    } else {
-        Run("wt.exe -w _quake")
-    }
-}
-
-^!Enter::ToggleQuakeTerminal()
 
 ; -----------------------------------------------------------------------------
 ; Suppress Unwanted Windows Hotkeys (Language Switcher)

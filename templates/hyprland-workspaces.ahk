@@ -184,7 +184,24 @@ ToggleCheatSheet() {
 !+9::MoveActiveWindowToDesktop(8)
 
 ; -----------------------------------------------------------------------------
-; Hotkeys: Workspace Utility & Cheat Sheet HUD
+; Hotkeys: Workspace Utility, Quake Terminal & Cheat Sheet HUD
 ; -----------------------------------------------------------------------------
 !+o::OrganizeWorkspaces()
 !/::ToggleCheatSheet()
+
+; Quake Terminal Dropdown Toggle (Alt + Space)
+ToggleQuakeTerminal() {
+    DetectHiddenWindows(true)
+    if (hwnd := WinExist("ahk_class CASCADIA_HOSTING_WINDOW_CLASS")) {
+        if WinActive("ahk_id " . hwnd) {
+            WinHide("ahk_id " . hwnd)
+        } else {
+            WinShow("ahk_id " . hwnd)
+            WinActivate("ahk_id " . hwnd)
+        }
+    } else {
+        Run("wt.exe -w _quake")
+    }
+}
+
+!Space::ToggleQuakeTerminal()

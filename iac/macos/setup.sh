@@ -63,4 +63,14 @@ if command -v uv >/dev/null 2>&1; then
     uv tool install --with "mcp<2" mcp-server-sqlite 2>/dev/null || true
 fi
 
+# 7. Deprecated Peripherals Cleanup (Deskflow & KDE Connect)
+if [ -d "/Applications/Deskflow.app" ] || [ -d "/Applications/KDE Connect.app" ]; then
+    echo "--> Purging deprecated Deskflow and KDE Connect peripherals..."
+    pkill -9 -f Deskflow 2>/dev/null || true
+    pkill -9 -f kdeconnect 2>/dev/null || true
+    brew uninstall --cask kde-connect 2>/dev/null || true
+    rm -rf "/Applications/Deskflow.app" "/Applications/KDE Connect.app"
+    rm -rf "$HOME/Library/Application Support/Deskflow" "$HOME/.config/deskflow" "$HOME/.config/kdeconnect"
+fi
+
 echo "=== macOS Provisioning Complete ==="

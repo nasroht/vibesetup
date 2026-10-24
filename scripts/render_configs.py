@@ -403,7 +403,25 @@ def render_opencode_config(nodes):
             }
         },
         "model": "litellm/vibe-deep",
-        "small_model": "litellm/vibe-fast"
+        "small_model": "litellm/vibe-fast",
+        "mcp": {
+            "litellm-gateway": {
+                "type": "local",
+                "command": ["/usr/bin/python3", os.path.expanduser("~/.local/bin/litellm-mcp.py")]
+            },
+            "git": {
+                "type": "local",
+                "command": [os.path.expanduser("~/.local/bin/mcp-server-git")]
+            },
+            "fetch": {
+                "type": "local",
+                "command": [os.path.expanduser("~/.local/bin/mcp-server-fetch")]
+            },
+            "sqlite": {
+                "type": "local",
+                "command": [os.path.expanduser("~/.local/bin/mcp-server-sqlite"), "--db-path", "./db/development.sqlite3"]
+            }
+        }
     }
 
     out_path = os.path.join(TEMPLATES_DIR, "opencode.json")

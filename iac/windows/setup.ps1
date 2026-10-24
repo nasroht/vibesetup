@@ -73,4 +73,27 @@ New-Item -ItemType Directory -Path $pwshProfileDir -Force | Out-Null
 Copy-Item -Path "$RepoRoot\templates\Microsoft.PowerShell_profile.ps1" -Destination "$pwshProfileDir\Microsoft.PowerShell_profile.ps1" -Force
 Copy-Item -Path "$RepoRoot\templates\starship.toml" -Destination "$HOME\.config\starship.toml" -Force
 
+# 6. Deprecated Peripherals Cleanup (Deskflow & KDE Connect)
+$deprecatedProcs = Get-Process -Name *deskflow*,*kdeconnect* -ErrorAction SilentlyContinue
+if ($deprecatedProcs) {
+    Write-Host "--> Terminating deprecated Deskflow / KDE Connect processes..." -ForegroundColor Yellow
+    $deprecatedProcs | Stop-Process -Force -ErrorAction SilentlyContinue
+}
+if (Get-Service -Name Deskflow -ErrorAction SilentlyContinue) {
+    Write-Host "--> Removing deprecated Deskflow Windows service..." -ForegroundColor Yellow
+    Stop-Service -Name Deskflow -Force -ErrorAction SilentlyContinue
+    sc.exe delete Deskflow | Out-Null
+}
+if (Get-Command winget -ErrorAction SilentlyContinue) {
+    $wingetList = winget list 2>$null
+    if ($wingetList -match "Deskflow\.Deskflow") {
+        Write-Host "--> Uninstalling Deskflow via winget..." -ForegroundColor Yellow
+        winget uninstall --id Deskflow.Deskflow --silent --accept-source-agreements 2>$null | Out-Null
+    }
+    if ($wingetList -match "KDE\.KDEConnect") {
+        Write-Host "--> Uninstalling KDE Connect via winget..." -ForegroundColor Yellow
+        winget uninstall --id KDE.KDEConnect --silent --accept-source-agreements 2>$null | Out-Null
+    }
+}
+
 Write-Host "=== Windows Node ($Node) Provisioning Complete ===" -ForegroundColor Green

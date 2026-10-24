@@ -15,7 +15,7 @@ $env:HOME = $TargetUserHome
 $env:LOCALAPPDATA = $TargetLocalAppData
 $env:PATH = "$TargetUserHome\.lmstudio\bin;$TargetLocalAppData\Programs\LM Studio\resources\app\.webpack;$env:PATH"
 
-$LogFile = "C:\\Scripts\\vram-guard.log"
+$LogFile = "C:\Scripts\vram-guard.log"
 function Log-Msg ($msg) {
     $line = "[$((Get-Date).ToString('yyyy-MM-dd HH:mm:ss'))] $msg"
     Write-Host $line

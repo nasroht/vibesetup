@@ -972,6 +972,10 @@ Tier 1: Syntax | Tier 2: Static Vet / Lint | Tier 3: Behavioral Test & Concurren
 
 *\* **Gemini TTFT Analysis:** Standalone warm requests start in ~26s. Under consecutive evaluation suite requests, Google AI Studio Free Tier rate-limiting (15 RPM) triggers exponential backoff retries, causing TTFT to spike to 72s–111s+ or time out. A free cloud fallback cannot provide reliable interactive latency, reinforcing the necessity of local sovereign inference.*
 
+#### **Understanding the Results: Syntax (100%) vs. Zero-Shot Behavior (33%)**
+* **Why Syntax Checks Create a False Sense of Security:** In zero-shot generation, models frequently write code that parses cleanly with `gofmt -e` or `luac -p` (`100% Syntax Pass`), yet fails behavioral tests due to scoping bugs (e.g. omitting `local` on an event frame in Lua, causing `_G` pollution) or concurrency deadlocks in Go.
+* **The Agentic Feedback Loop Superpower:** Zero-shot `pass@1` is 33% on difficult tasks across both sovereign and frontier models. However, because `vibe-fast` (0.14s TTFT, 72.2 tok/s) and `vibe-deep` (0.24s TTFT, 58.5 tok/s) have **zero marginal cost** and **sub-second reaction times**, feeding `go vet` or `luacheck` error output back into the model resolves the issue on Turn 2 in **under 4 seconds**, raising practical agentic pass rates to **>90%** without cloud rate limits or token bills.
+
 ```mermaid
 flowchart TD
     subgraph ClientLayer ["Client Layer (Editors & CLIs)"]
@@ -1096,6 +1100,18 @@ Save the following file as `agents.md` in the root of your Go, Lua addon, Ruby o
   ssh miniwin "<command>"
   # or
   ssh win "<command>"
+  ```
+
+## Git Synchronization Across Nodes (Zero SCP Policy)
+* **GitHub as the Single Source of Truth:** Never use `scp` or manual file copying to synchronize source code between machines. Ad-hoc file transfers bypass Git version history, create dirty working trees, and cause untracked file drift.
+* **Standard Sync Workflow:**
+  1. Commit and push on the active editing node (`git commit -m "..." && git push`).
+  2. Pull the changes on peer nodes via `git pull`.
+* **Headless macOS Remote Git Pull via SSH:**
+  macOS restricts access to the GUI Login Keychain (`osxkeychain`) during non-interactive SSH sessions, returning `fatal: failed to get: -25308`. To allow remote automated git pulls from Windows (`ssh mac "cd ~/Projects/vibesetup && git pull"`), configure the Mac repository to use SSH authentication:
+  ```bash
+  # On macOS: Switch from HTTPS to SSH URL
+  git remote set-url origin git@github.com:nasroht/vibesetup.git
   ```
 
 ## Language Verification Commands & Standards

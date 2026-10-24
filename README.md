@@ -905,7 +905,73 @@ To objectively measure whether model parameter tuning or backend upgrades (such 
   # or benchmark a single task:
   ./eval/run_eval.py go-01-worker-pool
   ```
-* Generates structured markdown benchmarks in `eval/results.md`.
+
+### **Empirical Benchmark Results (`go-01-worker-pool`)**
+
+```
+Task: Complete Go Concurrent Worker Pool (channels, context cancellation, error grouping, table-driven tests)
+Verification: gofmt -e (Syntax correctness)
+```
+
+| Model Tier | Hardware Node | Architecture | Context | TTFT (First Token) | Throughput (tok/s) | Syntax Check | Total Time |
+| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| **`vibe-fast`** | Windows RTX 5080 (16GB VRAM) | **Qwen2.5-Coder-14B** (Dense) | 16,384 | **1.01s** | 14.7 tok/s | **PASS (100%)** | 53.1s |
+| **`vibe-deep`** | MacBook M2 Pro (32GB Unified) | **Qwen3-Coder-30B-A3B** (MoE) | **49,152 (48k)** | **3.43s** | **44.7 tok/s** | **PASS (100%)** | **30.1s** |
+| **`cloud-gemini`** | Google AI Studio (Free Tier) | **Gemini 3.8 Flash** (Cloud) | 1,000,000 | 111.70s | 19.6 tok/s | **PASS (100%)** | 131.8s |
+
+```mermaid
+flowchart TD
+    subgraph ClientLayer ["Client Layer (Editors & Agents)"]
+        VSCode["VS Code (Continue / Roo)"]
+        OpenCode["OpenCode CLI"]
+        AutoPlan["Automated plan.md Runner"]
+    end
+
+    subgraph Gateway ["Sovereign LiteLLM Proxy (:4000)"]
+        Router{"LiteLLM Smart Router"}
+        SpendLogs[("Postgres Spend & Tier Logs")]
+        Router --> SpendLogs
+    end
+
+    subgraph Tier1 ["Tier 1: Speed Node (miniwin)"]
+        RTX5080["RTX 5080 (16GB VRAM)<br/>Qwen2.5-Coder-14B Dense<br/>TTFT: 1.0s | Speed: 15 tok/s"]
+        VRAMGuard{"vram-guard.ps1<br/>WoW / Steam Active?"}
+    end
+
+    subgraph Tier2 ["Tier 2: Deep Engine (mac-llm)"]
+        M2Pro["M2 Pro 32GB (Clamshell 24/7)<br/>Qwen3-Coder-30B MoE (3.3B Active)<br/>TTFT: 3.4s | Speed: 45 tok/s<br/>Context: 48,000 tokens"]
+    end
+
+    subgraph Tier3 ["Tier 3: Emergency Cloud Safety Net"]
+        GeminiFlash["Google AI Studio Pools<br/>Gemini 3.8 -> 3.7 -> 3.6 -> 3.5<br/>TTFT: 111s | 80 Free RPD"]
+    end
+
+    ClientLayer --> Router
+    Router -- "1. Reactive Work (Autocomplete, Edits)" --> RTX5080
+    VRAMGuard -- "Gaming Active (Evict 14B)" --> Router
+    Router -- "2. Milestones, Full Files, 48k Context" --> M2Pro
+    Router -- "3. Escalation / Context Overflow (>48k)" --> GeminiFlash
+```
+
+### **Latency vs. Throughput Analysis**
+
+```
+1. Time-to-First-Token (TTFT) - Lower is Faster:
+vibe-fast (RTX 5080):  [=] 1.01s (Fastest reaction for inline completions)
+vibe-deep (M2 Pro):    [===] 3.43s
+cloud-gemini (Cloud):  [================================================================] 111.70s (Queued)
+
+2. Generation Speed (Tokens/Second) - Higher is Faster:
+vibe-deep (M2 Pro MoE): [=============================================] 44.7 tok/s (3× faster file generation!)
+cloud-gemini (Cloud):   [====================] 19.6 tok/s
+vibe-fast (5080 Dense): [===============] 14.7 tok/s
+
+3. Architectural Reason for the MoE Speed Advantage:
+Dense 14B on RTX 5080:  Computes all 14,000,000,000 parameters on every token.
+MoE 30B on M2 Pro:      Activates ONLY 3,300,000,000 parameters per token.
+                        200 GB/s Apple Unified Memory bus streams 3.3B active weights
+                        at 44.7 tokens/sec while maintaining 30B reasoning depth.
+```
 
 # **Part Four: Repository Templates (`agents.md` & OpenCode Config)**
 
@@ -936,15 +1002,25 @@ Save the following file as `agents.md` in the root of your Go, Lua addon, Ruby o
 ```textproto
 # Agent Routing & Execution Rules
 
-## Model Selection Strategy
-* **Use `vibe-fast` (`mac-llm:4000/v1`) for:**
+## Aggressive Local-First Mandate
+* **Zero Marginal Cost & Low Latency:** 100% of routine development, code generation, refactoring, tests, and commit messages MUST execute on local sovereign models (`vibe-fast` or `vibe-deep`).
+* **Cloud Quarantine:** Cloud models (`cloud-gemini-flash`, `cloud-gemini-argon`) are strictly quarantined as emergency parachutes. Cloud models are **forbidden** for routine turns and allowed ONLY when:
+  1. The prompt context exceeds the 48k local window (LiteLLM handles this automatically via `context_window_fallbacks`).
+  2. `vibe-deep` fails the same compiler/test verification check twice consecutively (escalate for 1 turn to unblock, then return to local immediately).
+  3. High-level mobile voice brainstorming on iOS before locking the blueprint in `plan.md`.
+
+## Model Selection Strategy (Benchmark-Tuned)
+* **Use `vibe-fast` (`mac-llm:4000/v1` or local `miniwin:1234/v1`) for:**
+  * Sub-second reactive tasks (1.01s TTFT on RTX 5080)
+  * Autocomplete, inline edits, single-function modifications
+  * Variable, method, and symbol renaming refactors
   * Git commit messages and PR descriptions
-  * Single function edits, variable renaming, and comments
-  * Boilerplate unit test generation
   * Quick Lua table adjustments or simple UI tweaks
 * **Use `vibe-deep` (`mac-llm:4000/v1`) for:**
+  * High-throughput whole-file generation (44.7 tokens/sec sustained on M2 Pro MLX)
   * Executing sequential milestones from `plan.md`
-  * Multi file Go concurrency and interface refactoring
+  * Large multi-file Go concurrency, interface design, and worker pools
+  * Deep context tasks utilizing the full 48k context window (49,152 tokens)
   * Ruby on Rails model associations, controllers, and migrations
   * SwiftUI view hierarchies and `@Observable` state architecture
 
@@ -953,7 +1029,7 @@ Save the following file as `agents.md` in the root of your Go, Lua addon, Ruby o
 * Never modify files outside the scope of the active milestone.
 * Immediately after editing any file, run the corresponding language verification command below.
 * If the verification command fails, feed the compiler or linter output back into `vibe-deep` and fix the error before moving to the next milestone.
-* **Escalation Rule:** If `vibe-deep` fails the same verification check twice in a row, switch the model to `cloud-gemini-flash` (or `cloud-gemini-argon`) for one turn to resolve the blocker, then return to `vibe-deep`.
+* **Escalation Rule:** If `vibe-deep` fails the same verification check twice in a row, switch the model to `cloud-gemini-flash` (or `cloud-gemini-argon`) for exactly one turn to resolve the blocker, then return to `vibe-deep`.
 
 ## Cross-Device Remote Execution
 * **From Windows to Mac:** Execute commands, inspect logs, or manage services on the MacBook Pro gateway (`mac-llm`) remotely via:

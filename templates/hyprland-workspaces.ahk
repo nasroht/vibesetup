@@ -32,9 +32,6 @@ SwitchToDesktop(targetIndex) {
     global vdExe, desktopNames
     name := (targetIndex < desktopNames.Length) ? desktopNames[targetIndex + 1] : ("Desktop " . (targetIndex + 1))
     ShowWorkspaceOSD("🚀 Workspace: " . name)
-    try {
-        FileAppend("Switching to desktop " . targetIndex . " (" . name . ") at " . A_Now . "`n", "C:\Scripts\hotkey_debug.log")
-    }
     Run('"' . vdExe . '" /Animation:0 /Switch:' . targetIndex,, "Hide")
 }
 
@@ -43,9 +40,6 @@ MoveActiveWindowToDesktop(targetIndex) {
     global vdExe, desktopNames
     name := (targetIndex < desktopNames.Length) ? desktopNames[targetIndex + 1] : ("Desktop " . (targetIndex + 1))
     ShowWorkspaceOSD("📦 Moved to: " . name)
-    try {
-        FileAppend("Moving active window to desktop " . targetIndex . " at " . A_Now . "`n", "C:\Scripts\hotkey_debug.log")
-    }
     Run('"' . vdExe . '" /Animation:0 /GetDesktop:' . targetIndex . ' /MoveActiveWindow /Switch',, "Hide")
 }
 

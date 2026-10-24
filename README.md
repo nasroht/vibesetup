@@ -98,6 +98,19 @@ Rather than relying on manual `sudo pmset -c disablesleep 1` (which risks danger
   * **Unplugged (In your bag):** The second the charger is disconnected, Amphetamine cancels the session. macOS instantly puts the Mac to sleep within 1–2 seconds. Zero risk of cooking your Mac in a backpack.
   * **Plugged back in (Lid still closed):** Apple Silicon hardware automatically wakes on AC connect, Amphetamine detects power, re-arms the keep-awake trigger, and brings the SSH / LiteLLM gateway online without opening the lid.
 
+* **Clamshell Battery Health & Thermal Safeguards (AlDente & `pmset`):**
+  * When running 24/7 plugged in clamshell mode, use a charge limiter such as **AlDente** or **Battery** to preserve lithium-ion battery longevity by capping state of charge at 80%:
+    ```bash
+    brew install --cask aldente
+    # or open-source CLI:
+    brew install battery && battery maintain 80
+    ```
+  * Monitor operating thermals and hardware safety periodically:
+    ```bash
+    pmset -g therm
+    pmset -g batt
+    ```
+
 # **Install and Configure LM Studio (MLX Engine)**
 
 * Install **LM Studio** for Apple Silicon via Homebrew:
@@ -136,15 +149,16 @@ uv tool update-shell
 
 ```yaml
 model_list:
-  # Tier 1: Ultra-fast 14B on Windows RTX 5080 (auto-falls back to Mac in 3s if gaming or offline)
+  # Tier 1: Ultra-fast 14B on Windows RTX 5080 (auto-falls back to Mac if gaming or offline)
   - model_name: vibe-fast
     litellm_params:
       model: openai/qwen2.5-coder-14b-instruct
       api_base: "http://miniwin:1234/v1"
       api_key: lm-studio
-      stream_timeout: 2
-      timeout: 3
+      stream_timeout: 15
+      timeout: 45
       max_retries: 0
+      max_input_tokens: 16384
 
   # Tier 2: Deep 30B MoE (3.3B active) on MacBook M2 Pro 32GB Unified Memory
   - model_name: vibe-deep
@@ -152,9 +166,10 @@ model_list:
       model: openai/qwen3-coder-30b-a3b-instruct-mlx
       api_base: "http://127.0.0.1:1234/v1"
       api_key: lm-studio
-      stream_timeout: 12
-      timeout: 90
+      stream_timeout: 45
+      timeout: 120
       max_retries: 1
+      max_input_tokens: 49152
 
   # Cloud Safety Net 1: Gemini 3.8 Flash (Free Tier: 20 RPD per model pool)
   - model_name: cloud-gemini-flash
@@ -196,11 +211,27 @@ model_list:
       timeout: 30
       max_retries: 0
 
+  # Local Embeddings: Nomic Embed Text v1.5 (84MB in LM Studio)
+  - model_name: vibe-embed
+    litellm_params:
+      model: openai/text-embedding-nomic-embed-text-v1.5
+      api_base: "http://127.0.0.1:1234/v1"
+      api_key: lm-studio
+
+general_settings:
+  master_key: litellm-local
+  database_url: "postgresql://nasroht@127.0.0.1:5432/litellm"
+  dangerously_permit_weak_or_unset_master_key: true
+  disable_prisma_schema_update: true
+  public_routes: ["/health", "/health/readiness", "/health/liveliness"]
+
 litellm_settings:
-  request_timeout: 60
+  request_timeout: 120
   enable_pre_call_checks: false
   max_budget: 15.0
   budget_duration: 30d
+  success_callback: ["spend_logs"]
+  failure_callback: ["spend_logs"]
 
 router_settings:
   allowed_fails: 1
@@ -216,7 +247,14 @@ router_settings:
     - cloud-gemini-flash-37: ["cloud-gemini-flash-36", "cloud-gemini-flash-35"]
     - cloud-gemini-flash-36: ["cloud-gemini-flash-35"]
   context_window_fallbacks:
+    - vibe-fast: ["vibe-deep", "cloud-gemini-flash", "cloud-gemini-flash-37", "cloud-gemini-flash-36", "cloud-gemini-flash-35"]
     - vibe-deep: ["cloud-gemini-flash", "cloud-gemini-flash-37", "cloud-gemini-flash-36", "cloud-gemini-flash-35"]
+```
+
+* Store `GEMINI_API_KEY` securely in the macOS Keychain so zero API keys are hardcoded in scripts or configurations:
+
+```bash
+security add-generic-password -a "$USER" -s "GEMINI_API_KEY" -w "your-google-ai-studio-api-key"
 ```
 
 # **Create the Zero-Touch macOS Startup Script and Login `LaunchAgent`**
@@ -236,15 +274,21 @@ if [ "$(/usr/sbin/sysctl -n iogpu.wired_limit_mb 2>/dev/null)" != "28672" ]; the
     sudo -n /usr/sbin/sysctl iogpu.wired_limit_mb=28672 2>/dev/null || true
 fi
 
-export GEMINI_API_KEY="your_gemini_api_key_here"
+# Load GEMINI_API_KEY securely from macOS Keychain (zero hardcoded secrets)
+export GEMINI_API_KEY="$(security find-generic-password -a "$USER" -s "GEMINI_API_KEY" -w 2>/dev/null)"
 
-# Ensure LM Studio server is running and the 30B MLX model is loaded
+# Ensure LM Studio server is running and the 30B MLX model is loaded with 48k context
 lms server start
 if ! lms ps 2>/dev/null | grep -q "qwen3-coder-30b-a3b-instruct-mlx"; then
-    lms load qwen3-coder-30b-a3b-instruct-mlx --gpu max --context-length 32768 -y
+    lms load qwen3-coder-30b-a3b-instruct-mlx --gpu max --context-length 49152 -y
+fi
+if ! lms ps 2>/dev/null | grep -q "text-embedding-nomic-embed-text-v1.5"; then
+    lms load text-embedding-nomic-embed-text-v1.5 --gpu max -y
 fi
 
-exec caffeinate -s /Users/nasroht/.local/bin/litellm --config /Users/nasroht/.config/litellm/config.yaml --host 0.0.0.0 --port 4000
+# Bind LiteLLM strictly to Tailscale mesh interface (zero public exposure)
+TS_IP="$(/Applications/Tailscale.app/Contents/MacOS/Tailscale ip -4 2>/dev/null || tailscale ip -4 2>/dev/null || echo "100.105.134.125")"
+exec caffeinate -s /Users/nasroht/.local/bin/litellm --config /Users/nasroht/.config/litellm/config.yaml --host "$TS_IP" --port 4000
 ```
 
 * Create the `LaunchAgent` plist at `~/Library/LaunchAgents/com.vibesetup.ai-gateway.plist`:
@@ -311,7 +355,22 @@ git config --global core.hooksPath ~/.config/git/hooks
 git config --global core.excludesFile ~/.config/git/ignore
 ```
 
-* Configure **Continue** (`~/.continue/config.yaml`) to point to `http://mac-llm:4000/v1` with `vibe-deep`, `vibe-fast`, and `cloud-gemini-flash`.
+* Configure **Continue** (`~/.continue/config.yaml`) and **OpenCode** (`~/.config/opencode/opencode.json`) to point to `http://100.105.134.125:4000/v1` (or `http://mac-llm:4000/v1`) with `vibe-deep`, `vibe-fast`, and `cloud-gemini-flash`.
+
+# **Automate `plan.md` Autonomous Execution & PR Handoff (`plan-handoff-runner.sh`)**
+
+The Mac is the always-on node on your Tailscale mesh. To automate the handoff between architecture planning (on iPhone or desktop) and implementation:
+
+* **Runner Script (`templates/plan-handoff-runner.sh`):**
+  Monitors your project for pending milestones in `plan.md`, cuts a new git branch (`autoplan/<timestamp>`), launches **OpenCode** headlessly (`opencode --prompt ... --auto`), executes language verification commands (`gofmt`, `luacheck`, `rubocop`), and opens a verified Pull Request via the GitHub CLI (`gh pr create`).
+
+* **Install and Supervise via `LaunchAgent`:**
+  ```bash
+  cp templates/plan-handoff-runner.sh ~/.local/bin/plan-handoff-runner.sh
+  chmod +x ~/.local/bin/plan-handoff-runner.sh
+  cp templates/com.vibesetup.plan-handoff.plist ~/Library/LaunchAgents/
+  launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.vibesetup.plan-handoff.plist
+  ```
 * Install **Ghostty**, **JetBrainsMono Nerd Font**, **Starship**, **`eza`**, **`mods`**, **`aichat`**, and Zsh plugins:
 
 ```bash
@@ -573,6 +632,19 @@ Register-ScheduledTask -TaskName "VibeSetup-VRAMGuard-Boot" -Action $action -Tri
 
 * Because the script runs `lms server stop` (not just `lms unload`), port `1234` closes completely whenever you are in `D:\World of Warcraft\` or a Steam game. If you alt tab out of a raid or dungeon to edit a Lua addon with `vibe-fast`, LiteLLM on your MacBook gets an instant `Connection Refused` in 2ms and routes the request to your MacBook's M2 Pro without touching your RTX 5080 VRAM.
 
+# **Standby LiteLLM Gateway Redundancy on Windows (`miniwin`)**
+
+To guarantee zero downtime if `mac-llm` reboots or undergoes maintenance, configure a mirror standby LiteLLM proxy on Windows:
+
+* **Configuration (`templates/litellm-config-miniwin.yaml`):** Routes `vibe-fast` locally (`http://127.0.0.1:1234/v1`) and forwards `vibe-deep` to `mac-llm` over Tailscale, backed by the identical multi-pool Gemini cloud safety net.
+* **Launch Script (`templates/start-ai-gateway.ps1`):**
+  ```powershell
+  # Set User-level GEMINI_API_KEY for cloud safety net failover
+  [System.Environment]::SetEnvironmentVariable("GEMINI_API_KEY", "your-api-key", "User")
+  .\templates\start-ai-gateway.ps1
+  ```
+* **Client Redundancy:** In `opencode.json` and `continue-config.yaml`, add `http://miniwin:4000/v1` as standby fallback.
+
 # **Windows Environment Strategy: Native PowerShell 7 vs. WSL2**
 
 Use a **Native-First Hybrid Approach** on Windows so your RTX 5080 and system RAM stay dedicated to local LLMs and gaming:
@@ -821,6 +893,20 @@ When I say "Generate plan.md", output a single clean Markdown code block formatt
 * **Execute Locally for Free:** Sit down at your Windows gaming rig, your MacBook Pro, or a Linux terminal, run `git pull`, and tell OpenCode:  
   * `"Read plan.md and execute Milestone 1 using vibe-deep, then run the verification step."`  
 * Your local hardware executes the code at zero marginal token cost, while LiteLLM stands guard to catch any stalls or context overflows automatically.
+
+# **The Sovereign AI Evaluation Suite (`eval/`)**
+
+To objectively measure whether model parameter tuning or backend upgrades (such as increasing context length to 48k or offloading MoE weights) improve quality without regressions:
+
+* **Evaluation Tasks (`eval/tasks.json`):** 12 production-grade engineering challenges spanning Go concurrency (worker pools, rate limiters, graceful HTTP shutdown, table-driven subtests, streaming JSON) and World of Warcraft Lua addons (`local addonName, addon = ...` namespace encapsulation, `COMBAT_LOG_EVENT_UNFILTERED`, throttled `OnUpdate`, and SavedVariables).
+* **Automated Runner (`eval/run_eval.py`):**
+  Executes all tasks against `vibe-fast`, `vibe-deep`, and `cloud-gemini-flash` via LiteLLM, measures Time-To-First-Token (TTFT), tokens/second throughput, and validates syntax automatically using `gofmt` and `luacheck`.
+  ```bash
+  ./eval/run_eval.py
+  # or benchmark a single task:
+  ./eval/run_eval.py go-01-worker-pool
+  ```
+* Generates structured markdown benchmarks in `eval/results.md`.
 
 # **Part Four: Repository Templates (`agents.md` & OpenCode Config)**
 

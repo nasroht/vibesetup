@@ -5,7 +5,7 @@
       "npm": "@ai-sdk/openai-compatible",
       "name": "Sovereign LiteLLM Gateway",
       "options": {
-        "baseURL": "http://mac-llm:4000/v1",
+        "baseURL": "http://100.105.134.125:4000/v1",
         "apiKey": "litellm-local"
       },
       "models": {

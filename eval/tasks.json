@@ -1,0 +1,74 @@
+[
+  {
+    "id": "go-01-worker-pool",
+    "language": "go",
+    "name": "Go Concurrent Worker Pool",
+    "prompt": "Write a complete Go package `workerpool` with a `Pool` struct that manages a fixed number of workers. It should accept tasks via a channel, support graceful shutdown with a `context.Context`, collect errors using standard library sync, and provide a table-driven test."
+  },
+  {
+    "id": "go-02-rate-limiter",
+    "language": "go",
+    "name": "Go Token Bucket Rate Limiter",
+    "prompt": "Write a thread-safe token bucket rate limiter in Go standard library. Provide `Allow() bool` and `Wait(ctx context.Context) error`. Include table-driven unit tests."
+  },
+  {
+    "id": "go-03-graceful-server",
+    "language": "go",
+    "name": "Go Graceful HTTP Server",
+    "prompt": "Write a Go HTTP server with health check endpoints (`/healthz`, `/readyz`), structured JSON responses, and graceful shutdown listening for os.Interrupt and syscall.SIGTERM."
+  },
+  {
+    "id": "go-04-table-tests",
+    "language": "go",
+    "name": "Go Table-Driven URL Parser",
+    "prompt": "Write a Go function `SanitizeAndParseURL(rawURL string) (*URLInfo, error)` with comprehensive table-driven tests using `t.Run` and explicit error wrapping with `%w`."
+  },
+  {
+    "id": "go-05-lru-cache",
+    "language": "go",
+    "name": "Go Thread-Safe LRU Cache",
+    "prompt": "Implement a generic, thread-safe LRU cache in Go using standard library `container/list` and `sync.RWMutex`. Include `Get`, `Put`, `Len` methods."
+  },
+  {
+    "id": "go-06-json-stream",
+    "language": "go",
+    "name": "Go Streaming JSON Decoder",
+    "prompt": "Write a Go function that reads a large stream of JSON objects from an `io.Reader` using `json.NewDecoder`, processes each item in a worker goroutine, and returns early on context cancellation."
+  },
+  {
+    "id": "lua-01-addon-core",
+    "language": "lua",
+    "name": "WoW Addon Local Namespace & Events",
+    "prompt": "Write a modern World of Warcraft addon core file. It MUST extract the private namespace via `local addonName, addon = ...`, avoid polluting `_G`, register `PLAYER_LOGIN` and `PLAYER_LOGOUT`, and initialize default SavedVariables."
+  },
+  {
+    "id": "lua-02-combat-log",
+    "language": "lua",
+    "name": "WoW Combat Log Parser",
+    "prompt": "Write a WoW Lua module in a private addon namespace that handles `COMBAT_LOG_EVENT_UNFILTERED`. Parse `SPELL_DAMAGE` events for the player GUID and track total damage in an internal table without global leaks."
+  },
+  {
+    "id": "lua-03-onupdate-throttle",
+    "language": "lua",
+    "name": "WoW Frame OnUpdate Throttling",
+    "prompt": "Write a WoW Lua frame with an `OnUpdate` handler that throttles execution to once every 0.25 seconds using an elapsed time accumulator. Ensure all variables are local."
+  },
+  {
+    "id": "lua-04-slash-commands",
+    "language": "lua",
+    "name": "WoW Slash Command Router",
+    "prompt": "Write a WoW Lua slash command handler for `/vibe` that parses subcommands (`status`, `reset`, `toggle`) and prints formatted feedback using `DEFAULT_CHAT_FRAME:AddMessage`."
+  },
+  {
+    "id": "lua-05-table-sanitizer",
+    "language": "lua",
+    "name": "Lua Deep Table Copy & Validator",
+    "prompt": "Write a pure Lua utility function inside an addon namespace table `addon.Utils` that performs a recursive deep copy of tables and strips nil/corrupted keys without causing stack overflow."
+  },
+  {
+    "id": "lua-06-secure-macro-button",
+    "language": "lua",
+    "name": "WoW Secure Action Button",
+    "prompt": "Write a WoW Lua snippet that creates a `SecureActionButtonTemplate` frame, sets macrotext attributes securely out of combat, and registers `PLAYER_REGEN_ENABLED` to defer updates during combat."
+  }
+]

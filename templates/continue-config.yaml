@@ -5,19 +5,19 @@ models:
   - name: vibe-deep (Qwen3-Coder-30B MLX -> Gemini)
     provider: openai
     model: vibe-deep
-    apiBase: http://mac-llm:4000/v1
+    apiBase: http://100.105.134.125:4000/v1
     apiKey: litellm-local
     roles:
       - chat
       - edit
       - apply
     defaultCompletionOptions:
-      contextLength: 32768
+      contextLength: 49152
       temperature: 0.2
   - name: vibe-fast (RTX 5080 14B -> Mac 30B -> Gemini)
     provider: openai
     model: vibe-fast
-    apiBase: http://mac-llm:4000/v1
+    apiBase: http://100.105.134.125:4000/v1
     apiKey: litellm-local
     roles:
       - chat
@@ -30,7 +30,7 @@ models:
   - name: cloud-gemini-flash (Gemini 3.8 Flash Failover)
     provider: openai
     model: cloud-gemini-flash
-    apiBase: http://mac-llm:4000/v1
+    apiBase: http://100.105.134.125:4000/v1
     apiKey: litellm-local
     roles:
       - chat
@@ -39,7 +39,7 @@ models:
   - name: vibe-embed (Local Nomic Embeddings)
     provider: openai
     model: vibe-embed
-    apiBase: http://mac-llm:4000/v1
+    apiBase: http://100.105.134.125:4000/v1
     apiKey: litellm-local
     roles:
       - embed

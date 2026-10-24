@@ -5,9 +5,10 @@ model_list:
       model: openai/qwen2.5-coder-14b-instruct
       api_base: "http://miniwin:1234/v1"
       api_key: lm-studio
-      stream_timeout: 2
-      timeout: 3
+      stream_timeout: 15
+      timeout: 45
       max_retries: 0
+      max_input_tokens: 16384
 
   # Tier 2: Deep 30B MoE (3.3B active) on MacBook M2 Pro 32GB Unified Memory
   - model_name: vibe-deep
@@ -15,9 +16,10 @@ model_list:
       model: openai/qwen3-coder-30b-a3b-instruct-mlx
       api_base: "http://127.0.0.1:1234/v1"
       api_key: lm-studio
-      stream_timeout: 12
-      timeout: 90
+      stream_timeout: 45
+      timeout: 120
       max_retries: 1
+      max_input_tokens: 49152
 
   # Cloud Safety Net 1: Gemini 3.8 Flash (Free Tier: 20 RPD per model pool)
   - model_name: cloud-gemini-flash
@@ -74,10 +76,12 @@ general_settings:
   public_routes: ["/health", "/health/readiness", "/health/liveliness"]
 
 litellm_settings:
-  request_timeout: 60
+  request_timeout: 120
   enable_pre_call_checks: false
   max_budget: 15.0
   budget_duration: 30d
+  success_callback: ["spend_logs"]
+  failure_callback: ["spend_logs"]
 
 router_settings:
   allowed_fails: 1
@@ -93,4 +97,5 @@ router_settings:
     - cloud-gemini-flash-37: ["cloud-gemini-flash-36", "cloud-gemini-flash-35"]
     - cloud-gemini-flash-36: ["cloud-gemini-flash-35"]
   context_window_fallbacks:
+    - vibe-fast: ["vibe-deep", "cloud-gemini-flash", "cloud-gemini-flash-37", "cloud-gemini-flash-36", "cloud-gemini-flash-35"]
     - vibe-deep: ["cloud-gemini-flash", "cloud-gemini-flash-37", "cloud-gemini-flash-36", "cloud-gemini-flash-35"]

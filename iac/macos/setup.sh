@@ -55,4 +55,12 @@ chmod +x "$HOME/.config/git/hooks/pre-commit" "$HOME/.config/git/hooks/pre-push"
 git config --global core.hooksPath "$HOME/.config/git/hooks"
 git config --global core.excludesFile "$HOME/.config/git/ignore"
 
+# 6. OpenCode MCP Server Tools
+echo "--> Ensuring OpenCode MCP server tools..."
+if command -v uv >/dev/null 2>&1; then
+    uv tool install mcp-server-git 2>/dev/null || true
+    uv tool install mcp-server-fetch 2>/dev/null || true
+    uv tool install --with "mcp<2" mcp-server-sqlite 2>/dev/null || true
+fi
+
 echo "=== macOS Provisioning Complete ==="

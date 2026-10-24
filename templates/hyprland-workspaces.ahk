@@ -157,7 +157,7 @@ ToggleCheatSheet() {
     g.SetFont("s10 bold cF38BA8", "Segoe UI Variable Text")
     g.AddText("w320 xs", "⚡ Quick Summons & Shell")
     g.SetFont("s9 cCDD6F4", "Consolas")
-    g.AddText("w320", "Alt + Space`t`tQuake Terminal dropdown")
+    g.AddText("w320", "Ctrl+Alt+Enter`tQuake Terminal dropdown")
     g.AddText("w320", "Alt + <`t`tToggle this cheat sheet")
     g.AddText("w320", "Win + Home`t`tMinimize inactive windows")
     g.AddText("w320", "Win + V`t`tClipboard history manager")
@@ -205,7 +205,7 @@ ToggleCheatSheet() {
 !+sc056::ToggleCheatSheet()
 !F1::ToggleCheatSheet() ; Universal fallback: Alt + F1
 
-; Quake Terminal Dropdown Toggle (Alt + Space)
+; Quake Terminal Dropdown Toggle (Ctrl + Alt + Enter)
 ToggleQuakeTerminal() {
     DetectHiddenWindows(true)
     if (hwnd := WinExist("ahk_class CASCADIA_HOSTING_WINDOW_CLASS")) {
@@ -220,7 +220,7 @@ ToggleQuakeTerminal() {
     }
 }
 
-!Space::ToggleQuakeTerminal()
+^!Enter::ToggleQuakeTerminal()
 
 ; -----------------------------------------------------------------------------
 ; Suppress Unwanted Windows Hotkeys (Language Switcher)

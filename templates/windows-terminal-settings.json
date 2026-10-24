@@ -1,4 +1,4 @@
-﻿{
+{
   "$help": "https://aka.ms/terminal-documentation",
   "$schema": "https://aka.ms/terminal-profiles-schema",
   "showTabsInTitlebar": true,
@@ -14,7 +14,7 @@
         "monitor": "any",
         "toggleVisibility": true
       },
-      "keys": "alt+space"
+      "keys": "ctrl+alt+enter"
     }
   ],
   "profiles": {

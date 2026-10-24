@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# prepare-commit-msg Git Hook Wrapper
+# Dispatches to prepare-commit-msg.py with sovereign local AI models (vibe-fast)
+# ==============================================================================
+
+export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin:$HOME/scoop/shims:$PATH"
+
+HOOK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+HOOK_PY="${HOOK_DIR}/prepare-commit-msg.py"
+
+if [ ! -f "$HOOK_PY" ]; then
+    # Fallback to repo scripts directory if executed from a different location
+    HOOK_PY="${HOME}/Projects/vibesetup/scripts/prepare-commit-msg.py"
+fi
+
+if command -v python3 >/dev/null 2>&1; then
+    PY_BIN="python3"
+elif command -v python >/dev/null 2>&1; then
+    PY_BIN="python"
+elif command -v py >/dev/null 2>&1; then
+    PY_BIN="py"
+else
+    echo "[vibe-commit] Warning: Python not found in PATH. Skipping local commit generation." >&2
+    exit 0
+fi
+
+if [ -f "$HOOK_PY" ]; then
+    "$PY_BIN" "$HOOK_PY" "$@"
+fi

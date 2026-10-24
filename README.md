@@ -372,17 +372,27 @@ code --install-extension Continue.continue \
      --install-extension sumneko.lua
 ```
 
-* Activate machine-wide **Git Secret Protection (`gitleaks` hooks + global ignore)** so every current and future repository (including new repos initialized by LLMs) automatically blocks `.env` / key files and scans commits and pushes for leaked credentials:
+* Activate machine-wide **Git Secret Protection & Local AI Commit Generator (`gitleaks` + `vibe-fast`)** so every current and future repository automatically blocks leaked credentials and writes Conventional Commit messages using your local RTX 5080 speed node at zero cost:
 
 ```bash
 mkdir -p ~/.config/git/hooks
 cp ~/Projects/vibesetup/templates/git/ignore ~/.config/git/ignore
 cp ~/Projects/vibesetup/templates/git/hooks/pre-commit ~/.config/git/hooks/pre-commit
 cp ~/Projects/vibesetup/templates/git/hooks/pre-push ~/.config/git/hooks/pre-push
-chmod +x ~/.config/git/hooks/pre-commit ~/.config/git/hooks/pre-push
+cp ~/Projects/vibesetup/templates/git/hooks/prepare-commit-msg ~/.config/git/hooks/prepare-commit-msg
+cp ~/Projects/vibesetup/templates/git/hooks/prepare-commit-msg.py ~/.config/git/hooks/prepare-commit-msg.py
+chmod +x ~/.config/git/hooks/pre-commit ~/.config/git/hooks/pre-push ~/.config/git/hooks/prepare-commit-msg ~/.config/git/hooks/prepare-commit-msg.py
 git config --global core.hooksPath ~/.config/git/hooks
 git config --global core.excludesFile ~/.config/git/ignore
+git config --global alias.vibe-commit 'commit -m "ai"'
 ```
+
+> [!TIP]
+> **Using Local AI Commits (`vibe-fast`):**
+> * **Instant Commit:** Run `git commit -m "ai"` (or shortcut `git vibe-commit`). It reads your staged diff, queries `vibe-fast` (Qwen 2.5 Coder 14B) in <1.5s, and commits immediately without opening an editor.
+> * **Interactive Review:** Run `git commit` without `-m`. The editor opens pre-filled with the model's Conventional Commit message ready for review or edit.
+> * **Manual Commits:** Any custom message like `git commit -m "fix: explicit msg"` bypasses the AI generator and is preserved verbatim.
+> * **Offline Resilience:** If local models or the gateway are offline, the hook fails gracefully and falls back to standard git behavior without interrupting your workflow.
 
 * Configure **Continue** (`~/.continue/config.yaml`) and **OpenCode** (`~/.config/opencode/opencode.json`) to point to `http://100.105.134.125:4000/v1` (or `http://mac-llm:4000/v1`) with `vibe-deep`, `vibe-fast`, and `cloud-gemini-flash`.
 * Install **Ghostty**, **JetBrainsMono Nerd Font**, **Starship**, **`eza`**, **`mods`**, **`aichat`**, and Zsh plugins:
@@ -793,15 +803,18 @@ Point **OpenCode**, **Pi**, and **VS Code** on Windows (and Linux) to your unifi
   * **Go:** Ensure `go` is installed (`go vet ./...`, `gofmt -s -w .`, `go test ./...`)  
   * **Lua Addons & Secret Scanner:** Installed via Scoop above (`scoop install luacheck gitleaks`)  
   * **Ruby on Rails:** Inside WSL2, ensure `rubocop` is installed in your bundle  
-* Activate machine-wide **Git Secret Protection on Windows (PowerShell)** so every existing and newly created repo automatically uses `gitleaks` on `git commit` / `git push` and ignores `.env` / secret files globally:
+* Activate machine-wide **Git Secret Protection & Local AI Commit Generator on Windows (PowerShell)**:
 
 ```powershell
 New-Item -ItemType Directory -Force -Path "$HOME\.config\git\hooks" | Out-Null
 Copy-Item ".\templates\git\ignore" "$HOME\.config\git\ignore" -Force
 Copy-Item ".\templates\git\hooks\pre-commit" "$HOME\.config\git\hooks\pre-commit" -Force
 Copy-Item ".\templates\git\hooks\pre-push" "$HOME\.config\git\hooks\pre-push" -Force
+Copy-Item ".\templates\git\hooks\prepare-commit-msg" "$HOME\.config\git\hooks\prepare-commit-msg" -Force
+Copy-Item ".\templates\git\hooks\prepare-commit-msg.py" "$HOME\.config\git\hooks\prepare-commit-msg.py" -Force
 git config --global core.hooksPath "$HOME/.config/git/hooks"
 git config --global core.excludesFile "$HOME/.config/git/ignore"
+git config --global alias.vibe-commit 'commit -m "ai"'
 ```
 
 * Configure your `agents.md` in your repositories to use:  

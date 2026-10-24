@@ -31,6 +31,15 @@ open -a Tailscale
 grep -q "mac-llm" /etc/hosts || printf "\n127.0.0.1\tmac-llm\n" | sudo tee -a /etc/hosts
 ```
 
+* **Enable Inbound SSH Access over Tailscale:**
+  Enable native macOS Remote Login so any device on your Tailnet can SSH into your MacBook securely via MagicDNS:
+
+```bash
+sudo systemsetup -setremotelogin on
+```
+  *(Or enable in **System Settings -> General -> Sharing -> Remote Login**). Once enabled, you can SSH into your Mac from Windows or iOS anytime via `ssh nasroht@mac-llm` without exposing port 22 to the public internet.*
+  *(Note: To use Tailscale's built-in SSH server rather than native macOS `sshd`, install the standalone daemon via `brew install tailscale && sudo brew services start tailscale && sudo tailscale set --ssh`, as macOS App Sandboxing blocks the GUI app variant from spawning root shells).*
+
 # **Unlock macOS Unified Memory (Boot `LaunchDaemon`) and Clamshell Mode**
 
 By default, macOS caps GPU wired memory at roughly 21GB to 24GB on a 32GB machine. Raising the limit to 28GB (`28672` MB) prevents SSD swap slowdowns when holding the 30B MLX model alongside a 32k context window.
@@ -417,6 +426,13 @@ Your Windows machine serves as your primary desktop workspace and high refresh r
 * Install **Tailscale** for Windows and sign in to your account.  
 * In the Tailscale admin console, rename your Windows PC to `miniwin`.  
 * Open PowerShell and verify connectivity to your MacBook gateway on port `4000` (`http://mac-llm:4000/health`).
+* **Enable Tailscale SSH on Windows (Administrator PowerShell):**
+  Allows you to SSH directly into your Windows desktop from your MacBook Pro or iPhone without configuring OpenSSH server:
+
+```powershell
+tailscale set --ssh
+```
+  *(Once enabled, connect from your Mac anytime via `ssh <user>@miniwin`).*
 
 # **Install LM Studio (CUDA Engine) on Windows**
 

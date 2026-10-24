@@ -385,21 +385,6 @@ git config --global core.excludesFile ~/.config/git/ignore
 ```
 
 * Configure **Continue** (`~/.continue/config.yaml`) and **OpenCode** (`~/.config/opencode/opencode.json`) to point to `http://100.105.134.125:4000/v1` (or `http://mac-llm:4000/v1`) with `vibe-deep`, `vibe-fast`, and `cloud-gemini-flash`.
-
-# **Automate `plan.md` Autonomous Execution & PR Handoff (`plan-handoff-runner.sh`)**
-
-The Mac is the always-on node on your Tailscale mesh. To automate the handoff between architecture planning (on iPhone or desktop) and implementation:
-
-* **Runner Script (`templates/plan-handoff-runner.sh`):**
-  Monitors your project for pending milestones in `plan.md`, cuts a new git branch (`autoplan/<timestamp>`), launches **OpenCode** headlessly (`opencode --prompt ... --auto`), executes language verification commands (`gofmt`, `luacheck`, `rubocop`), and opens a verified Pull Request via the GitHub CLI (`gh pr create`).
-
-* **Install and Supervise via `LaunchAgent`:**
-  ```bash
-  cp templates/plan-handoff-runner.sh ~/.local/bin/plan-handoff-runner.sh
-  chmod +x ~/.local/bin/plan-handoff-runner.sh
-  cp templates/com.vibesetup.plan-handoff.plist ~/Library/LaunchAgents/
-  launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.vibesetup.plan-handoff.plist
-  ```
 * Install **Ghostty**, **JetBrainsMono Nerd Font**, **Starship**, **`eza`**, **`mods`**, **`aichat`**, and Zsh plugins:
 
 ```bash
@@ -951,10 +936,10 @@ Verification: gofmt -e (Syntax correctness)
 
 ```mermaid
 flowchart TD
-    subgraph ClientLayer ["Client Layer (Editors & Agents)"]
+    subgraph ClientLayer ["Client Layer (Editors & CLIs)"]
         VSCode["VS Code (Continue / Roo)"]
         OpenCode["OpenCode CLI"]
-        AutoPlan["Automated plan.md Runner"]
+        Terminal["Mods / Aichat Terminal"]
     end
 
     subgraph Gateway ["Sovereign LiteLLM Proxy (:4000)"]

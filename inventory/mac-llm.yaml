@@ -25,6 +25,5 @@ features:
   primary_gateway: true
   standby_gateway: false
   vram_guard: false
-  plan_handoff_agent: true
   wired_limit_daemon: true
   battery_limit_percent: 80

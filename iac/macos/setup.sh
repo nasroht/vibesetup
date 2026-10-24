@@ -42,14 +42,8 @@ mkdir -p "$HOME/.local/bin" "$HOME/.local/state" "$HOME/.config/litellm" "$HOME/
 cp "$REPO_ROOT/templates/start-ai-gateway.sh" "$HOME/start-ai-gateway.sh"
 chmod +x "$HOME/start-ai-gateway.sh"
 
-cp "$REPO_ROOT/templates/plan-handoff-runner.sh" "$HOME/.local/bin/plan-handoff-runner.sh"
-chmod +x "$HOME/.local/bin/plan-handoff-runner.sh"
-
 cp "$SCRIPT_DIR/launchd/com.vibesetup.ai-gateway.plist" "$HOME/Library/LaunchAgents/"
-cp "$SCRIPT_DIR/launchd/com.vibesetup.plan-handoff.plist" "$HOME/Library/LaunchAgents/"
-
 launchctl bootstrap gui/"$(id -u)" "$HOME/Library/LaunchAgents/com.vibesetup.ai-gateway.plist" 2>/dev/null || true
-launchctl bootstrap gui/"$(id -u)" "$HOME/Library/LaunchAgents/com.vibesetup.plan-handoff.plist" 2>/dev/null || true
 
 # 5. Git Secrets & Global Pre-commit Protection
 echo "--> Configuring machine-wide Git secret protection..."

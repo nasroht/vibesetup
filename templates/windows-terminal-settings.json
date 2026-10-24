@@ -22,7 +22,8 @@
       {
         "guid": "{574e7782-f47a-5b12-97be-43183594fa64}",
         "name": "PowerShell 7",
-        "commandline": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
+        "source": "Windows.Terminal.PowershellCore",
+        "commandline": "pwsh.exe",
         "hidden": false
       },
       {
@@ -33,7 +34,7 @@
       },
       {
         "guid": "{0caa0dad-35be-5956-a8a8-afceee4034f9}",
-        "name": "Ledetekst",
+        "name": "Command Prompt",
         "commandline": "%SystemRoot%\\System32\\cmd.exe",
         "hidden": false
       }

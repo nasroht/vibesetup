@@ -717,30 +717,31 @@ Host miniwin win
   ssh win "<command>"
   ```
 
-# **Remote Desktop (RDP) for iOS & Mobile Access**
+# **Sunshine & Moonlight (Remote Vibe Coding & 120Hz Low-Latency Gaming)**
 
-To access the full Antigravity desktop IDE and GPU monitoring from your iPhone or iPad over Tailscale, enable Remote Desktop on Windows (`miniwin`):
+Instead of traditional RDP (which requires passwords, lacks hardware gaming support, and creates isolated virtual sessions), **Sunshine** (host on Windows) and **Moonlight** (client on macOS & iOS) stream your active physical desktop and games directly over Tailscale:
 
-* Run the automated RDP enablement script (`templates/enable-rdp.ps1`) in an elevated PowerShell session:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\templates\enable-rdp.ps1
-```
-
-This configures:
-* `fDenyTSConnections = 0` (enables RDP server)
-* `TermService` startup set to **Automatic** and service started
-* Network Level Authentication (NLA) enforced for secure connections
-* Windows Firewall rules opened for TCP/UDP port 3389 across Tailscale
+* **Hardware-Accelerated NVENC:** Leverages the RTX 5080's dual NVENC encoders (AV1 / HEVC) for 120 FPS, 4K/1440p/1080p streaming with sub-5ms latency and full HDR.
+* **100% Passwordless Authentication:** Pairs once via a 4-digit PIN in Sunshine's local web console (`https://miniwin:47990` or `https://100.92.178.17:47990`). No Windows passwords or Microsoft Account login friction.
+* **M2 Pro MacBook Pro Client:**
+  Install Moonlight on your Mac:
+  ```bash
+  brew install --cask moonlight
+  ```
+  Open Moonlight, select `miniwin`, enter the 4-digit PIN in Sunshine's web portal, and enjoy 120Hz remote PC gaming and full Antigravity desktop control with native macOS trackpad and Bluetooth game controller support.
+* **iPhone & iPad Client:**
+  Install **Moonlight** from the iOS App Store. Connect over Tailscale from anywhere to edit code in Antigravity or play games on the go with touch mouse emulation or a mobile gamepad.
+* **VRAM Guard Auto-Arbitration:**
+  When you launch a game via Moonlight, `vram-guard.ps1` detects the VRAM drop below 100 MB and immediately unloads `Qwen2.5-Coder-14B`. LiteLLM on `mac-llm` silently routes coding requests to `vibe-deep` (30B MoE) or Gemini cloud failover. Once the game closes, `vram-guard` automatically reloads the 14B model into VRAM.
 
 # **Part Three: iOS Setup (Mobile Architecture & Remote Vibe Coding)**
 
-Your iPhone acts as your mobile command center and architecture studio. Instead of burning local tokens on open-ended exploration, you can brainstorm with voice, commit blueprints to GitHub, SSH into your machines, or remote desktop into the full Antigravity IDE directly on your RTX 5080 desktop.
+Your iPhone acts as your mobile command center and architecture studio. Instead of burning local tokens on open-ended exploration, you can brainstorm with voice, commit blueprints to GitHub, SSH into your machines, or stream your desktop via Moonlight directly on your RTX 5080 desktop.
 
 # **Install the Core iOS Apps**
 
 * **Tailscale for iOS:** Keep it connected on-demand so your phone has direct, encrypted peer-to-peer WireGuard access to `miniwin` (`100.92.178.17`) and `mac-llm` (`100.105.134.125`) from anywhere in the world without opening router ports.
-* **Microsoft Remote Desktop (or Jump Desktop):** Connect to `100.92.178.17` using your Windows username and password to interact with Antigravity, review artifacts, and view live GPU status directly on iOS.
+* **Moonlight for iOS:** High-performance, zero-latency desktop streaming to interact with Antigravity, review artifacts, or game over Tailscale without Windows password prompts.
 * **Blink Shell (or Termius):** Connect via SSH (`ssh tingh@100.92.178.17` or `ssh nasroht@mac-llm`) to run terminal AI tools (`opencode`, `mods`, `aichat`) or check status logs on the move.
 * **ChatGPT Official App:** Subscribed to ChatGPT Plus (~20 EUR/month) for voice mode and high-level architectural reasoning.
 * **Working Copy (or GitHub Mobile):** Commit and push `plan.md` files directly from your iPhone into your GitHub repositories.

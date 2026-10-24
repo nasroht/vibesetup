@@ -534,13 +534,18 @@ Use a **Native-First Hybrid Approach** on Windows so your RTX 5080 and system RA
 
 Windows Terminal natively supports every feature from your macOS Ghostty config (`Catppuccin Mocha`, `85%` Acrylic blur, `JetBrainsMono Nerd Font`, and `Alt + Space` global dropdown summon) across **PowerShell 7, Windows PowerShell, CMD, and WSL2** simultaneously.
 
-* Install **PowerShell 7**, **JetBrainsMono Nerd Font**, **Starship**, **`eza`**, **Clink** (for `cmd.exe`), **`mods`**, **`aichat`**, **`opencode`**, **`luacheck`**, and **`gitleaks`** via Winget and Scoop:
+* Install **PowerShell 7**, **Starship**, **`eza`**, **Clink** (for `cmd.exe`), **`mods`**, **`aichat`**, **`opencode`**, **`luacheck`**, and **`gitleaks`** via Winget and Scoop, and install **JetBrainsMono Nerd Font** globally (`-g`) so both modern Windows Terminal and classic Command Prompt GDI renderers have direct access to `C:\Windows\Fonts`:
 
 ```powershell
 winget install --id Microsoft.PowerShell --source winget
 scoop bucket add nerd-fonts
-scoop install JetBrainsMono-NF starship eza clink mods aichat opencode go luacheck gitleaks
+scoop install starship eza clink mods aichat opencode go luacheck gitleaks
+# In an Administrator PowerShell:
+scoop install -g JetBrainsMono-NF
 ```
+
+* **Enable System-Wide Unicode UTF-8 (Reboot required):**
+  Open Region Administrative Settings (`intl.cpl`), click **Change system locale...**, tick **"Beta: Use Unicode UTF-8 for worldwide language support"**, and reboot. This permanently sets Windows Active Code Page (`ACP = 65001` and `OEMCP = 65001`) across all Win32 applications, PowerShell, and Command Prompt.
 
 * Apply the Ghostty-matching **Windows Terminal `settings.json`** ([`templates/windows-terminal-settings.json`](templates/windows-terminal-settings.json)) so `Alt + Space` toggles the global Quake terminal and all shells (PowerShell & CMD) inherit Catppuccin Mocha + 85% Acrylic blur:
 
@@ -548,11 +553,12 @@ scoop install JetBrainsMono-NF starship eza clink mods aichat opencode go luache
 Copy-Item ".\templates\windows-terminal-settings.json" "$env:LOCALAPPDATA\Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState\settings.json" -Force
 ```
 
-* Generate the **Starship** Catppuccin Powerline preset (shared by both PowerShell and CMD):
+* Copy the pristine UTF-8 **Starship** Catppuccin Powerline preset ([`templates/starship.toml`](templates/starship.toml)) to `~/.config/starship.toml` and `$env:APPDATA\starship.toml` (do not run `starship preset -o` directly in Windows PowerShell, as console redirection transcodes Unicode Nerd Font glyphs into ANSI text):
 
 ```powershell
 New-Item -ItemType Directory -Force -Path "$HOME\.config" | Out-Null
-starship preset catppuccin-powerline -o "$HOME\.config\starship.toml"
+Copy-Item ".\templates\starship.toml" "$HOME\.config\starship.toml" -Force
+Copy-Item ".\templates\starship.toml" "$env:APPDATA\starship.toml" -Force
 ```
 
 * Configure **PowerShell 7 (`$PROFILE`)** with Starship, `PSReadLine` fish-style inline autosuggestions, Catppuccin syntax highlighting, and the `ll` (`eza`) alias using [`templates/Microsoft.PowerShell_profile.ps1`](templates/Microsoft.PowerShell_profile.ps1):
@@ -584,10 +590,10 @@ Copy-Item ".\templates\glazewm-config.yaml" "$HOME\.glzr\glazewm\config.yaml" -F
 
 * **Default Workspace Routing in `glazewm-config.yaml`:**
   * **Workspace 1 (`Alt + 1`):** Browsers (`chrome`, `msedge`, `firefox`, `brave`)
-  * **Workspace 2 (`Alt + 2`):** Editors (`Code`, `Antigravity`)
+  * **Workspace 2 (`Alt + 2`):** Editors (`Code`)
   * **Workspace 3 (`Alt + 3`):** Terminal (`WindowsTerminal`)
   * **Workspace 4 (`Alt + 4`):** AI / Local Server (`LM Studio`)
-  * **Game Exclusions (`ignore`):** `Wow`, `WowClassic`, `WowT`, `WowB`, `Battle.net`, and `Steam` are automatically ignored so tiling never interferes with gaming.
+  * **Exclusions (`ignore`):** `Wow`, `WowClassic`, `WowT`, `WowB`, `Battle.net`, `Steam`, and `Antigravity` are automatically ignored so tiling never interferes with games or the Antigravity IDE.
 
 # **Configure Your Coding Tools & Global Secret Protection on Windows (and Linux)**
 

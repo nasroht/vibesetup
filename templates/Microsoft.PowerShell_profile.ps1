@@ -1,7 +1,8 @@
-# PowerShell 7 Profile ($PROFILE) - Catppuccin Mocha + Starship + Autosuggestions + eza
+﻿# PowerShell 7 Profile ($PROFILE) - Catppuccin Mocha + Starship + Autosuggestions + eza
 
 # 1. Starship Prompt (uses ~/.config/starship.toml)
 if (Get-Command starship -ErrorAction SilentlyContinue) {
+    $env:STARSHIP_CONFIG = "$HOME\.config\starship.toml"
     Invoke-Expression (&starship init powershell)
 }
 
@@ -31,3 +32,4 @@ if (Get-Command eza -ErrorAction SilentlyContinue) {
     function ll { eza --long --header --group --git --icons @args }
     function ls { eza --icons @args }
 }
+

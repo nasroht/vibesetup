@@ -1,0 +1,38 @@
+# Agent Routing & Execution Rules
+
+## Model Selection Strategy
+* **Use `vibe-fast` (`mac-llm:4000/v1`) for:**
+  * Git commit messages and PR descriptions
+  * Single function edits, variable renaming, and comments
+  * Boilerplate unit test generation
+  * Quick Lua table adjustments or simple UI tweaks
+* **Use `vibe-deep` (`mac-llm:4000/v1`) for:**
+  * Executing sequential milestones from `plan.md`
+  * Multi file Go concurrency and interface refactoring
+  * Ruby on Rails model associations, controllers, and migrations
+  * SwiftUI view hierarchies and `@Observable` state architecture
+
+## Execution Loop for `plan.md`
+* Read `plan.md` before modifying any files and execute only one milestone at a time.
+* Never modify files outside the scope of the active milestone.
+* Immediately after editing any file, run the corresponding language verification command below.
+* If the verification command fails, feed the compiler or linter output back into `vibe-deep` and fix the error before moving to the next milestone.
+* **Escalation Rule:** If `vibe-deep` fails the same verification check twice in a row, switch the model to `cloud-gemini-flash` (or `cloud-gemini-argon`) for one turn to resolve the blocker, then return to `vibe-deep`.
+
+## Language Verification Commands & Standards
+
+### Go Applications
+* **Format & Verify:** Run `gofmt -s -w . && go vet ./... && go test ./...` after every milestone.
+* **Standards:** Prefer explicit error handling, table driven tests, and standard library packages where possible. Avoid unnecessary third party dependencies.
+
+### World of Warcraft Lua Addons
+* **Format & Verify:** Run `luacheck .` after every edit to catch unintended global variables and syntax errors.
+* **Standards:** Keep addon state inside a local addon namespace table passed via `local addonName, addon = ...`. Never pollute `_G` unless explicitly required for XML frames or slash commands. Reference `API_CONTEXT.md` if present.
+
+### Ruby on Rails
+* **Format & Verify:** Run `bundle exec rubocop -A <modified_file>` and `bundle exec rails test <test_file>` after every edit.
+* **Standards:** Keep controllers skinny and push business logic into service objects or models. Always inspect `db/schema.rb` before writing queries or migrations.
+
+### Swift & Native iOS (SwiftUI)
+* **Format & Verify:** Run `swiftlint --fix && swiftlint` and verify builds via `xcodebuild -scheme <AppScheme> -destination 'platform=iOS Simulator,name=iPhone 16 Pro' build`.
+* **Standards:** Strictly target Swift 6 and modern SwiftUI. Use `@Observable` instead of `ObservableObject`, `@State` instead of `@StateObject`, and `NavigationStack` instead of `NavigationView`.

@@ -1,0 +1,578 @@
+# **Sovereign AI Vibe Coding Setup Guide**
+
+# **Architecture Overview**
+
+This setup links your macOS, Windows, Linux, and iOS devices over a private Tailscale mesh network (`tailnet`). Your MacBook Pro (M2 Pro, 32GB RAM) serves as the always-on central LiteLLM gateway and deep 30B MoE reasoning node, while your Windows desktop (RTX 5080, 16GB VRAM) serves as the high speed 14B inference node when you are not gaming. When local models stall, run out of context, or fail compiler checks, LiteLLM automatically fails over to Google Gemini cloud APIs (`gemini-3.8-flash` -> `3.7-flash` -> `3.6-flash` -> `3.5-flash` Free Tier pools, plus `gemini-4-argon`).
+
+* **Gateway Address:** `http://mac-llm:4000/v1`  
+* **Tier 1 Virtual Model (`vibe-fast` / `gpt-4o` alias):** Runs `Qwen2.5-Coder-14B` on Windows RTX 5080 (\~115 tok/s), falls back in 3 seconds to MacBook 30B MoE if Windows is offline or in a game, then cascades across Gemini Flash cloud pools.  
+* **Tier 2 Virtual Model (`vibe-deep`):** Runs `Qwen3-Coder-30B-A3B-Instruct-MLX` (30.5B total, 3.3B active per token, \~16 GiB RAM, 32k context) on MacBook Pro 32GB, falls back to Gemini Flash cloud pools on timeout or context overflow.  
+* **Planning Engine:** ChatGPT Plus on iOS for voice and text brainstorming that outputs a structured `plan.md` directly to your GitHub repositories.
+
+# **Part One: macOS Setup (The Central Brain & Gateway)**
+
+Your MacBook Pro acts as the primary control plane, running Tailscale, LM Studio with the Apple MLX engine, and the LiteLLM proxy server in a zero-touch always-on configuration (`LaunchDaemon` at boot + `LaunchAgent` at login).
+
+# **Configure Tailscale, MagicDNS, and Offline Host Resolution**
+
+* Install and launch the macOS Tailscale app via Homebrew:
+
+```bash
+brew install --cask tailscale-app
+open -a Tailscale
+```
+
+* Click the Tailscale icon in the top-right macOS menu bar, click **Log in...**, and approve the macOS VPN / System Extension prompts.  
+* Open the Tailscale admin console in your browser (`https://login.tailscale.com/admin/machines`), go to the **Machines** tab, and rename your MacBook (`spectrum128s-macbook-pro`) to `mac-llm`.  
+* Go to the **DNS** tab (`https://login.tailscale.com/admin/dns`) and ensure **MagicDNS** is enabled. Every device on your tailnet can now reach your MacBook by hostname (`mac-llm`).  
+* Add an entry for `mac-llm` to `/etc/hosts` on your MacBook so local tools (`OpenCode`, `Continue`, `Roo Code`, `mods`, `aichat`) pointing to `http://mac-llm:4000/v1` continue working seamlessly even when offline or disconnected from Tailscale:
+
+```bash
+grep -q "mac-llm" /etc/hosts || printf "\n127.0.0.1\tmac-llm\n" | sudo tee -a /etc/hosts
+```
+
+# **Unlock macOS Unified Memory (Boot `LaunchDaemon`) and Clamshell Mode**
+
+By default, macOS caps GPU wired memory at roughly 21GB to 24GB on a 32GB machine. Raising the limit to 28GB (`28672` MB) prevents SSD swap slowdowns when holding the 30B MLX model alongside a 32k context window.
+
+* Apply the 28GB wired memory ceiling immediately:
+
+```bash
+sudo sysctl iogpu.wired_limit_mb=28672
+```
+
+* Persist the wired memory limit automatically at **boot** via a root `LaunchDaemon` (`/Library/LaunchDaemons/com.vibesetup.iogpu-wired-limit.plist`) so startup scripts never pause for a `sudo` password:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.vibesetup.iogpu-wired-limit</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/sbin/sysctl</string>
+        <string>iogpu.wired_limit_mb=28672</string>
+    </array>
+    <key>RunAtLoad</key>
+    <true/>
+</dict>
+</plist>
+```
+
+```bash
+sudo chown root:wheel /Library/LaunchDaemons/com.vibesetup.iogpu-wired-limit.plist
+sudo chmod 644 /Library/LaunchDaemons/com.vibesetup.iogpu-wired-limit.plist
+sudo launchctl bootstrap system /Library/LaunchDaemons/com.vibesetup.iogpu-wired-limit.plist
+```
+
+* Prevent your MacBook from sleeping when the lid is closed while connected to AC power:
+
+```bash
+sudo pmset -c disablesleep 1
+```
+
+*(Note: Set `disablesleep 0` before putting the laptop into a bag unplugged).*
+
+# **Install and Configure LM Studio (MLX Engine)**
+
+* Install **LM Studio** for Apple Silicon via Homebrew:
+
+```bash
+brew install --cask lm-studio
+```
+
+* Inside LM Studio, download **Qwen3-Coder-30B-A3B-Instruct-MLX** (`qwen3-coder-30b-a3b-instruct-mlx`, ~17.19 GB on disk, ~16.01 GiB in unified memory). Because `Qwen3-Coder-30B-A3B` is a Mixture-of-Experts (MoE) model with 30.5B total parameters and only 3.3B active per token, it delivers 30B-class agentic coding reasoning at high generation speeds on Apple Silicon.  
+* Open the **Developer / Local Server** tab in LM Studio (or manage headlessly via `lms`):  
+  * **Server Port:** `1234`  
+  * **Bind Address:** `127.0.0.1` (keep it local so all external traffic is forced through LiteLLM on port 4000)  
+  * **Context Length:** `32768`  
+  * **Keep Model in Memory:** Omit `--ttl` when loading via CLI so the model stays resident in memory indefinitely  
+* The `lms` CLI binary is bundled inside `/Applications/LM Studio.app/Contents/Resources/app/.webpack/lms`:
+
+```bash
+export PATH="/Applications/LM Studio.app/Contents/Resources/app/.webpack:$PATH"
+lms server start
+lms ls
+```
+
+# **Install and Configure LiteLLM Proxy (with Multi-Pool Gemini Failover)**
+
+LiteLLM sits on port `4000`, monitors local token streams for silent freezes, maps `gpt-4o` aliases to `vibe-fast`, and cascades across four Google AI Studio Free Tier pools (`gemini-3.8-flash` -> `3.7` -> `3.6` -> `3.5`, providing up to 80 free failover requests/day without a credit card).
+
+* Install `uv` and `litellm[proxy]`, and add `~/.local/bin` to your shell `PATH`:
+
+```bash
+brew install uv
+uv tool install 'litellm[proxy]'
+uv tool update-shell
+```
+
+* Create `~/.config/litellm/config.yaml`:
+
+```yaml
+model_list:
+  # Tier 1: Ultra-fast 14B on Windows RTX 5080 (auto-falls back to Mac in 3s if gaming or offline)
+  - model_name: vibe-fast
+    litellm_params:
+      model: openai/qwen2.5-coder-14b-instruct
+      api_base: "http://win-rig:1234/v1"
+      api_key: lm-studio
+      stream_timeout: 2
+      timeout: 3
+      max_retries: 0
+
+  # Tier 2: Deep 30B MoE (3.3B active) on MacBook M2 Pro 32GB Unified Memory
+  - model_name: vibe-deep
+    litellm_params:
+      model: openai/qwen3-coder-30b-a3b-instruct-mlx
+      api_base: "http://127.0.0.1:1234/v1"
+      api_key: lm-studio
+      stream_timeout: 12
+      timeout: 90
+      max_retries: 1
+
+  # Cloud Safety Net 1: Gemini 3.8 Flash (Free Tier: 20 RPD per model pool)
+  - model_name: cloud-gemini-flash
+    litellm_params:
+      model: gemini/gemini-3.8-flash
+      api_key: os.environ/GEMINI_API_KEY
+      timeout: 30
+      max_retries: 0
+
+  # Cloud Safety Net 2: Gemini 3.7 Flash (Backup Free Tier pool: 20 RPD)
+  - model_name: cloud-gemini-flash-37
+    litellm_params:
+      model: gemini/gemini-3.7-flash
+      api_key: os.environ/GEMINI_API_KEY
+      timeout: 30
+      max_retries: 0
+
+  # Cloud Safety Net 3: Gemini 3.6 Flash (Backup Free Tier pool: 20 RPD)
+  - model_name: cloud-gemini-flash-36
+    litellm_params:
+      model: gemini/gemini-3.6-flash
+      api_key: os.environ/GEMINI_API_KEY
+      timeout: 30
+      max_retries: 0
+
+  # Cloud Safety Net 4: Gemini 3.5 Flash (Backup Free Tier pool: 20 RPD)
+  - model_name: cloud-gemini-flash-35
+    litellm_params:
+      model: gemini/gemini-3.5-flash
+      api_key: os.environ/GEMINI_API_KEY
+      timeout: 30
+      max_retries: 0
+
+  # Cloud Safety Net 5: Gemini 4 Argon (Paid Tier / automatically cascades to Free Tier Flash pools)
+  - model_name: cloud-gemini-argon
+    litellm_params:
+      model: gemini/gemini-4-argon
+      api_key: os.environ/GEMINI_API_KEY
+      timeout: 30
+      max_retries: 0
+
+litellm_settings:
+  request_timeout: 60
+  enable_pre_call_checks: false
+  max_budget: 15.0
+  budget_duration: 30d
+
+router_settings:
+  allowed_fails: 1
+  cooldown_time: 60
+  model_group_alias:
+    gpt-4o: vibe-fast
+    gpt-4o-mini: vibe-fast
+  fallbacks:
+    - vibe-fast: ["vibe-deep", "cloud-gemini-flash", "cloud-gemini-flash-37", "cloud-gemini-flash-36", "cloud-gemini-flash-35"]
+    - vibe-deep: ["cloud-gemini-flash", "cloud-gemini-flash-37", "cloud-gemini-flash-36", "cloud-gemini-flash-35"]
+    - cloud-gemini-argon: ["cloud-gemini-flash", "cloud-gemini-flash-37", "cloud-gemini-flash-36", "cloud-gemini-flash-35"]
+    - cloud-gemini-flash: ["cloud-gemini-flash-37", "cloud-gemini-flash-36", "cloud-gemini-flash-35"]
+    - cloud-gemini-flash-37: ["cloud-gemini-flash-36", "cloud-gemini-flash-35"]
+    - cloud-gemini-flash-36: ["cloud-gemini-flash-35"]
+  context_window_fallbacks:
+    - vibe-deep: ["cloud-gemini-flash", "cloud-gemini-flash-37", "cloud-gemini-flash-36", "cloud-gemini-flash-35"]
+```
+
+# **Create the Zero-Touch macOS Startup Script and Login `LaunchAgent`**
+
+Because Apple Silicon Metal/MLX acceleration requires an active user GUI session (`Aqua`), LM Studio and LiteLLM are supervised by a user `LaunchAgent` that starts automatically on login and restarts LiteLLM automatically if it ever exits.
+
+* Create the startup script at `~/start-ai-gateway.sh` and make it executable (`chmod +x ~/start-ai-gateway.sh`):
+
+```bash
+#!/usr/bin/env bash
+
+export PATH="$HOME/.local/bin:$HOME/.lmstudio/bin:$HOME/.cache/lm-studio/bin:/Applications/LM Studio.app/Contents/Resources/app/.webpack:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+
+# Wired limit is set automatically at boot by /Library/LaunchDaemons/com.vibesetup.iogpu-wired-limit.plist
+# Only attempt sudo non-interactively if not already set to 28672
+if [ "$(/usr/sbin/sysctl -n iogpu.wired_limit_mb 2>/dev/null)" != "28672" ]; then
+    sudo -n /usr/sbin/sysctl iogpu.wired_limit_mb=28672 2>/dev/null || true
+fi
+
+export GEMINI_API_KEY="your_gemini_api_key_here"
+
+# Ensure LM Studio server is running and the 30B MLX model is loaded
+lms server start
+if ! lms ps 2>/dev/null | grep -q "qwen3-coder-30b-a3b-instruct-mlx"; then
+    lms load qwen3-coder-30b-a3b-instruct-mlx --gpu max --context-length 32768 -y
+fi
+
+exec caffeinate -s /Users/nasroht/.local/bin/litellm --config /Users/nasroht/.config/litellm/config.yaml --host 0.0.0.0 --port 4000
+```
+
+* Create the `LaunchAgent` plist at `~/Library/LaunchAgents/com.vibesetup.ai-gateway.plist`:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.vibesetup.ai-gateway</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/bin/bash</string>
+        <string>/Users/nasroht/start-ai-gateway.sh</string>
+    </array>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+    <key>ThrottleInterval</key>
+    <integer>10</integer>
+    <key>ProcessType</key>
+    <string>Interactive</string>
+    <key>StandardOutPath</key>
+    <string>/Users/nasroht/.local/state/ai-gateway.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/nasroht/.local/state/ai-gateway.err.log</string>
+</dict>
+</plist>
+```
+
+* Enable and start the `LaunchAgent`:
+
+```bash
+mkdir -p ~/.local/state ~/Library/LaunchAgents
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.vibesetup.ai-gateway.plist
+```
+
+# **Configure VS Code, Language Verifiers, and Modern Terminal (Ghostty + Starship + `mods` + `aichat`)**
+
+* Install **Xcode** command line tools, **OpenCode**, local language verifiers (`swiftlint`, `go`, `luacheck`), and **Visual Studio Code** with extensions (`Continue`, `Roo Code`, `Swift`, `Go`, `Lua`):
+
+```bash
+sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+brew install opencode swiftlint go luacheck
+brew install --cask visual-studio-code
+code --install-extension Continue.continue \
+     --install-extension RooVeterinaryInc.roo-cline \
+     --install-extension swiftlang.swift-vscode \
+     --install-extension golang.go \
+     --install-extension sumneko.lua
+```
+
+* Configure **Continue** (`~/.continue/config.yaml`) to point to `http://mac-llm:4000/v1` with `vibe-deep`, `vibe-fast`, and `cloud-gemini-flash`.
+* Install **Ghostty**, **JetBrainsMono Nerd Font**, **Starship**, **`eza`**, **`mods`**, **`aichat`**, and Zsh plugins:
+
+```bash
+brew install --cask ghostty font-jetbrains-mono-nerd-font
+brew install mods aichat starship eza zsh-autosuggestions zsh-syntax-highlighting
+```
+
+* Configure **Ghostty** (`~/.config/ghostty/config`) with `Opt + Space` global drop-down terminal hotkey (grant **Ghostty** permission under **System Settings -> Privacy & Security -> Accessibility**, and auto-start Ghostty in the background at login via `~/Library/LaunchAgents/com.vibesetup.ghostty.plist`):
+
+```ini
+background-opacity = 0.85
+background-blur = true
+theme = Catppuccin Mocha
+window-decoration = true
+macos-titlebar-style = transparent
+font-family = JetBrainsMono Nerd Font
+font-size = 14
+keybind = global:alt+space=toggle_quick_terminal
+```
+
+* Configure **`mods`** (`~/.config/mods/mods.yml` symlinked to `~/Library/Application Support/mods/mods.yml`):
+
+```yaml
+default-model: vibe-fast
+apis:
+  litellm:
+    base-url: http://mac-llm:4000/v1
+    api-key: litellm-local
+    models:
+      vibe-fast:
+        aliases: ["fast", "gpt-4o"]
+        max-input-chars: 65000
+      vibe-deep:
+        aliases: ["deep"]
+        max-input-chars: 120000
+      cloud-gemini-flash:
+        aliases: ["cloud", "gemini"]
+        max-input-chars: 200000
+```
+
+* Configure **`aichat`** (`~/.config/aichat/config.yaml` symlinked to `~/Library/Application Support/aichat/config.yaml`):
+
+```yaml
+model: litellm:vibe-fast
+clients:
+  - type: openai-compatible
+    name: litellm
+    api_base: http://mac-llm:4000/v1
+    api_key: litellm-local
+    models:
+      - name: vibe-fast
+        max_input_tokens: 16384
+      - name: vibe-deep
+        max_input_tokens: 32768
+      - name: cloud-gemini-flash
+        max_input_tokens: 128000
+```
+
+* Generate the **Starship** Catppuccin Powerline preset and configure `~/.zshrc`:
+
+```bash
+starship preset catppuccin-powerline -o ~/.config/starship.toml
+```
+
+```zsh
+# Starship Prompt
+eval "$(starship init zsh)"
+
+# Zsh Enhancements
+source /opt/homebrew/share/zsh-autosuggestions/zsh-autosuggestions.zsh
+source /opt/homebrew/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+
+# Modern ls alias (eza)
+alias ll="eza --long --header --group --git --icons"
+```
+
+# **Part Two: Windows Setup (The Speed Node & Gaming Rig)**
+
+Your Windows machine serves as your primary desktop workspace and high refresh rate gaming station. When you are coding, its RTX 5080 (16GB VRAM) powers `vibe-fast` at over 110 tokens per second. When you launch a game, it automatically frees 100% of your VRAM and lets the MacBook take over silently.
+
+# **Configure Tailscale on Windows**
+
+* Install **Tailscale** for Windows and sign in to your account.  
+* In the Tailscale admin console, rename your Windows PC to `win-rig`.  
+* Open PowerShell and verify connectivity to your MacBook gateway on port `4000` (`http://mac-llm:4000/health`).
+
+# **Install LM Studio (CUDA Engine) on Windows**
+
+* Download and install **LM Studio** for Windows.  
+* Search for and download **Qwen2.5-Coder-14B-Instruct-GGUF (Q6\_K quantization)**. At roughly 11GB, it fits completely inside your RTX 5080's 16GB VRAM alongside a 16k context window.  
+* In the LM Studio **Developer / Local Server** tab:  
+  * Enable **Serve on Local Network** so your MacBook's LiteLLM router can reach `win-rig:1234/v1` over Tailscale.  
+  * Set port to `1234` and GPU offload to maximum.  
+* Open Windows Defender Firewall and allow inbound connections on TCP port `1234` from the Tailscale subnet (`100.64.0.0/10`).
+
+# **Set Up the Automatic Gaming VRAM Guard Script**
+
+To prevent LM Studio from using RTX 5080 VRAM when you launch *World of Warcraft* from `D:\World of Warcraft\` or any Steam game, and to ensure the GPU actually has enough free VRAM before loading a model, create a background PowerShell watcher. It checks Steam's active registry key, monitors `D:\World of Warcraft\`, queries real time free VRAM via `nvidia-smi`, and completely stops the local LM Studio HTTP server while gaming so LiteLLM fails over to your MacBook Pro in 2 milliseconds (preventing LM Studio from JIT reloading the model if you tweak a Lua addon while WoW is open).
+
+* Save the following script as `C:\Scripts\vram-guard.ps1`:
+
+```sh
+# Thresholds for RTX 5080 (16,384 MB Total VRAM)
+# Qwen 14B Q6_K + 16k context takes ~11,500 MB.
+# Require at least 12,500 MB of FREE VRAM before loading the model.
+$RequiredFreeVRAM_MB = 12500
+$ModelIdentifier = "qwen2.5-coder-14b-instruct"
+$WoWInstallPath = "D:\World of Warcraft\"
+$ServerActive = $false
+
+function Test-GameOrVramBusy {
+    # Check if World of Warcraft is running from D:\World of Warcraft\ (or by process name)
+    $wowProc = Get-Process -Name @("Wow", "WowClassic", "WowT", "WowB") -ErrorAction SilentlyContinue
+    if ($wowProc) {
+        return "World of Warcraft Active ($($wowProc[0].Name))"
+    }
+
+    # Check if ANY Steam game is running via Steam's official Registry key
+    $steamReg = Get-ItemProperty -Path "HKCU:\Software\Valve\Steam" -Name "RunningAppID" -ErrorAction SilentlyContinue
+    if ($steamReg -and $steamReg.RunningAppID -gt 0) {
+        return "Steam Game Active (AppID: $($steamReg.RunningAppID))"
+    }
+
+    # Check if any running executable is launched from D:\World of Warcraft\, Steamapps, or Epic Games
+    $gamePathProc = Get-Process | Where-Object {
+        $_.Path -and (
+            $_.Path.StartsWith($WoWInstallPath, [System.StringComparison]::OrdinalIgnoreCase) -or
+            $_.Path -match "steamapps\\common|Epic Games"
+        ) -and $_.Name -notmatch "Steam|EpicGamesLauncher|Battle\.net|CrashReport|WowVoiceProxy"
+    }
+    if ($gamePathProc) {
+        return "Game Path Detected ($($gamePathProc[0].Path))"
+    }
+
+    return $null
+}
+
+function Get-FreeVRAM {
+    # Queries RTX 5080 free VRAM in megabytes via nvidia-smi
+    $freeMb = & nvidia-smi --query-gpu=memory.free --format=csv,noheader,nounits 2>$null
+    return [int]($freeMb.Trim())
+}
+
+Write-Host "Starting RTX 5080 Smart VRAM & Game Guard..."
+
+while ($true) {
+    $busyReason = Test-GameOrVramBusy
+    $freeVram = Get-FreeVRAM
+
+    if ($busyReason) {
+        if ($ServerActive) {
+            Write-Host "[$((Get-Date).ToString('HH:mm:ss'))] $busyReason -> Stopping LM Studio Server & freeing 100% VRAM. Routing to MacBook..."
+            lms unload --all 2>$null
+            lms server stop 2>$null
+            $ServerActive = $false
+        }
+    } else {
+        # No game is running. Check if the RTX 5080 has enough free VRAM
+        if (-not $ServerActive) {
+            if ($freeVram -ge $RequiredFreeVRAM_MB) {
+                Write-Host "[$((Get-Date).ToString('HH:mm:ss'))] GPU Free ($freeVram MB available). Starting LM Studio Server & loading 14B..."
+                lms server start 2>$null
+                lms load $ModelIdentifier --gpu max --context-length 16384 2>$null
+                $ServerActive = $true
+            } else {
+                Write-Host "[$((Get-Date).ToString('HH:mm:ss'))] Waiting for VRAM: Only $freeVram MB free (need $RequiredFreeVRAM_MB MB). Staying on MacBook..."
+            }
+        } elseif ($ServerActive -and $freeVram -lt 800) {
+            # Safety valve: If free VRAM drops below 800MB while loaded, evict immediately
+            Write-Host "[$((Get-Date).ToString('HH:mm:ss'))] VRAM pressure detected ($freeVram MB free). Unloading LLM to protect system stability..."
+            lms unload --all 2>$null
+            lms server stop 2>$null
+            $ServerActive = $false
+        }
+    }
+
+    Start-Sleep -Seconds 5
+}
+```
+
+* Because the script runs `lms server stop` (not just `lms unload`), port `1234` closes completely whenever you are in `D:\World of Warcraft\` or a Steam game. If you alt tab out of a raid or dungeon to edit a Lua addon with `vibe-fast`, LiteLLM on your MacBook gets an instant `Connection Refused` in 2ms and routes the request to your MacBook's M2 Pro without touching your RTX 5080 VRAM.
+
+# **Configure Your Coding Tools on Windows (and Linux)**
+
+Point **OpenCode**, **Pi**, and **VS Code** on Windows (and Linux) to your unified MacBook LiteLLM gateway (`http://mac-llm:4000/v1`) instead of `localhost`.
+
+* Install your fast local language verifiers so your agent can validate every file edit before returning control:  
+  * **Go:** Ensure `go` is installed (`go vet ./...`, `gofmt -s -w .`, `go test ./...`)  
+  * **Lua Addons:** Install `luacheck` via Scoop or Chocolatey (`scoop install luacheck`)  
+  * **Ruby on Rails:** Inside WSL2, ensure `rubocop` is installed in your bundle  
+* Configure your `agents.md` in your repositories to use:  
+  * `vibe-fast` (`http://mac-llm:4000/v1`) for git commit messages, single file Lua edits, and unit test scaffolding.  
+  * `vibe-deep` (`http://mac-llm:4000/v1`) for multi file Go concurrency refactors, Rails migrations, and executing steps from `plan.md`.
+
+# **Part Three: iOS Setup (Mobile Architecture & Plan Generator)**
+
+Your iPhone acts as your mobile architecture studio. Instead of burning local tokens on open ended exploration, you use ChatGPT Plus on iOS to debate design choices and generate a deterministic `plan.md` file for your local models to execute.
+
+# **Install the Core iOS Apps**
+
+* **Tailscale for iOS:** Keep it connected on demand so you can reach your home machines anytime.  
+* **ChatGPT Official App:** Subscribed to ChatGPT Plus (\~20 EUR/month) for voice mode and high level reasoning.  
+* **Working Copy (or GitHub Mobile):** Allows you to commit and push `plan.md` files directly from your iPhone into your GitHub repositories.
+
+# **Configure a Dedicated "Plan Architect" Project in ChatGPT**
+
+Create a dedicated Project (or Custom GPT) inside the ChatGPT app called **Vibe Architect** and add the following instructions to its System Prompt:You are my Principal Software Architect for Go applications, World of Warcraft Lua addons, Ruby on Rails backends, and modern SwiftUI iOS apps.
+
+We will discuss ideas, edge cases, and system designs conversationally.
+
+When I say "Generate plan.md", output a single clean Markdown code block formatted specifically for an automated local 30B coding agent (OpenCode) to execute step by step:
+
+\* Break work into small, atomic milestones that touch at most 2 to 3 files per step.
+
+\* State exact relative file paths and function signatures to create or modify.
+
+\* For Lua addons: specify WoW event hooks and saved variable structures explicitly.
+
+\* For Go: specify struct types, concurrency channels/mutexes, and a \`go test\` verification command for each milestone.
+
+\* For SwiftUI: enforce Swift 6, \`@Observable\`, and \`NavigationStack\` (never \`ObservableObject\` or \`NavigationView\`).
+
+\* End every milestone with an explicit CLI verification command the local agent must run before advancing.
+
+# **The End-to-End Mobile-to-Local Workflow**
+
+* **Brainstorm on iOS:** While away from your desk, open the ChatGPT app on your iPhone and use Voice Mode or text to talk through the new feature or bug fix.  
+* **Lock the Blueprint:** Once the design feels solid, say *"Generate plan.md"*.  
+* **Push to GitHub:** Copy the generated Markdown block, open **Working Copy** or **GitHub Mobile** on your phone, paste it into `plan.md` in your repository root, and commit/push.  
+* **Execute Locally for Free:** Sit down at your Windows gaming rig, your MacBook Pro, or a Linux terminal, run `git pull`, and tell OpenCode:  
+  * `"Read plan.md and execute Milestone 1 using vibe-deep, then run the verification step."`  
+* Your local hardware executes the code at zero marginal token cost, while LiteLLM stands guard to catch any stalls or context overflows automatically.
+
+# **Part Four: Repository Templates (`agents.md` & OpenCode Config)**
+
+Drop these configuration templates into the root of your GitHub repositories (or your global OpenCode config directory) so your local coding tools automatically route routine work to `vibe-fast`, complex `plan.md` milestones to `vibe-deep`, and run language verifiers after every file change.
+
+## **Global OpenCode Configuration (`~/.config/opencode/config.json`)**
+
+Configure OpenCode on your Windows, macOS, and Linux machines to talk directly to your MacBook's LiteLLM proxy over Tailscale:
+
+```json
+{
+  "provider": "openai",
+  "apiBase": "http://mac-llm:4000/v1",
+  "apiKey": "litellm-local",
+  "models": {
+    "fast": "vibe-fast",
+    "deep": "vibe-deep",
+    "fallback": "cloud-gemini-flash"
+  },
+  "defaultModel": "vibe-deep"
+}
+```
+
+## **Universal `agents.md` Template (Drop in Repository Root)**
+
+Save the following file as `agents.md` in the root of your Go, Lua addon, Ruby on Rails, or SwiftUI repositories:
+
+```textproto
+# Agent Routing & Execution Rules
+
+## Model Selection Strategy
+* **Use `vibe-fast` (`mac-llm:4000/v1`) for:**
+  * Git commit messages and PR descriptions
+  * Single function edits, variable renaming, and comments
+  * Boilerplate unit test generation
+  * Quick Lua table adjustments or simple UI tweaks
+* **Use `vibe-deep` (`mac-llm:4000/v1`) for:**
+  * Executing sequential milestones from `plan.md`
+  * Multi file Go concurrency and interface refactoring
+  * Ruby on Rails model associations, controllers, and migrations
+  * SwiftUI view hierarchies and `@Observable` state architecture
+
+## Execution Loop for `plan.md`
+* Read `plan.md` before modifying any files and execute only one milestone at a time.
+* Never modify files outside the scope of the active milestone.
+* Immediately after editing any file, run the corresponding language verification command below.
+* If the verification command fails, feed the compiler or linter output back into `vibe-deep` and fix the error before moving to the next milestone.
+* **Escalation Rule:** If `vibe-deep` fails the same verification check twice in a row, switch the model to `cloud-gemini-flash` (or `cloud-gemini-argon`) for one turn to resolve the blocker, then return to `vibe-deep`.
+
+## Language Verification Commands & Standards
+
+### Go Applications
+* **Format & Verify:** Run `gofmt -s -w . && go vet ./... && go test ./...` after every milestone.
+* **Standards:** Prefer explicit error handling, table driven tests, and standard library packages where possible. Avoid unnecessary third party dependencies.
+
+### World of Warcraft Lua Addons
+* **Format & Verify:** Run `luacheck .` after every edit to catch unintended global variables and syntax errors.
+* **Standards:** Keep addon state inside a local addon namespace table passed via `local addonName, addon = ...`. Never pollute `_G` unless explicitly required for XML frames or slash commands. Reference `API_CONTEXT.md` if present.
+
+### Ruby on Rails
+* **Format & Verify:** Run `bundle exec rubocop -A <modified_file>` and `bundle exec rails test <test_file>` after every edit.
+* **Standards:** Keep controllers skinny and push business logic into service objects or models. Always inspect `db/schema.rb` before writing queries or migrations.
+
+### Swift & Native iOS (SwiftUI)
+* **Format & Verify:** Run `swiftlint --fix && swiftlint` and verify builds via `xcodebuild -scheme <AppScheme> -destination 'platform=iOS Simulator,name=iPhone 16 Pro' build`.
+* **Standards:** Strictly target Swift 6 and modern SwiftUI. Use `@Observable` instead of `ObservableObject`, `@State` instead of `@StateObject`, and `NavigationStack` instead of `NavigationView`.
+```

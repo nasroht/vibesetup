@@ -1,0 +1,47 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "litellm": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Sovereign LiteLLM Gateway",
+      "options": {
+        "baseURL": "http://mac-llm:4000/v1",
+        "apiKey": "litellm-local"
+      },
+      "models": {
+        "vibe-deep": {
+          "name": "vibe-deep (Mac 30B MLX -> Gemini)"
+        },
+        "vibe-fast": {
+          "name": "vibe-fast (Win 14B -> Mac 30B -> Gemini)"
+        },
+        "cloud-gemini-flash": {
+          "name": "cloud-gemini-flash (Gemini 3.8 Flash)"
+        },
+        "cloud-gemini-argon": {
+          "name": "cloud-gemini-argon (Gemini 4 Argon -> Flash)"
+        }
+      }
+    }
+  },
+  "model": "litellm/vibe-deep",
+  "small_model": "litellm/vibe-fast",
+  "mcp": {
+    "litellm-gateway": {
+      "type": "local",
+      "command": ["/usr/bin/python3", "/Users/nasroht/.local/bin/litellm-mcp.py"]
+    },
+    "git": {
+      "type": "local",
+      "command": ["/Users/nasroht/.local/bin/mcp-server-git"]
+    },
+    "fetch": {
+      "type": "local",
+      "command": ["/Users/nasroht/.local/bin/mcp-server-fetch"]
+    },
+    "sqlite": {
+      "type": "local",
+      "command": ["/Users/nasroht/.local/bin/mcp-server-sqlite", "--db-path", "./db/development.sqlite3"]
+    }
+  }
+}

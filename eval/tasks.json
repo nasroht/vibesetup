@@ -3,7 +3,7 @@
     "id": "go-01-worker-pool",
     "language": "go",
     "name": "Go Concurrent Worker Pool",
-    "prompt": "Write a complete Go package `workerpool` with a `Pool` struct that manages a fixed number of workers. It should accept tasks via a channel, support graceful shutdown with a `context.Context`, collect errors using standard library sync, and provide a table-driven test."
+    "prompt": "Write a complete Go package `workerpool` with a `Pool` struct that manages a fixed number of workers. It MUST implement `New(numWorkers int, taskQueueSize int) *Pool`, `Submit(task func() error) error`, `Start(ctx context.Context)`, and `Stop() error`. Ensure proper synchronization, zero data races, graceful shutdown upon context cancellation, and include table-driven tests."
   },
   {
     "id": "go-02-rate-limiter",

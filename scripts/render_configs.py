@@ -173,6 +173,7 @@ def render_vram_guard(node_data):
     m = node_data["models"]["primary"]
     vram_mb = node_data["hardware"]["vram_mb"]
     req_vram = m.get("vram_required_mb", int(vram_mb * 0.8))
+    model_key = m.get("model_key", m["identifier"])
     
     content = f"""# ==============================================================================
 # VRAM Guard for {node_data['name']} ({node_data['hardware']['gpu']} - {vram_mb} MB VRAM)
@@ -199,6 +200,7 @@ function Log-Msg ($msg) {{
 }}
 
 $RequiredFreeVRAM_MB = {req_vram}
+$ModelKey = "{model_key}"
 $ModelIdentifier = "{m['identifier']}"
 $ContextLength = {m['context_length']}
 $WoWInstallPath = "D:\\World of Warcraft\\"
@@ -246,7 +248,7 @@ while ($true) {{
             if ($freeVram -ge $RequiredFreeVRAM_MB) {{
                 Log-Msg "GPU Free ($freeVram MB available). Starting LM Studio Server & loading $ModelIdentifier..."
                 lms server start --port 1234 --bind 0.0.0.0 2>$null
-                lms load $ModelIdentifier --gpu max --context-length $ContextLength --parallel 1 -y 2>$null
+                lms load $ModelKey --identifier $ModelIdentifier --gpu max --context-length $ContextLength --parallel 1 -y 2>$null
                 $ServerActive = $true
                 Log-Msg "LM Studio Server active on 0.0.0.0:1234 ($ModelIdentifier loaded)."
             }} else {{

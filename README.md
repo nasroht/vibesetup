@@ -5,8 +5,8 @@
 This setup links your macOS, Windows, Linux, and iOS devices over a private Tailscale mesh network (`tailnet`). Your MacBook Pro (M2 Pro, 32GB RAM) serves as the always-on central LiteLLM gateway and deep 30B MoE reasoning node, while your Windows desktop (RTX 5080, 16GB VRAM) serves as the high speed 14B inference node when you are not gaming. When local models stall, run out of context, or fail compiler checks, LiteLLM automatically fails over to Google Gemini cloud APIs (`gemini-3.8-flash` -> `3.7-flash` -> `3.6-flash` -> `3.5-flash` Free Tier pools, plus `gemini-4-argon`).
 
 * **Gateway Address:** `http://mac-llm:4000/v1`  
-* **Tier 1 Virtual Model (`vibe-fast` / `gpt-4o` alias):** Runs `Qwen2.5-Coder-14B-Instruct` (`Q5_K_M` quant, 16k context) on Windows RTX 5080 (~61 tok/s, 1.0s TTFT), verified 100% VRAM resident without PCIe system memory spill, falls back in 3 seconds to MacBook 30B MoE if Windows is offline or in a game, then cascades across Gemini Flash cloud pools.  
-* **Tier 2 Virtual Model (`vibe-deep`):** Runs `Qwen3-Coder-30B-A3B-Instruct-MLX` (30.5B total, 3.3B active per token, \~16 GiB RAM, 32k context) on MacBook Pro 32GB, falls back to Gemini Flash cloud pools on timeout or context overflow.  
+* **Tier 1 Virtual Model (`vibe-fast` / `gpt-4o` alias):** Runs `Qwen2.5-Coder-14B-Instruct` (`Q5_K_M` quant, 16k context, defined in [`inventory/miniwin.yaml`](file:///Users/nasroht/Projects/vibesetup/inventory/miniwin.yaml)) on Windows RTX 5080 (~61 tok/s, 1.0s TTFT), verified 100% VRAM resident without PCIe system memory spill. When gaming, port 1234 refuses connections immediately (<5ms); if Windows is offline or hung, LiteLLM waits for `stream_timeout: 15s` (or `timeout: 45s`) before failing over down the chain to MacBook 30B MoE, then cascading across Gemini Flash cloud pools.  
+* **Tier 2 Virtual Model (`vibe-deep`):** Runs `Qwen3-Coder-30B-A3B-Instruct-MLX` (30.5B total, 3.3B active per token, ~16 GiB RAM, 49,152 / 48k context, defined in [`inventory/mac-llm.yaml`](file:///Users/nasroht/Projects/vibesetup/inventory/mac-llm.yaml)) on MacBook Pro 32GB, falling back to Gemini Flash cloud pools on timeout or context overflow (>48k).  
 * **Planning Engine:** ChatGPT Plus on iOS for voice and text brainstorming that outputs a structured `plan.md` directly to your GitHub repositories.
 
 # **Declarative Infrastructure as Code (IaC) Onboarding**
@@ -76,7 +76,7 @@ grep -q "mac-llm" /etc/hosts || printf "\n127.0.0.1\tmac-llm\n" | sudo tee -a /e
 
 # **Unlock macOS Unified Memory (Boot `LaunchDaemon`) and Clamshell Mode**
 
-By default, macOS caps GPU wired memory at roughly 21GB to 24GB on a 32GB machine. Raising the limit to 28GB (`28672` MB) prevents SSD swap slowdowns when holding the 30B MLX model alongside a 32k context window.
+By default, macOS caps GPU wired memory at roughly 21GB to 24GB on a 32GB machine. Raising the limit to 28GB (`28672` MB) prevents SSD swap slowdowns when holding the 30B MLX model alongside the full 49,152 (48k) context window.
 
 * Apply the 28GB wired memory ceiling immediately:
 
@@ -152,7 +152,7 @@ brew install --cask lm-studio
 * Open the **Developer / Local Server** tab in LM Studio (or manage headlessly via `lms`):  
   * **Server Port:** `1234`  
   * **Bind Address:** `127.0.0.1` (keep it local so all external traffic is forced through LiteLLM on port 4000)  
-  * **Context Length:** `32768`  
+  * **Context Length:** `49152` (matching `inventory/mac-llm.yaml`)  
   * **Keep Model in Memory:** Omit `--ttl` when loading via CLI so the model stays resident in memory indefinitely  
 * The `lms` CLI binary is bundled inside `/Applications/LM Studio.app/Contents/Resources/app/.webpack/lms`:
 
@@ -438,7 +438,7 @@ clients:
       - name: vibe-fast
         max_input_tokens: 16384
       - name: vibe-deep
-        max_input_tokens: 32768
+        max_input_tokens: 49152
       - name: cloud-gemini-flash
         max_input_tokens: 128000
 ```
@@ -944,26 +944,33 @@ When I say "Generate plan.md", output a single clean Markdown code block formatt
 To objectively measure whether model parameter tuning or backend upgrades (such as increasing context length to 48k or offloading MoE weights) improve quality without regressions:
 
 * **Evaluation Tasks (`eval/tasks.json`):** 12 production-grade engineering challenges spanning Go concurrency (worker pools, rate limiters, graceful HTTP shutdown, table-driven subtests, streaming JSON) and World of Warcraft Lua addons (`local addonName, addon = ...` namespace encapsulation, `COMBAT_LOG_EVENT_UNFILTERED`, throttled `OnUpdate`, and SavedVariables).
-* **Automated Runner (`eval/run_eval.py`):**
-  Executes all tasks against `vibe-fast`, `vibe-deep`, and `cloud-gemini-flash` via LiteLLM, measures Time-To-First-Token (TTFT), tokens/second throughput, and validates syntax automatically using `gofmt` and `luacheck`.
+* **Automated 3-Tier Verification Runner (`eval/run_eval.py`):**
+  A syntax check (`gofmt -e` / `luac -p`) only proves code parses—it cannot catch deadlocks, dropped tasks, race conditions, or global variable pollution. The test suite applies a **progressive 3-tier verification ladder**:
+  1. **Tier 1 (Syntax):** `gofmt -e` / `luac -p` validates AST parseability.
+  2. **Tier 2 (Static Analysis & Type Checking):** `go vet ./...` (checks copylocks, printfs, type safety) / `luacheck` (catches leaked globals and shadowed variables).
+  3. **Tier 3 (Behavior & Concurrency Safety):** `go test -race` drops the code into a multi-threaded test harness (submits 1,000 tasks, asserts 1,000 processed, tests context cancellation, detects data races). For Lua, `wow_stub.lua` simulates a WoW frame environment, dispatches `PLAYER_LOGIN`, and asserts zero `_G` pollution.
+
+  Runs $N$ iterations per model (default: 3), discards initial cold-start warm-up, and computes median TTFT and throughput.
   ```bash
-  ./eval/run_eval.py
-  # or benchmark a single task:
-  ./eval/run_eval.py go-01-worker-pool
+  python eval/run_eval.py                          # Run full suite (3 iterations)
+  python eval/run_eval.py go-01-worker-pool       # Benchmark single task
+  python eval/run_eval.py --models vibe-fast vibe-deep  # Benchmark sovereign local tiers only
   ```
 
-### **Empirical Benchmark Results (`go-01-worker-pool`)**
+### **Empirical Benchmark Results (3-Tier Verification Matrix)**
 
 ```
-Task: Complete Go Concurrent Worker Pool (channels, context cancellation, error grouping, table-driven tests)
-Verification: gofmt -e (Syntax correctness)
+Methodology: 3 measured iterations per task, initial cold-start warm-up discarded.
+Tier 1: Syntax | Tier 2: Static Vet / Lint | Tier 3: Behavioral Test & Concurrency Race
 ```
 
-| Model Tier | Hardware Node | Architecture | Context | TTFT (First Token) | Throughput (tok/s) | Syntax Check | Total Time |
-| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| **`vibe-fast`** | Windows RTX 5080 (16GB VRAM) | **Qwen2.5-Coder-14B** (Dense Q5_K_M) | 16,384 | **0.98s** | **61.3 tok/s** | **PASS (100%)** | **13.2s** |
-| **`vibe-deep`** | MacBook M2 Pro (32GB Unified) | **Qwen3-Coder-30B-A3B** (MoE) | **49,152 (48k)** | **3.43s** | **44.7 tok/s** | **PASS (100%)** | **30.1s** |
-| **`cloud-gemini`** | Google AI Studio (Free Tier) | **Gemini 3.8 Flash** (Cloud) | 1,000,000 | 111.70s | 19.6 tok/s | **PASS (100%)** | 131.8s |
+| Model Tier | Hardware Node | Architecture | Context | Median TTFT | Median tok/s | Syntax Pass | Vet Pass | Behavior Pass |
+| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`vibe-fast`** | Windows RTX 5080 (16GB VRAM) | **Qwen2.5-Coder-14B** (Dense Q5_K_M) | 16,384 | **0.14s** | **72.2 tok/s** | **100%** | **0%** | **33%** |
+| **`vibe-deep`** | MacBook M2 Pro (32GB Unified) | **Qwen3-Coder-30B-A3B** (MoE) | **49,152 (48k)** | **0.24s** | **58.5 tok/s** | **67%** | **0%** | **33%** |
+| **`cloud-gemini`** | Google AI Studio (Free Tier) | **Gemini 3.8 Flash** (Cloud) | 1,000,000 | 72.53s* | 10.2 tok/s | 100% | 0% | 100% |
+
+*\* **Gemini TTFT Analysis:** Standalone warm requests start in ~26s. Under consecutive evaluation suite requests, Google AI Studio Free Tier rate-limiting (15 RPM) triggers exponential backoff retries, causing TTFT to spike to 72s–111s+ or time out. A free cloud fallback cannot provide reliable interactive latency, reinforcing the necessity of local sovereign inference.*
 
 ```mermaid
 flowchart TD
@@ -992,11 +999,13 @@ flowchart TD
         GeminiFlash["Google AI Studio Pools<br/>Gemini 3.8 -> 3.7 -> 3.6 -> 3.5<br/>TTFT: 111s | 80 Free RPD"]
     end
 
-    ClientLayer --> Router
-    Router -- "1. Reactive Work (Autocomplete, Edits)" --> RTX5080
-    VRAMGuard -- "Gaming Active (Evict 14B)" --> Router
-    Router -- "2. Milestones, Full Files, 48k Context" --> M2Pro
-    Router -- "3. Escalation / Context Overflow (>48k)" --> GeminiFlash
+    ClientLayer -- "1. Client requests vibe-fast (AGENTS.md routing)" --> Router
+    ClientLayer -- "2. Client requests vibe-deep (AGENTS.md routing)" --> Router
+    Router -- "Forward vibe-fast" --> RTX5080
+    Router -- "Forward vibe-deep" --> M2Pro
+    RTX5080 -. "Failover: Gaming (<5ms) / Hang (stream_timeout: 15s)" .-> M2Pro
+    M2Pro -. "Failover: Error / Timeout / Context overflow (>48k)" .-> GeminiFlash
+    VRAMGuard -- "Evicts 14B on game launch (closes port 1234)" --> RTX5080
 ```
 
 ### **Latency vs. Throughput Analysis**

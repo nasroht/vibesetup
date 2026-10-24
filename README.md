@@ -666,6 +666,57 @@ winget install deskflow.deskflow
 
   * In **Deskflow Settings**, uncheck **"Share Clipboard"** so Deskflow manages mouse and keyboard movement cleanly while KDE Connect manages background clipboard sharing.
 
+# **Cross-Device Remote Execution (SSH between Mac & Windows)**
+
+Set up bidirectional passwordless SSH so you or your AI coding agents can execute commands across both devices seamlessly:
+
+* **From Windows to Mac:**
+  Ensure Remote Login (SSH) is enabled on your Mac (`sudo tailscale set --ssh` or System Settings -> General -> Sharing -> Remote Login).
+  Generate an SSH key on Windows and add the `mac` alias to `~/.ssh/config`:
+
+```powershell
+ssh-keygen -t ed25519 -N '""' -f "$HOME\.ssh\id_ed25519"
+@"
+Host mac mac-llm
+    HostName mac-llm
+    User nasroht
+    IdentityFile ~/.ssh/id_ed25519
+    StrictHostKeyChecking accept-new
+"@ | Set-Content -Path "$HOME\.ssh\config" -Encoding UTF8
+```
+
+  Authorize the Windows public key on your Mac (`cat ~/.ssh/id_ed25519.pub` into `~/.ssh/authorized_keys`). You can now execute commands on your Mac from Windows via:
+  ```powershell
+  ssh mac "<command>"
+  ```
+
+* **From Mac to Windows:**
+  Install and start the native OpenSSH Server on Windows:
+
+```powershell
+winget install Microsoft.OpenSSH.Preview
+Set-Service -Name sshd -StartupType Automatic
+Start-Service sshd
+Set-ItemProperty -Path "HKLM:\SOFTWARE\OpenSSH" -Name "DefaultShell" -Value "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe" -Force
+```
+
+  In `~/.ssh/config` on your Mac, add:
+
+```ssh-config
+Host miniwin win
+    HostName 100.92.178.17
+    User tingh
+    IdentityFile ~/.ssh/id_ed25519
+    StrictHostKeyChecking accept-new
+```
+
+  Authorize your Mac's key in `C:\Users\tingh\.ssh\authorized_keys`. You can now execute commands or inspect GPU status on Windows from your Mac via:
+  ```bash
+  ssh miniwin "<command>"
+  # or
+  ssh win "<command>"
+  ```
+
 # **Part Three: iOS Setup (Mobile Architecture & Plan Generator)**
 
 Your iPhone acts as your mobile architecture studio. Instead of burning local tokens on open ended exploration, you use ChatGPT Plus on iOS to debate design choices and generate a deterministic `plan.md` file for your local models to execute.
@@ -752,6 +803,18 @@ Save the following file as `agents.md` in the root of your Go, Lua addon, Ruby o
 * Immediately after editing any file, run the corresponding language verification command below.
 * If the verification command fails, feed the compiler or linter output back into `vibe-deep` and fix the error before moving to the next milestone.
 * **Escalation Rule:** If `vibe-deep` fails the same verification check twice in a row, switch the model to `cloud-gemini-flash` (or `cloud-gemini-argon`) for one turn to resolve the blocker, then return to `vibe-deep`.
+
+## Cross-Device Remote Execution
+* **From Windows to Mac:** Execute commands, inspect logs, or manage services on the MacBook Pro gateway (`mac-llm`) remotely via:
+  ```powershell
+  ssh mac "<command>"
+  ```
+* **From Mac to Windows:** Execute commands or inspect GPU status on the Windows RTX 5080 speed node (`miniwin`) remotely via:
+  ```bash
+  ssh miniwin "<command>"
+  # or
+  ssh win "<command>"
+  ```
 
 ## Language Verification Commands & Standards
 

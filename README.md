@@ -576,24 +576,6 @@ Copy-Item ".\templates\clink-starship.lua" "$env:LOCALAPPDATA\clink\starship.lua
 clink autorun install
 ```
 
-# **Configure Windows 11 Automatic Tiling & Workspace Memory (`GlazeWM`)**
-
-To match macOS Amethyst on Windows 11 (auto-maximizing single windows, auto-dividing 2+ windows, remembering which workspace every app opens on, and automatically ignoring games like *World of Warcraft*):
-
-* Install **GlazeWM** via Winget and copy [`templates/glazewm-config.yaml`](templates/glazewm-config.yaml) to `~/.glzr/glazewm/config.yaml`:
-
-```powershell
-winget install glzr-io.glazewm
-New-Item -ItemType Directory -Force -Path "$HOME\.glzr\glazewm" | Out-Null
-Copy-Item ".\templates\glazewm-config.yaml" "$HOME\.glzr\glazewm\config.yaml" -Force
-```
-
-* **Default Workspace Routing in `glazewm-config.yaml`:**
-  * **Workspace 1 (`Alt + 1`):** Browsers (`chrome`, `msedge`, `firefox`, `brave`)
-  * **Workspace 2 (`Alt + 2`):** Editors (`Code`)
-  * **Workspace 3 (`Alt + 3`):** Terminal (`WindowsTerminal`)
-  * **Workspace 4 (`Alt + 4`):** AI / Local Server (`LM Studio`)
-  * **Exclusions (`ignore`):** `Wow`, `WowClassic`, `WowT`, `WowB`, `Battle.net`, `Steam`, and `Antigravity` are automatically ignored so tiling never interferes with games or the Antigravity IDE.
 
 # **Configure Your Coding Tools & Global Secret Protection on Windows (and Linux)**
 

@@ -98,14 +98,13 @@ Rather than relying on manual `sudo pmset -c disablesleep 1` (which risks danger
   * **Unplugged (In your bag):** The second the charger is disconnected, Amphetamine cancels the session. macOS instantly puts the Mac to sleep within 1–2 seconds. Zero risk of cooking your Mac in a backpack.
   * **Plugged back in (Lid still closed):** Apple Silicon hardware automatically wakes on AC connect, Amphetamine detects power, re-arms the keep-awake trigger, and brings the SSH / LiteLLM gateway online without opening the lid.
 
-* **Clamshell Battery Health & Thermal Safeguards (AlDente & `pmset`):**
-  * When running 24/7 plugged in clamshell mode, use a charge limiter such as **AlDente** or **Battery** to preserve lithium-ion battery longevity by capping state of charge at 80%:
-    ```bash
-    brew install --cask aldente
-    # or open-source CLI:
-    brew install battery && battery maintain 80
-    ```
-  * Monitor operating thermals and hardware safety periodically:
+* **Clamshell Battery Health & Thermal Safeguards (Native macOS 80% Limit & `pmset`):**
+  * When running 24/7 plugged in clamshell mode, use macOS's native **80% Limit** to preserve lithium-ion battery longevity with zero background overhead:
+    * Open **System Settings → Battery → Battery Health (ℹ️)**.
+    * Select **80% Limit** (and enable **Optimized Battery Charging**).
+    * macOS will stop charging once it reaches 80% and power the machine directly from the AC adapter. If currently at 100%, macOS will run off AC power and gradually settle toward 80% (or you can unplug for ~25 minutes until it reaches 80% to lock it immediately).
+    * Zero third-party apps or background daemons needed. *(For older macOS versions without the native toggle, `brew install --cask aldente` or `battery` can be used as a legacy fallback).*
+  * Monitor operating thermals and power state periodically:
     ```bash
     pmset -g therm
     pmset -g batt

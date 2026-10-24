@@ -1,0 +1,59 @@
+{
+  "title": "VibeSetup Sovereign Hotkey Cheat Sheet",
+  "version": "1.0",
+  "last_updated": "2026-10-24",
+  "categories": [
+    {
+      "name": "Workspaces & Desktops (Hyprland)",
+      "color": "#89b4fa",
+      "shortcuts": [
+        { "keys": "Alt + 1", "action": "Switch to Desktop 1: Web (Browsers)" },
+        { "keys": "Alt + 2", "action": "Switch to Desktop 2: Code (Antigravity)" },
+        { "keys": "Alt + 3", "action": "Switch to Desktop 3: Term (PowerShell / Starship)" },
+        { "keys": "Alt + 4", "action": "Switch to Desktop 4: Gaming (WoW / Steam / Curse)" },
+        { "keys": "Alt + 5", "action": "Switch to Desktop 5: Audio (Spotify / CLIAMP)" },
+        { "keys": "Alt + 6..9", "action": "Switch to Desktops 6 through 9 (Auto-spawns)" }
+      ]
+    },
+    {
+      "name": "Window Routing & Workspaces",
+      "color": "#a6e3a1",
+      "shortcuts": [
+        { "keys": "Alt + Shift + 1..9", "action": "Move active window to Desktop N & follow" },
+        { "keys": "Alt + Shift + O", "action": "Auto-Organize all open apps to home desktops" }
+      ]
+    },
+    {
+      "name": "Tiling, Snapping & Splitting",
+      "color": "#fab387",
+      "shortcuts": [
+        { "keys": "Win + Left", "action": "Snap window to Left half" },
+        { "keys": "Win + Right", "action": "Snap window to Right half" },
+        { "keys": "Win + Up (after split)", "action": "Snap window to Top quarter corner" },
+        { "keys": "Win + Down (after split)", "action": "Snap window to Bottom quarter corner" },
+        { "keys": "Win + Z", "action": "Open Windows 11 Snap Layouts picker" }
+      ]
+    },
+    {
+      "name": "Window States & Minimize",
+      "color": "#cba6f7",
+      "shortcuts": [
+        { "keys": "Win + Up", "action": "Maximize active window" },
+        { "keys": "Win + Down", "action": "Restore / Minimize active window" },
+        { "keys": "Win + D", "action": "Show / Hide Desktop toggle" },
+        { "keys": "Win + Home", "action": "Minimize all windows EXCEPT active one" },
+        { "keys": "Alt + Tab", "action": "App switcher (Isolated to current desktop only)" }
+      ]
+    },
+    {
+      "name": "Quick Launch & Utilities",
+      "color": "#f38ba8",
+      "shortcuts": [
+        { "keys": "Alt + Space", "action": "Summon Quake Dropdown Terminal anywhere" },
+        { "keys": "Alt + /", "action": "Toggle this Cheat Sheet HUD overlay" },
+        { "keys": "Win + V", "action": "Clipboard History Manager" },
+        { "keys": "Win + Shift + S", "action": "Snipping Tool area screenshot" }
+      ]
+    }
+  ]
+}

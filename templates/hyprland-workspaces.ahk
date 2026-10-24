@@ -3,10 +3,11 @@
 Persistent(true)
 
 ; ==============================================================================
-; Hyprland-style Workspaces for Windows 11
-; Alt + 1..9       : Instant switch to Desktop 1..9
-; Alt + Shift + 1..9 : Move active window to Desktop 1..9 & follow
-; Alt + Shift + O    : Re-organize all windows into their designated home desktops
+; Hyprland-style Workspaces & Hotkey HUD for Windows 11
+; Alt + 1..9         : Instant switch to Desktop 1..9
+; Alt + Shift + 1..9   : Move active window to Desktop 1..9 & follow
+; Alt + Shift + O      : Re-organize all windows into their designated home desktops
+; Alt + / (or Alt + ?) : Toggle Floating Hotkey Cheat Sheet HUD
 ; ==============================================================================
 
 dllPath := A_ScriptDir . "\VirtualDesktopAccessor.dll"
@@ -26,7 +27,7 @@ if !hDll {
 }
 
 ; Tray Menu
-A_IconTip := "Hyprland Workspaces (Alt+1..9)"
+A_IconTip := "Hyprland Workspaces & Hotkeys (Alt+/ for Help)"
 
 ; Switch directly to desktop index (0-indexed: 0 = Desktop 1, etc.)
 SwitchToDesktop(targetIndex) {
@@ -93,6 +94,69 @@ OrganizeWorkspaces() {
 ; Run workspace organizer on launch
 SetTimer(OrganizeWorkspaces, -1000)
 
+; ==============================================================================
+; Floating Cheat Sheet HUD Overlay (Alt + /)
+; ==============================================================================
+global cheatSheetGui := ""
+
+ToggleCheatSheet() {
+    global cheatSheetGui
+    if (cheatSheetGui != "" && WinExist("ahk_id " . cheatSheetGui.Hwnd)) {
+        cheatSheetGui.Destroy()
+        cheatSheetGui := ""
+        return
+    }
+
+    g := Gui("+AlwaysOnTop -Caption +ToolWindow +Border", "VibeSetup Shortcuts")
+    g.BackColor := "1e1e2e" ; Catppuccin Mocha base
+
+    g.SetFont("s14 bold cCBA6F7", "Segoe UI Variable Display")
+    g.AddText("w680 Center", "⚡ Sovereign Mesh Hotkey Cheat Sheet")
+
+    g.SetFont("s9 cA6ADC8", "Segoe UI")
+    g.AddText("w680 Center", "Press Alt + / or Escape to dismiss  |  Editable via templates/cheatsheet.json")
+    g.AddText("w680 0x10", "") ; Divider line
+
+    ; Column 1: Workspaces & Routing
+    g.SetFont("s10 bold c89B4FA", "Segoe UI Variable Text")
+    g.AddText("w320 Section", "🚀 Workspaces & Desktops")
+    g.SetFont("s9 cCDD6F4", "Consolas")
+    g.AddText("w320", "Alt + 1`t`tDesktop 1: Web (Browsers)")
+    g.AddText("w320", "Alt + 2`t`tDesktop 2: Code (Antigravity)")
+    g.AddText("w320", "Alt + 3`t`tDesktop 3: Term (PowerShell)")
+    g.AddText("w320", "Alt + 4`t`tDesktop 4: Gaming (WoW/Steam)")
+    g.AddText("w320", "Alt + 5`t`tDesktop 5: Audio (Spotify)")
+    g.AddText("w320", "Alt + 6..9`t`tDesktops 6–9 (Auto-spawns)")
+
+    g.SetFont("s10 bold cA6E3A1", "Segoe UI Variable Text")
+    g.AddText("w320 xs", "📦 Window Routing")
+    g.SetFont("s9 cCDD6F4", "Consolas")
+    g.AddText("w320", "Alt + Shift + 1..9`tMove window to Desktop N")
+    g.AddText("w320", "Alt + Shift + O`tAuto-Organize all apps")
+
+    ; Column 2: Snap, Tile & Minimize
+    g.SetFont("s10 bold cFAB387", "Segoe UI Variable Text")
+    g.AddText("w320 ys Section", "🪟 Snap & Tiling (Single Monitor)")
+    g.SetFont("s9 cCDD6F4", "Consolas")
+    g.AddText("w320", "Win + Left`t`tSnap window to Left half")
+    g.AddText("w320", "Win + Right`t`tSnap window to Right half")
+    g.AddText("w320", "Win + Up`t`tMaximize / Snap top quarter")
+    g.AddText("w320", "Win + Down`t`tMinimize / Snap bottom")
+    g.AddText("w320", "Win + Z`t`tWindows Snap Layouts picker")
+
+    g.SetFont("s10 bold cF38BA8", "Segoe UI Variable Text")
+    g.AddText("w320 xs", "⚡ Quick Summons & Shell")
+    g.SetFont("s9 cCDD6F4", "Consolas")
+    g.AddText("w320", "Alt + Space`t`tQuake Terminal dropdown")
+    g.AddText("w320", "Alt + /`t`tToggle this cheat sheet")
+    g.AddText("w320", "Win + Home`t`tMinimize inactive windows")
+    g.AddText("w320", "Win + V`t`tClipboard history manager")
+
+    g.OnEvent("Escape", (*) => (g.Destroy(), cheatSheetGui := ""))
+    g.Show("Center")
+    cheatSheetGui := g
+}
+
 ; -----------------------------------------------------------------------------
 ; Hotkeys: Alt + 1..9 (Switch Workspace)
 ; -----------------------------------------------------------------------------
@@ -120,6 +184,7 @@ SetTimer(OrganizeWorkspaces, -1000)
 !+9::MoveActiveWindowToDesktop(8)
 
 ; -----------------------------------------------------------------------------
-; Hotkey: Alt + Shift + O (Organize all open apps to their home workspaces)
+; Hotkeys: Workspace Utility & Cheat Sheet HUD
 ; -----------------------------------------------------------------------------
 !+o::OrganizeWorkspaces()
+!/::ToggleCheatSheet()

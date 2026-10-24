@@ -1,25 +1,58 @@
 #!/usr/bin/env python3
 """
-Sovereign AI Config Renderer
+Sovereign AI Config Renderer (Infrastructure as Code)
 Reads machine definitions from inventory/*.yaml and renders:
 1. Multi-node LiteLLM gateway routing configs (with multi-node vibe-fast pooling)
 2. Node-specific VRAM Guard scripts
-3. Standby gateway configs for Windows nodes
+3. Client configs: Continue (~/.continue/config.yaml) & OpenCode (~/.config/opencode/opencode.json)
+4. Optional --deploy flag to apply configs directly to the host machine.
 """
 
-import os
-import sys
 import glob
+import json
+import os
+import shutil
+import sys
 
-# Try importing yaml, fallback to basic parser if not installed
+# Try importing yaml, fallback to self-contained parser
 try:
     import yaml
+    def load_yaml(text):
+        return yaml.safe_load(text)
 except ImportError:
-    # Use uv to run with pyyaml if available
-    import subprocess
-    cmd = ["uv", "run", "--with", "pyyaml", "python3"] + sys.argv
-    res = subprocess.run(cmd)
-    sys.exit(res.returncode)
+    def load_yaml(text):
+        root = {}
+        stack = [(root, -1)]
+        for raw in text.splitlines():
+            line = raw.rstrip()
+            if not line or line.strip().startswith('#'):
+                continue
+            indent = len(line) - len(line.lstrip())
+            content = line.strip()
+            
+            while stack and stack[-1][1] >= indent:
+                stack.pop()
+            current_dict = stack[-1][0]
+            
+            if ':' in content:
+                key, val = content.split(':', 1)
+                key = key.strip()
+                val = val.strip()
+                if not val:
+                    new_dict = {}
+                    current_dict[key] = new_dict
+                    stack.append((new_dict, indent))
+                else:
+                    if (val.startswith('"') and val.endswith('"')) or (val.startswith("'") and val.endswith("'")):
+                        val = val[1:-1]
+                    elif val.lower() == 'true': val = True
+                    elif val.lower() == 'false': val = False
+                    elif val.isdigit(): val = int(val)
+                    else:
+                        try: val = float(val)
+                        except ValueError: pass
+                    current_dict[key] = val
+        return root
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INVENTORY_DIR = os.path.join(REPO_ROOT, "inventory")
@@ -28,8 +61,8 @@ TEMPLATES_DIR = os.path.join(REPO_ROOT, "templates")
 def load_inventory():
     nodes = {}
     for path in glob.glob(os.path.join(INVENTORY_DIR, "*.yaml")):
-        with open(path, "r") as f:
-            data = yaml.safe_load(f)
+        with open(path, "r", encoding="utf-8") as f:
+            data = load_yaml(f.read())
             nodes[data["name"]] = data
     return nodes
 
@@ -164,7 +197,7 @@ def render_mac_litellm_config(nodes):
     ])
     
     out_path = os.path.join(TEMPLATES_DIR, "litellm-config.yaml")
-    with open(out_path, "w") as f:
+    with open(out_path, "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
     print(f"Rendered: {out_path} (Pooled nodes: {[w['name'] for w in win_nodes]})")
 
@@ -267,9 +300,136 @@ while ($true) {{
 """
     filename = f"vram-guard-{node_data['name']}.ps1"
     out_path = os.path.join(TEMPLATES_DIR, filename)
-    with open(out_path, "w") as f:
+    with open(out_path, "w", encoding="utf-8") as f:
         f.write(content.strip() + "\n")
     print(f"Rendered: {out_path} (Threshold: {req_vram} MB)")
+
+def render_continue_config(nodes):
+    """Renders continue-config.yaml for VS Code Continue extension."""
+    mac_node = nodes.get("mac-llm", {})
+    gateway_ip = mac_node.get("tailscale_ip", "100.105.134.125")
+    deep_ctx = mac_node.get("models", {}).get("primary", {}).get("context_length", 49152)
+    win_node = nodes.get("miniwin", {})
+    fast_ctx = win_node.get("models", {}).get("primary", {}).get("context_length", 16384)
+
+    content = f"""name: Sovereign AI Vibe Coding Setup
+version: 1.0.0
+schema: v1
+models:
+  - name: vibe-deep (Qwen3-Coder-30B MLX -> Gemini)
+    provider: openai
+    model: vibe-deep
+    apiBase: http://{gateway_ip}:4000/v1
+    apiKey: litellm-local
+    roles:
+      - chat
+      - edit
+      - apply
+    defaultCompletionOptions:
+      contextLength: {deep_ctx}
+      temperature: 0.2
+  - name: vibe-fast (RTX 5080 14B -> Mac 30B -> Gemini)
+    provider: openai
+    model: vibe-fast
+    apiBase: http://{gateway_ip}:4000/v1
+    apiKey: litellm-local
+    roles:
+      - chat
+      - edit
+      - apply
+      - autocomplete
+    defaultCompletionOptions:
+      contextLength: {fast_ctx}
+      temperature: 0.2
+  - name: cloud-gemini-flash (Gemini 3.8 Flash Failover)
+    provider: openai
+    model: cloud-gemini-flash
+    apiBase: http://{gateway_ip}:4000/v1
+    apiKey: litellm-local
+    roles:
+      - chat
+      - edit
+      - apply
+  - name: vibe-embed (Local Nomic Embeddings)
+    provider: openai
+    model: vibe-embed
+    apiBase: http://{gateway_ip}:4000/v1
+    apiKey: litellm-local
+    roles:
+      - embed
+context:
+  - provider: code
+  - provider: docs
+  - provider: diff
+  - provider: terminal
+  - provider: problems
+  - provider: folder
+  - provider: codebase
+"""
+    out_path = os.path.join(TEMPLATES_DIR, "continue-config.yaml")
+    with open(out_path, "w", encoding="utf-8") as f:
+        f.write(content)
+    print(f"Rendered: {out_path} (Gateway: {gateway_ip}:4000)")
+
+def render_opencode_config(nodes):
+    """Renders opencode.json for OpenCode CLI / IDE agent."""
+    mac_node = nodes.get("mac-llm", {})
+    gateway_ip = mac_node.get("tailscale_ip", "100.105.134.125")
+
+    cfg = {
+        "$schema": "https://opencode.ai/config.json",
+        "provider": {
+            "litellm": {
+                "npm": "@ai-sdk/openai-compatible",
+                "name": "Sovereign LiteLLM Gateway",
+                "options": {
+                    "baseURL": f"http://{gateway_ip}:4000/v1",
+                    "apiKey": "litellm-local"
+                },
+                "models": {
+                    "vibe-deep": {
+                        "name": "vibe-deep (Mac 30B MLX -> Gemini)"
+                    },
+                    "vibe-fast": {
+                        "name": "vibe-fast (Win 14B -> Mac 30B -> Gemini)"
+                    },
+                    "cloud-gemini-flash": {
+                        "name": "cloud-gemini-flash (Gemini 3.8 Flash)"
+                    },
+                    "cloud-gemini-argon": {
+                        "name": "cloud-gemini-argon (Gemini 4 Argon -> Flash)"
+                    }
+                }
+            }
+        },
+        "model": "litellm/vibe-deep",
+        "small_model": "litellm/vibe-fast"
+    }
+
+    out_path = os.path.join(TEMPLATES_DIR, "opencode.json")
+    with open(out_path, "w", encoding="utf-8") as f:
+        json.dump(cfg, f, indent=2)
+        f.write("\n")
+    print(f"Rendered: {out_path} (Gateway: {gateway_ip}:4000)")
+
+def deploy_configs():
+    """Applies rendered templates directly to the current user's environment."""
+    home = os.path.expanduser("~")
+    continue_dir = os.path.join(home, ".continue")
+    opencode_dir = os.path.join(home, ".config", "opencode")
+    
+    os.makedirs(continue_dir, exist_ok=True)
+    os.makedirs(opencode_dir, exist_ok=True)
+    
+    src_continue = os.path.join(TEMPLATES_DIR, "continue-config.yaml")
+    dst_continue = os.path.join(continue_dir, "config.yaml")
+    shutil.copy2(src_continue, dst_continue)
+    print(f"Deployed -> {dst_continue}")
+
+    src_opencode = os.path.join(TEMPLATES_DIR, "opencode.json")
+    dst_opencode = os.path.join(opencode_dir, "opencode.json")
+    shutil.copy2(src_opencode, dst_opencode)
+    print(f"Deployed -> {dst_opencode}")
 
 def main():
     print("=== Sovereign AI Mesh Config Renderer ===")
@@ -277,10 +437,16 @@ def main():
     print(f"Loaded {len(nodes)} nodes from {INVENTORY_DIR}: {list(nodes.keys())}")
     
     render_mac_litellm_config(nodes)
+    render_continue_config(nodes)
+    render_opencode_config(nodes)
     
     for name, node in nodes.items():
         if node.get("features", {}).get("vram_guard"):
             render_vram_guard(node)
+
+    if "--deploy" in sys.argv:
+        print("\n=== Deploying Client Configs to Host ===")
+        deploy_configs()
 
 if __name__ == "__main__":
     main()

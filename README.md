@@ -797,14 +797,35 @@ powershell -ExecutionPolicy Bypass -File .\templates\fix-keyboard-and-accessibil
 
 # **Configure Your Coding Tools & Global Secret Protection on Windows (and Linux)**
 
-Point **OpenCode**, **Pi**, and **VS Code** on Windows (and Linux) to your unified MacBook LiteLLM gateway (`http://mac-llm:4000/v1`) instead of `localhost`.
+Deploy and synchronize your sovereign developer stack across Windows, matching your macOS environment:
 
-* Install your fast local language verifiers and secret scanner (`gitleaks`) so your agent can validate every file edit and block leaked secrets before returning control:  
+* **VS Code & Extensions (Continue, Go, Lua):**
+  Ensure extensions are installed in your VS Code environment:
+```powershell
+code --install-extension Continue.continue
+code --install-extension golang.go
+code --install-extension sumneko.lua
+```
+
+* **Deploy Client Configurations via Infrastructure as Code:**
+  Run the config renderer with `--deploy` to dynamically render and deploy `~/.continue/config.yaml` and `~/.config/opencode/opencode.json` pointed at your primary LiteLLM gateway (`http://100.105.134.125:4000/v1`):
+```powershell
+python scripts/render_configs.py --deploy
+```
+
+* **Verify OpenCode Integration:**
+  Confirm OpenCode recognizes the sovereign gateway models:
+```powershell
+opencode models
+# Output lists: litellm/vibe-fast, litellm/vibe-deep, litellm/cloud-gemini-flash
+```
+
+* **Local Language Verifiers & Secret Scanner (`gitleaks`):**
   * **Go:** Ensure `go` is installed (`go vet ./...`, `gofmt -s -w .`, `go test ./...`)  
-  * **Lua Addons & Secret Scanner:** Installed via Scoop above (`scoop install luacheck gitleaks`)  
+  * **Lua Addons & Secret Scanner:** Installed via Scoop (`scoop install luacheck gitleaks`)  
   * **Ruby on Rails:** Inside WSL2, ensure `rubocop` is installed in your bundle  
-* Activate machine-wide **Git Secret Protection & Local AI Commit Generator on Windows (PowerShell)**:
 
+* **Activate Machine-Wide Git Secret Protection & Local AI Commit Generator:**
 ```powershell
 New-Item -ItemType Directory -Force -Path "$HOME\.config\git\hooks" | Out-Null
 Copy-Item ".\templates\git\ignore" "$HOME\.config\git\ignore" -Force
@@ -817,9 +838,9 @@ git config --global core.excludesFile "$HOME/.config/git/ignore"
 git config --global alias.vibe-commit 'commit -m "ai"'
 ```
 
-* Configure your `agents.md` in your repositories to use:  
-  * `vibe-fast` (`http://mac-llm:4000/v1`) for git commit messages, single file Lua edits, and unit test scaffolding.  
-  * `vibe-deep` (`http://mac-llm:4000/v1`) for multi file Go concurrency refactors, Rails migrations, and executing steps from `plan.md`.
+* **Coding Standards & Model Selection in `agents.md`:**
+  * `vibe-fast` (`http://mac-llm:4000/v1`) for git commit messages, reactive edits, and unit test scaffolding.  
+  * `vibe-deep` (`http://mac-llm:4000/v1`) for multi-file Go concurrency refactors, Rails migrations, and milestone execution.
 
 # **Cross-Device Clipboard & Peripheral Sharing (Windows to Mac)**
 

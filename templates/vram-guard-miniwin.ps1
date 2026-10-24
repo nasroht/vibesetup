@@ -15,14 +15,15 @@ $env:HOME = $TargetUserHome
 $env:LOCALAPPDATA = $TargetLocalAppData
 $env:PATH = "$TargetUserHome\.lmstudio\bin;$TargetLocalAppData\Programs\LM Studio\resources\app\.webpack;$env:PATH"
 
-$LogFile = "C:\Scripts\vram-guard.log"
+$LogFile = "C:\\Scripts\\vram-guard.log"
 function Log-Msg ($msg) {
     $line = "[$((Get-Date).ToString('yyyy-MM-dd HH:mm:ss'))] $msg"
     Write-Host $line
     Add-Content -Path $LogFile -Value $line -Encoding UTF8 -ErrorAction SilentlyContinue
 }
 
-$RequiredFreeVRAM_MB = 12500
+$RequiredFreeVRAM_MB = 11000
+$ModelKey = "qwen2.5-coder-14b-instruct@q5_k_m"
 $ModelIdentifier = "qwen2.5-coder-14b-instruct"
 $ContextLength = 16384
 $WoWInstallPath = "D:\World of Warcraft\"
@@ -70,7 +71,7 @@ while ($true) {
             if ($freeVram -ge $RequiredFreeVRAM_MB) {
                 Log-Msg "GPU Free ($freeVram MB available). Starting LM Studio Server & loading $ModelIdentifier..."
                 lms server start --port 1234 --bind 0.0.0.0 2>$null
-                lms load $ModelIdentifier --gpu max --context-length $ContextLength --parallel 1 -y 2>$null
+                lms load $ModelKey --identifier $ModelIdentifier --gpu max --context-length $ContextLength --parallel 1 -y 2>$null
                 $ServerActive = $true
                 Log-Msg "LM Studio Server active on 0.0.0.0:1234 ($ModelIdentifier loaded)."
             } else {

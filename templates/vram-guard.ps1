@@ -23,9 +23,10 @@ function Log-Msg ($msg) {
 }
 
 # Thresholds for RTX 5080 (16,384 MB Total VRAM)
-# Qwen 14B Q6_K (12.12 GB) + 16k context takes ~14,000 MB (~15,650 MB total with Windows DWM, leaving ~320 MB free).
-# Require at least 12,500 MB of FREE VRAM before loading the model from an unloaded state.
-$RequiredFreeVRAM_MB = 12500
+# Qwen 14B Q5_K_M (10.51 GB disk / 9.79 GiB VRAM) + 16k context takes ~12,900 MB (~14,577 MB total with Windows DWM, leaving ~1,400 MB pure GDDR7 free).
+# Require at least 11,000 MB of FREE VRAM before loading the model from an unloaded state.
+$RequiredFreeVRAM_MB = 11000
+$ModelKey = "qwen2.5-coder-14b-instruct@q5_k_m"
 $ModelIdentifier = "qwen2.5-coder-14b-instruct"
 $WoWInstallPath = "D:\World of Warcraft\"
 $ServerActive = [bool]((& lms ps 2>$null) -match $ModelIdentifier)
@@ -81,9 +82,9 @@ while ($true) {
         # No game is running. Check if the RTX 5080 has enough free VRAM
         if (-not $ServerActive) {
             if ($freeVram -ge $RequiredFreeVRAM_MB) {
-                Log-Msg "GPU Free ($freeVram MB available). Starting LM Studio Server & loading 14B..."
+                Log-Msg "GPU Free ($freeVram MB available). Starting LM Studio Server & loading 14B Q5_K_M (16k context)..."
                 lms server start --port 1234 --bind 0.0.0.0 2>$null
-                lms load $ModelIdentifier --gpu max --context-length 16384 --parallel 1 -y 2>$null
+                lms load $ModelKey --identifier $ModelIdentifier --gpu max --context-length 16384 --parallel 1 -y 2>$null
                 $ServerActive = $true
                 Log-Msg "LM Studio Server active on 0.0.0.0:1234 (Model: $ModelIdentifier loaded)."
             } else {

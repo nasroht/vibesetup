@@ -5,7 +5,7 @@
 
 | Model Tier | Host / Backend | Tasks Completed | Avg TTFT | Avg Speed (tok/s) | Syntax Pass Rate |
 | :--- | :--- | :---: | :---: | :---: | :---: |
-| `vibe-fast` | RTX 5080 (14B Dense) | 1/1 | 1.01s | 14.7 | 100% |
+| `vibe-fast` | RTX 5080 (14B Q5_K_M 16k) | 1/1 | 0.98s | 61.3 | 100% |
 | `vibe-deep` | M2 Pro (30B MLX MoE) | 1/1 | 3.43s | 44.7 | 100% |
 | `cloud-gemini-flash` | Gemini 3.8 Flash | 1/1 | 111.70s | 19.6 | 100% |
 

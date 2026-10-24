@@ -5,7 +5,7 @@
 This setup links your macOS, Windows, Linux, and iOS devices over a private Tailscale mesh network (`tailnet`). Your MacBook Pro (M2 Pro, 32GB RAM) serves as the always-on central LiteLLM gateway and deep 30B MoE reasoning node, while your Windows desktop (RTX 5080, 16GB VRAM) serves as the high speed 14B inference node when you are not gaming. When local models stall, run out of context, or fail compiler checks, LiteLLM automatically fails over to Google Gemini cloud APIs (`gemini-3.8-flash` -> `3.7-flash` -> `3.6-flash` -> `3.5-flash` Free Tier pools, plus `gemini-4-argon`).
 
 * **Gateway Address:** `http://mac-llm:4000/v1`  
-* **Tier 1 Virtual Model (`vibe-fast` / `gpt-4o` alias):** Runs `Qwen2.5-Coder-14B` on Windows RTX 5080 (\~115 tok/s), falls back in 3 seconds to MacBook 30B MoE if Windows is offline or in a game, then cascades across Gemini Flash cloud pools.  
+* **Tier 1 Virtual Model (`vibe-fast` / `gpt-4o` alias):** Runs `Qwen2.5-Coder-14B-Instruct` (`Q5_K_M` quant, 16k context) on Windows RTX 5080 (~61 tok/s, 1.0s TTFT), verified 100% VRAM resident without PCIe system memory spill, falls back in 3 seconds to MacBook 30B MoE if Windows is offline or in a game, then cascades across Gemini Flash cloud pools.  
 * **Tier 2 Virtual Model (`vibe-deep`):** Runs `Qwen3-Coder-30B-A3B-Instruct-MLX` (30.5B total, 3.3B active per token, \~16 GiB RAM, 32k context) on MacBook Pro 32GB, falls back to Gemini Flash cloud pools on timeout or context overflow.  
 * **Planning Engine:** ChatGPT Plus on iOS for voice and text brainstorming that outputs a structured `plan.md` directly to your GitHub repositories.
 
@@ -525,7 +525,7 @@ rm deskflow-1.27.0-macos-arm64.dmg
 
 # **Part Two: Windows Setup (The Speed Node & Gaming Rig)**
 
-Your Windows machine serves as your primary desktop workspace and high refresh rate gaming station. When you are coding, its RTX 5080 (16GB VRAM) powers `vibe-fast` at over 110 tokens per second. When you launch a game, it automatically frees 100% of your VRAM and lets the MacBook take over silently.
+Your Windows machine serves as your primary desktop workspace and high refresh rate gaming station. When you are coding, its RTX 5080 (16GB VRAM) powers `vibe-fast` at over 60 tokens per second with full 16,384 context length resident in dedicated GDDR7 memory. When you launch a game, it automatically frees 100% of your VRAM and lets the MacBook take over silently.
 
 # **Configure Tailscale on Windows**
 
@@ -543,11 +543,14 @@ tailscale set --ssh
 # **Install LM Studio (CUDA Engine) on Windows**
 
 * Download and install **LM Studio** for Windows.  
-* Search for and download **Qwen2.5-Coder-14B-Instruct-GGUF (Q6\_K quantization)**. At roughly 11GB, it fits completely inside your RTX 5080's 16GB VRAM alongside a 16k context window.  
+* Search for and download **`qwen2.5-coder-14b-instruct@q5_k_m.gguf`** (10.51 GB on disk, 9.79 GB in VRAM).
+  * **Why Q5_K_M instead of Q6_K:** On a 16GB GPU, Windows DWM and background applications occupy ~1.4 GB. A 16k context KV cache requires ~3.1 GB. Loading a `Q6_K` model (12.12 GB) exceeds the 16.3 GB physical capacity, prompting the NVIDIA driver to quietly spill memory into system RAM over PCIe (crawling generation at 14.7 tok/s). `Q5_K_M` (9.79 GB) fits 100% into dedicated GDDR7 VRAM alongside the full 16,384 context with over 1.4 GB of free headroom, executing at **61.3 tok/s** (4.16× faster!).
 * In the LM Studio **Developer / Local Server** tab:  
   * Enable **Serve on Local Network** so your MacBook's LiteLLM router can reach `miniwin:1234/v1` over Tailscale.  
   * Set port to `1234` and GPU offload to maximum.  
 * Open Windows Defender Firewall and allow inbound connections on TCP port `1234` from the Tailscale subnet (`100.64.0.0/10`).
+* **Configure NVIDIA Driver (Prevent Silent PCIe Sysmem Spills):**
+  Open the **NVIDIA App** (or classic NVIDIA Control Panel) → **Graphics** tab → **Global Settings** (or select **LM Studio**) → set **CUDA - Sysmem Fallback Policy** to **`Prefer No Sysmem Fallback`**. This prevents the driver from slowly degrading throughput to system RAM if VRAM ever runs out, triggering clean and immediate failover to the MacBook gateway via LiteLLM.
 
 # **Set Up the Automatic Gaming VRAM Guard Script**
 
@@ -574,9 +577,10 @@ $env:LOCALAPPDATA = $TargetLocalAppData
 $env:PATH = "$TargetUserHome\.lmstudio\bin;$TargetLocalAppData\Programs\LM Studio\resources\app\.webpack;$env:PATH"
 
 # Thresholds for RTX 5080 (16,384 MB Total VRAM)
-# Qwen 14B Q6_K (12.12 GB) + 16k context takes ~14,000 MB (~15,650 MB total with Windows DWM, leaving ~320 MB free).
-# Require at least 12,500 MB of FREE VRAM before loading the model from an unloaded state.
-$RequiredFreeVRAM_MB = 12500
+# Qwen 14B Q5_K_M (10.51 GB disk / 9.79 GiB VRAM) + 16k context takes ~12,900 MB (~14,577 MB total with Windows DWM, leaving ~1,400 MB pure GDDR7 free).
+# Require at least 11,000 MB of FREE VRAM before loading the model from an unloaded state.
+$RequiredFreeVRAM_MB = 11000
+$ModelKey = "qwen2.5-coder-14b-instruct@q5_k_m"
 $ModelIdentifier = "qwen2.5-coder-14b-instruct"
 $WoWInstallPath = "D:\World of Warcraft\"
 $ServerActive = [bool]((& lms ps 2>$null) -match $ModelIdentifier)
@@ -631,9 +635,9 @@ while ($true) {
         # No game is running. Check if the RTX 5080 has enough free VRAM
         if (-not $ServerActive) {
             if ($freeVram -ge $RequiredFreeVRAM_MB) {
-                Write-Host "[$((Get-Date).ToString('HH:mm:ss'))] GPU Free ($freeVram MB available). Starting LM Studio Server & loading 14B..."
+                Write-Host "[$((Get-Date).ToString('HH:mm:ss'))] GPU Free ($freeVram MB available). Starting LM Studio Server & loading 14B Q5_K_M (16k context)..."
                 lms server start --port 1234 --bind 0.0.0.0 2>$null
-                lms load $ModelIdentifier --gpu max --context-length 16384 --parallel 1 -y 2>$null
+                lms load $ModelKey --identifier $ModelIdentifier --gpu max --context-length 16384 --parallel 1 -y 2>$null
                 $ServerActive = $true
             } else {
                 Write-Host "[$((Get-Date).ToString('HH:mm:ss'))] Waiting for VRAM: Only $freeVram MB free (need $RequiredFreeVRAM_MB MB). Staying on MacBook..."
@@ -949,7 +953,7 @@ Verification: gofmt -e (Syntax correctness)
 
 | Model Tier | Hardware Node | Architecture | Context | TTFT (First Token) | Throughput (tok/s) | Syntax Check | Total Time |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| **`vibe-fast`** | Windows RTX 5080 (16GB VRAM) | **Qwen2.5-Coder-14B** (Dense) | 16,384 | **1.01s** | 14.7 tok/s | **PASS (100%)** | 53.1s |
+| **`vibe-fast`** | Windows RTX 5080 (16GB VRAM) | **Qwen2.5-Coder-14B** (Dense Q5_K_M) | 16,384 | **0.98s** | **61.3 tok/s** | **PASS (100%)** | **13.2s** |
 | **`vibe-deep`** | MacBook M2 Pro (32GB Unified) | **Qwen3-Coder-30B-A3B** (MoE) | **49,152 (48k)** | **3.43s** | **44.7 tok/s** | **PASS (100%)** | **30.1s** |
 | **`cloud-gemini`** | Google AI Studio (Free Tier) | **Gemini 3.8 Flash** (Cloud) | 1,000,000 | 111.70s | 19.6 tok/s | **PASS (100%)** | 131.8s |
 
@@ -968,7 +972,7 @@ flowchart TD
     end
 
     subgraph Tier1 ["Tier 1: Speed Node (miniwin)"]
-        RTX5080["RTX 5080 (16GB VRAM)<br/>Qwen2.5-Coder-14B Dense<br/>TTFT: 1.0s | Speed: 15 tok/s"]
+        RTX5080["RTX 5080 (16GB VRAM)<br/>Qwen2.5-Coder-14B (Q5_K_M)<br/>TTFT: 1.0s | Speed: 61 tok/s"]
         VRAMGuard{"vram-guard.ps1<br/>WoW / Steam Active?"}
     end
 
@@ -996,12 +1000,12 @@ vibe-deep (M2 Pro):    [===] 3.43s
 cloud-gemini (Cloud):  [================================================================] 111.70s (Queued)
 
 2. Generation Speed (Tokens/Second) - Higher is Faster:
-vibe-deep (M2 Pro MoE): [=============================================] 44.7 tok/s (3× faster file generation!)
+vibe-fast (5080 Dense Q5_K_M): [==============================================================] 61.3 tok/s (Fastest local generation!)
+vibe-deep (M2 Pro MoE):        [=============================================] 44.7 tok/s (Sustained long-form generation)
 cloud-gemini (Cloud):   [====================] 19.6 tok/s
-vibe-fast (5080 Dense): [===============] 14.7 tok/s
 
-3. Architectural Reason for the MoE Speed Advantage:
-Dense 14B on RTX 5080:  Computes all 14,000,000,000 parameters on every token.
+3. Hardware & Architectural Tradeoffs:
+RTX 5080 (Dense 14B Q5_K_M):   High-throughput GDDR7 memory (~1000 GB/s) computes all 14B parameters at 61.3 tokens/sec. 100% VRAM resident with zero PCIe sysmem spill.
 MoE 30B on M2 Pro:      Activates ONLY 3,300,000,000 parameters per token.
                         200 GB/s Apple Unified Memory bus streams 3.3B active weights
                         at 44.7 tokens/sec while maintaining 30B reasoning depth.

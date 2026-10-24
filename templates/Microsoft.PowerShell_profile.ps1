@@ -7,20 +7,22 @@ if (Get-Command starship -ErrorAction SilentlyContinue) {
 
 # 2. Zsh-style Fish Autosuggestions & Catppuccin Mocha Syntax Highlighting (PSReadLine)
 Import-Module PSReadLine
-Set-PSReadLineOption -PredictionSource HistoryAndPlugin
-Set-PSReadLineOption -PredictionViewStyle InlineView
 Set-PSReadLineOption -EditMode Windows
-Set-PSReadLineOption -Colors @{
-    Command            = '#89B4FA' # Blue
-    Parameter          = '#FAB387' # Peach
-    Operator           = '#89DCEB' # Sky
-    Variable           = '#F5E0DC' # Rosewater
-    String             = '#A6E3A1' # Green
-    Number             = '#FAB387' # Peach
-    Type               = '#F9E2AF' # Yellow
-    Comment            = '#6C7086' # Overlay0
-    Keyword            = '#CBA6F7' # Mauve
-    InlinePrediction   = '#585B70' # Surface2
+if ($PSVersionTable.PSVersion.Major -ge 7) {
+    Set-PSReadLineOption -PredictionSource HistoryAndPlugin
+    Set-PSReadLineOption -PredictionViewStyle InlineView
+    Set-PSReadLineOption -Colors @{
+        Command            = '#89B4FA' # Blue
+        Parameter          = '#FAB387' # Peach
+        Operator           = '#89DCEB' # Sky
+        Variable           = '#F5E0DC' # Rosewater
+        String             = '#A6E3A1' # Green
+        Number             = '#FAB387' # Peach
+        Type               = '#F9E2AF' # Yellow
+        Comment            = '#6C7086' # Overlay0
+        Keyword            = '#CBA6F7' # Mauve
+        InlinePrediction   = '#585B70' # Surface2
+    }
 }
 
 # 3. Modern ls alias (eza)

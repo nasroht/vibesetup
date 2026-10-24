@@ -1,20 +1,13 @@
-# Agent Routing & Execution Rules
+# Agent Rules & Coding Standards
 
-## Aggressive Local-First Mandate
-* **Zero Marginal Cost & Low Latency:** 100% of routine development, code generation, refactoring, tests, and commit messages MUST execute on local sovereign models (`vibe-fast` or `vibe-deep`).
-* **Cloud Quarantine:** Cloud models (`cloud-gemini-flash`, `cloud-gemini-argon`) are strictly quarantined as emergency parachutes. Cloud models are **forbidden** for routine turns and allowed ONLY when:
-  1. The prompt context exceeds the 48k local window (LiteLLM handles this automatically via `context_window_fallbacks`).
-  2. `vibe-deep` fails the same compiler/test verification check twice consecutively (escalate for 1 turn to unblock, then return to local immediately).
-  3. High-level mobile voice brainstorming on iOS before locking the blueprint in `plan.md`.
-
-## Model Selection Strategy (Benchmark-Tuned)
-* **Use `vibe-fast` (`mac-llm:4000/v1` or local `miniwin:1234/v1`) for:**
+## Model Selection Guidelines (For Tools with Model Selection: OpenCode, Continue, CLI)
+* **`vibe-fast` (`mac-llm:4000/v1` or local `miniwin:1234/v1`):**
   * Sub-second reactive tasks (1.01s TTFT on RTX 5080)
   * Autocomplete, inline edits, single-function modifications
   * Variable, method, and symbol renaming refactors
   * Git commit messages and PR descriptions
   * Quick Lua table adjustments or simple UI tweaks
-* **Use `vibe-deep` (`mac-llm:4000/v1`) for:**
+* **`vibe-deep` (`mac-llm:4000/v1`):**
   * High-throughput whole-file generation (44.7 tokens/sec sustained on M2 Pro MLX)
   * Executing sequential milestones from `plan.md`
   * Large multi-file Go concurrency, interface design, and worker pools
@@ -26,8 +19,7 @@
 * Read `plan.md` before modifying any files and execute only one milestone at a time.
 * Never modify files outside the scope of the active milestone.
 * Immediately after editing any file, run the corresponding language verification command below.
-* If the verification command fails, feed the compiler or linter output back into `vibe-deep` and fix the error before moving to the next milestone.
-* **Escalation Rule:** If `vibe-deep` fails the same verification check twice in a row, switch the model to `cloud-gemini-flash` (or `cloud-gemini-argon`) for exactly one turn to resolve the blocker, then return to `vibe-deep`.
+* If the verification command fails, feed the compiler or linter output back to resolve the issue before moving to the next milestone.
 
 ## Cross-Device Remote Execution
 * **From Windows to Mac:** Execute commands, inspect logs, or manage services on the MacBook Pro gateway (`mac-llm`) remotely via:

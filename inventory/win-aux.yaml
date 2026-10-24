@@ -1,0 +1,28 @@
+name: win-aux
+role: speed_node_2
+os: windows
+tailscale_ip: 100.95.40.12
+hardware:
+  gpu: "NVIDIA GeForce RTX 3080 Ti"
+  vram_mb: 12288
+  system_ram_mb: 65536
+models:
+  primary:
+    name: vibe-fast
+    identifier: "qwen2.5-coder-7b-instruct"
+    type: dense
+    context_length: 32768
+    port: 1234
+    stream_timeout: 10
+    timeout: 35
+    vram_required_mb: 9500
+  alternative_moe:
+    identifier: "qwen3-coder-30b-a3b-instruct"
+    type: moe
+    cpu_offload: true
+    context_length: 32768
+features:
+  primary_gateway: false
+  standby_gateway: true
+  vram_guard: true
+  vram_guard_log: "C:\\Scripts\\vram-guard.log"

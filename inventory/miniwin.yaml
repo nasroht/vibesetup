@@ -1,0 +1,23 @@
+name: miniwin
+role: speed_node_1
+os: windows
+tailscale_ip: 100.92.178.17
+hardware:
+  gpu: "NVIDIA GeForce RTX 5080"
+  vram_mb: 16303
+  system_ram_mb: 32768
+models:
+  primary:
+    name: vibe-fast
+    identifier: "qwen2.5-coder-14b-instruct"
+    type: dense
+    context_length: 16384
+    port: 1234
+    stream_timeout: 15
+    timeout: 45
+    vram_required_mb: 12500
+features:
+  primary_gateway: false
+  standby_gateway: true
+  vram_guard: true
+  vram_guard_log: "C:\\Scripts\\vram-guard.log"

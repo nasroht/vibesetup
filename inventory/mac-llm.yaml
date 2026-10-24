@@ -1,0 +1,30 @@
+name: mac-llm
+role: brain_gateway
+os: macos
+tailscale_ip: 100.105.134.125
+hardware:
+  architecture: "Apple Silicon (M2 Pro)"
+  unified_memory_mb: 32768
+  wired_limit_mb: 28672
+models:
+  primary:
+    name: vibe-deep
+    identifier: "qwen3-coder-30b-a3b-instruct-mlx"
+    type: moe
+    total_params: 30.5B
+    active_params: 3.3B
+    context_length: 49152
+    port: 1234
+    stream_timeout: 45
+    timeout: 120
+  embedding:
+    name: vibe-embed
+    identifier: "text-embedding-nomic-embed-text-v1.5"
+    port: 1234
+features:
+  primary_gateway: true
+  standby_gateway: false
+  vram_guard: false
+  plan_handoff_agent: true
+  wired_limit_daemon: true
+  battery_limit_percent: 80

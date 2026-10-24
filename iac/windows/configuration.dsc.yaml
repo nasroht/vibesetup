@@ -1,0 +1,56 @@
+# ==============================================================================
+# Sovereign AI Vibe Coding - Windows WinGet Desired State Configuration (DSC)
+# Apply via: winget configure .\configuration.dsc.yaml
+# ==============================================================================
+# yaml-language-server: $schema=https://aka.ms/configuration-dsc-schema/0.2
+
+properties:
+  configurationVersion: 0.2.0
+  resources:
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: powershell7
+      directives:
+        description: Install Modern PowerShell 7
+      settings:
+        id: Microsoft.PowerShell
+        source: winget
+
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: terminal
+      directives:
+        description: Install Windows Terminal
+      settings:
+        id: Microsoft.WindowsTerminal
+        source: winget
+
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: git
+      directives:
+        description: Install Git for Windows
+      settings:
+        id: Git.Git
+        source: winget
+
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: tailscale
+      directives:
+        description: Install Tailscale WireGuard Mesh
+      settings:
+        id: Tailscale.Tailscale
+        source: winget
+
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: sunshine
+      directives:
+        description: Install Sunshine Low-Latency Streaming
+      settings:
+        id: LizardByte.Sunshine
+        source: winget
+
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: lmstudio
+      directives:
+        description: Install LM Studio (CUDA Engine)
+      settings:
+        id: ElementLabs.LMStudio
+        source: winget

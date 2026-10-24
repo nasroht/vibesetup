@@ -9,6 +9,36 @@ This setup links your macOS, Windows, Linux, and iOS devices over a private Tail
 * **Tier 2 Virtual Model (`vibe-deep`):** Runs `Qwen3-Coder-30B-A3B-Instruct-MLX` (30.5B total, 3.3B active per token, \~16 GiB RAM, 32k context) on MacBook Pro 32GB, falls back to Gemini Flash cloud pools on timeout or context overflow.  
 * **Planning Engine:** ChatGPT Plus on iOS for voice and text brainstorming that outputs a structured `plan.md` directly to your GitHub repositories.
 
+# **Declarative Infrastructure as Code (IaC) Onboarding**
+
+The repository is fully declarative. Each machine in your mesh is defined as a node manifest under [`inventory/`](file:///Users/nasroht/Projects/vibesetup/inventory/). Mesh gateway routes, VRAM guard thresholds, and launch daemons are automatically rendered from these manifests:
+
+* **Node Manifests (`inventory/*.yaml`):**
+  * [`mac-llm.yaml`](file:///Users/nasroht/Projects/vibesetup/inventory/mac-llm.yaml): MacBook Pro M2 Pro 32GB (Always-on Brain + Gateway, 48k context)
+  * [`miniwin.yaml`](file:///Users/nasroht/Projects/vibesetup/inventory/miniwin.yaml): Windows RTX 5080 16GB (Speed Node 1, 14B Dense, VRAM Guard at 12.5GB)
+  * [`win-aux.yaml`](file:///Users/nasroht/Projects/vibesetup/inventory/win-aux.yaml): Windows RTX 3080 Ti 12GB + 64GB RAM (Speed Node 2 / CPU Offload, VRAM Guard at 9.5GB)
+
+### **Single-Command Onboarding**
+
+* **Bootstrap or Recover a macOS Node (`mac-llm`):**
+  ```bash
+  git clone https://github.com/nasroht/vibesetup.git ~/.config/vibesetup
+  cd ~/.config/vibesetup
+  ./bootstrap.sh --node mac-llm
+  ```
+  *(Applies `Brewfile`, system defaults, 28GB wired limit daemon, Keychain secret integration, and LaunchAgents).*
+
+* **Bootstrap or Onboard a Windows Node (`miniwin` or `win-aux`):**
+  ```powershell
+  git clone https://github.com/nasroht/vibesetup.git $HOME\.config\vibesetup
+  cd $HOME\.config\vibesetup
+  .\bootstrap.ps1 -Node win-aux
+  ```
+  *(Applies WinGet DSC, Scoop developer packages, node-tuned VRAM Guard scheduled tasks, and shell profiles).*
+
+* **Multi-Node Pooling (`vibe-fast`):**
+  When multiple Windows nodes are defined in `inventory/`, `scripts/render_configs.py` automatically pools both `miniwin` and `win-aux` under `vibe-fast`. If one machine enters a game, LiteLLM routes seamlessly to the other GPU before touching the Mac!
+
 # **Part One: macOS Setup (The Central Brain & Gateway)**
 
 Your MacBook Pro acts as the primary control plane, running Tailscale, LM Studio with the Apple MLX engine, and the LiteLLM proxy server in a zero-touch always-on configuration (`LaunchDaemon` at boot + `LaunchAgent` at login).

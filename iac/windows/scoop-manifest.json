@@ -1,0 +1,29 @@
+{
+  "buckets": [
+    {
+      "name": "main",
+      "source": "https://github.com/ScoopInstaller/Main"
+    },
+    {
+      "name": "extras",
+      "source": "https://github.com/ScoopInstaller/Extras"
+    },
+    {
+      "name": "nerd-fonts",
+      "source": "https://github.com/matthewjberger/scoop-nerd-fonts"
+    }
+  ],
+  "apps": [
+    "starship",
+    "eza",
+    "clink",
+    "mods",
+    "aichat",
+    "opencode",
+    "go",
+    "luacheck",
+    "gitleaks",
+    "uv",
+    "JetBrainsMono-NF"
+  ]
+}

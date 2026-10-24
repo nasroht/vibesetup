@@ -1,5 +1,20 @@
+# ==============================================================================
+# LiteLLM Mesh Gateway Configuration (mac-llm primary)
+# Generated automatically from inventory/*.yaml by scripts/render_configs.py
+# ==============================================================================
+
 model_list:
-  # Tier 1: Ultra-fast 14B on Windows RTX 5080 (auto-falls back to Mac if gaming or offline)
+  # Tier 1: High-Speed Nodes (Auto-pooled across Windows rigs)
+  - model_name: vibe-fast
+    litellm_params:
+      model: openai/qwen2.5-coder-7b-instruct
+      api_base: "http://win-aux:1234/v1"
+      api_key: lm-studio
+      stream_timeout: 10
+      timeout: 35
+      max_retries: 0
+      max_input_tokens: 32768
+
   - model_name: vibe-fast
     litellm_params:
       model: openai/qwen2.5-coder-14b-instruct
@@ -10,7 +25,7 @@ model_list:
       max_retries: 0
       max_input_tokens: 16384
 
-  # Tier 2: Deep 30B MoE (3.3B active) on MacBook M2 Pro 32GB Unified Memory
+  # Tier 2: Deep MoE Reasoning (Apple Silicon Unified Memory)
   - model_name: vibe-deep
     litellm_params:
       model: openai/qwen3-coder-30b-a3b-instruct-mlx
@@ -29,7 +44,7 @@ model_list:
       timeout: 30
       max_retries: 0
 
-  # Cloud Safety Net 2: Gemini 3.7 Flash (Backup Free Tier pool: 20 RPD)
+  # Cloud Safety Net 2: Gemini 3.7 Flash
   - model_name: cloud-gemini-flash-37
     litellm_params:
       model: gemini/gemini-3.7-flash
@@ -37,7 +52,7 @@ model_list:
       timeout: 30
       max_retries: 0
 
-  # Cloud Safety Net 3: Gemini 3.6 Flash (Backup Free Tier pool: 20 RPD)
+  # Cloud Safety Net 3: Gemini 3.6 Flash
   - model_name: cloud-gemini-flash-36
     litellm_params:
       model: gemini/gemini-3.6-flash
@@ -45,7 +60,7 @@ model_list:
       timeout: 30
       max_retries: 0
 
-  # Cloud Safety Net 4: Gemini 3.5 Flash (Backup Free Tier pool: 20 RPD)
+  # Cloud Safety Net 4: Gemini 3.5 Flash
   - model_name: cloud-gemini-flash-35
     litellm_params:
       model: gemini/gemini-3.5-flash
@@ -53,7 +68,7 @@ model_list:
       timeout: 30
       max_retries: 0
 
-  # Cloud Safety Net 5: Gemini 4 Argon (Paid Tier / automatically cascades to Free Tier Flash pools)
+  # Cloud Safety Net 5: Gemini 4 Argon (Paid Tier)
   - model_name: cloud-gemini-argon
     litellm_params:
       model: gemini/gemini-4-argon
@@ -61,7 +76,7 @@ model_list:
       timeout: 30
       max_retries: 0
 
-  # Local Embeddings: Nomic Embed Text v1.5 (84MB in LM Studio)
+  # Local Embeddings (Nomic Embed Text v1.5 on Mac)
   - model_name: vibe-embed
     litellm_params:
       model: openai/text-embedding-nomic-embed-text-v1.5

@@ -1,0 +1,33 @@
+# ==============================================================================
+# Sovereign AI Vibe Coding - macOS Homebrew Bundle Manifest
+# ==============================================================================
+
+tap "homebrew/bundle"
+tap "homebrew/cask"
+tap "homebrew/core"
+
+# Core Development & Runtimes
+brew "git"
+brew "gh"
+brew "uv"
+brew "go"
+brew "luacheck"
+brew "gitleaks"
+brew "postgresql@17", restart_service: true
+brew "eza"
+brew "starship"
+brew "opencode"
+brew "mods"
+brew "aichat"
+
+# GUI Applications & AI Engines
+cask "lm-studio"
+cask "tailscale"
+cask "ghostty"
+cask "visual-studio-code"
+cask "moonlight"
+cask "amethyst"
+cask "aldente"
+
+# Fonts
+cask "font-jetbrains-mono-nerd-font"

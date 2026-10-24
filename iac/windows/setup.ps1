@@ -1,0 +1,76 @@
+<#
+.SYNOPSIS
+    Idempotent provisioning script for Sovereign AI Windows Nodes (miniwin / win-aux).
+.DESCRIPTION
+    Applies WinGet DSC, Scoop packages, VRAM Guard Scheduled Tasks, and terminal dotfiles.
+.PARAMETER Node
+    Target node identifier from inventory (e.g. miniwin, win-aux).
+#>
+
+[CmdletBinding()]
+param (
+    [string]$Node = "miniwin"
+)
+
+$ErrorActionPreference = "Stop"
+$ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$RepoRoot = Split-Path -Parent (Split-Path -Parent $ScriptDir)
+
+Write-Host "====================================================================" -ForegroundColor Cyan
+Write-Host "Sovereign AI Vibe Coding - Windows Provisioning (Node: $Node)" -ForegroundColor Cyan
+Write-Host "====================================================================" -ForegroundColor Cyan
+
+# 1. Apply WinGet Desired State Configuration (DSC)
+$dscFile = Join-Path $ScriptDir "configuration.dsc.yaml"
+if (Get-Command winget -ErrorAction SilentlyContinue) {
+    Write-Host "--> Applying WinGet Desired State Configuration..." -ForegroundColor Yellow
+    winget configure --file $dscFile --accept-configuration-agreements --disable-interactivity
+} else {
+    Write-Warning "WinGet is not available. Please install App Installer from Microsoft Store."
+}
+
+# 2. Install Scoop & Developer Tools
+if (-not (Get-Command scoop -ErrorAction SilentlyContinue)) {
+    Write-Host "--> Installing Scoop package manager..." -ForegroundColor Yellow
+    Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+    Invoke-RestMethod -Uri https://get.scoop.sh | Invoke-Expression
+}
+
+Write-Host "--> Ensuring Scoop buckets and developer tools..." -ForegroundColor Yellow
+scoop bucket add extras 2>$null
+scoop bucket add nerd-fonts https://github.com/matthewjberger/scoop-nerd-fonts 2>$null
+scoop install starship eza clink mods aichat opencode go luacheck gitleaks uv 2>$null
+
+# 3. Configure Machine-Wide Git Secret Protection (gitleaks)
+Write-Host "--> Configuring global Git secret hooks..." -ForegroundColor Yellow
+$gitHooksDir = "$HOME\.config\git\hooks"
+New-Item -ItemType Directory -Path $gitHooksDir -Force | Out-Null
+Copy-Item -Path "$RepoRoot\templates\git\ignore" -Destination "$HOME\.config\git\ignore" -Force
+Copy-Item -Path "$RepoRoot\templates\git\hooks\pre-commit" -Destination "$gitHooksDir\pre-commit" -Force
+Copy-Item -Path "$RepoRoot\templates\git\hooks\pre-push" -Destination "$gitHooksDir\pre-push" -Force
+git config --global core.hooksPath $gitHooksDir
+git config --global core.excludesFile "$HOME\.config\git\ignore"
+
+# 4. Install VRAM Guard & Register Scheduled Task
+Write-Host "--> Installing VRAM Guard..." -ForegroundColor Yellow
+$scriptsDir = "C:\Scripts"
+New-Item -ItemType Directory -Path $scriptsDir -Force | Out-Null
+Copy-Item -Path "$RepoRoot\templates\vram-guard.ps1" -Destination "$scriptsDir\vram-guard.ps1" -Force
+
+$taskAction = New-ScheduledTaskAction -Execute "pwsh.exe" -Argument "-WindowStyle Hidden -ExecutionPolicy Bypass -File C:\Scripts\vram-guard.ps1"
+$triggerBoot = New-ScheduledTaskTrigger -AtStartup
+$triggerLogon = New-ScheduledTaskTrigger -AtLogOn
+$taskSettings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1)
+$principal = New-ScheduledTaskPrincipal -UserId "SYSTEM" -LogonType ServiceAccount -RunLevel Highest
+
+Register-ScheduledTask -TaskName "VibeSetup-VRAMGuard-Boot" -Action $taskAction -Trigger @($triggerBoot, $triggerLogon) -Settings $taskSettings -Principal $principal -Force | Out-Null
+Write-Host "VRAM Guard scheduled task registered successfully." -ForegroundColor Green
+
+# 5. Terminal & Shell Profiles
+Write-Host "--> Linking PowerShell 7 & Clink profiles..." -ForegroundColor Yellow
+$pwshProfileDir = "$HOME\Documents\PowerShell"
+New-Item -ItemType Directory -Path $pwshProfileDir -Force | Out-Null
+Copy-Item -Path "$RepoRoot\templates\Microsoft.PowerShell_profile.ps1" -Destination "$pwshProfileDir\Microsoft.PowerShell_profile.ps1" -Force
+Copy-Item -Path "$RepoRoot\templates\starship.toml" -Destination "$HOME\.config\starship.toml" -Force
+
+Write-Host "=== Windows Node ($Node) Provisioning Complete ===" -ForegroundColor Green

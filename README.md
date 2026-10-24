@@ -635,7 +635,7 @@ Stop-Process -Name explorer -Force
 ```
 
 * **Step 2: Hyprland-Style Instant Hotkeys (`Alt + 1..9`):**
-  Deploy [`templates/hyprland-workspaces.ahk`](templates/hyprland-workspaces.ahk) with AutoHotkey v2 and `VirtualDesktopAccessor.dll` in `C:\Scripts\`:
+  Deploy [`templates/hyprland-workspaces.ahk`](templates/hyprland-workspaces.ahk) with AutoHotkey v2 and `VirtualDesktop11.exe` in `C:\Scripts\`:
 
 | Shortcut | Hyprland Equivalent | Action |
 | :--- | :--- | :--- |
@@ -644,12 +644,11 @@ Stop-Process -Name explorer -Force
 | `Alt + 3` | `workspace, 3` | Switch to **Desktop 3: Term** (Windows Terminal) |
 | `Alt + 4` | `workspace, 4` | Switch to **Desktop 4: Gaming** (WoW / Steam / Curse) |
 | `Alt + 5` | `workspace, 5` | Switch to **Desktop 5: Audio** (Spotify / CLIAMP) |
-| `Alt + 6..9` | `workspace, 6..9` | Switch to Desktop 6 through 9 (auto-created on demand) |
+| `Alt + 6..9` | `workspace, 6..9` | Switch to Desktop 6 through 9 |
 | `Alt + Shift + 1..9` | `movetoworkspace, 1..9` | Move currently active window to Desktop 1..9 & follow |
-| `Alt + Shift + O` | *Auto-Organize* | Route all running apps to their home workspaces instantly |
-| `Alt + <` | *Help Overlay* | Toggle floating Cheat Sheet HUD overlay (`<` next to Left Shift) |
+| `Alt + <` *(or `Alt+F1`)* | *Help Overlay* | Toggle floating Cheat Sheet HUD overlay (`<` next to Left Shift) |
 
-* **Hands-Off Startup:** A shortcut (`HyprlandWorkspaces.lnk`) in `shell:startup` launches the script silently in the background at logon.
+* **Hands-Off Startup:** Registered as a Windows Scheduled Task (`VibeSetup-Hyprland-Workspaces`) set to start at logon with automatic restart on failure.
 
 * **Lock Norwegian Keyboard & Disable Sticky Keys:**
   Run [`templates/fix-keyboard-and-accessibility.ps1`](templates/fix-keyboard-and-accessibility.ps1) to permanently lock the keyboard to Norwegian (`nb`), remove US layout flips, disable language hotkeys (`Left Alt + Shift`, `Ctrl + Shift`, `Win + Space`), and permanently turn off Sticky Keys (5x Shift), Filter Keys (8s Shift), and Toggle Keys (5s NumLock):

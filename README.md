@@ -620,6 +620,25 @@ Copy-Item ".\templates\clink-starship.lua" "$env:LOCALAPPDATA\clink\starship.lua
 clink autorun install
 ```
 
+# **Native Windows 11 Virtual Desktops (Workspace Isolation)**
+
+Windows 11 features real native Virtual Desktops built-in. By default, Microsoft blends open windows from all desktops into Alt+Tab and the Taskbar. Isolating Alt+Tab and the Taskbar to the active desktop provides a clean, persistent workspace experience on a single monitor:
+
+* **Isolate Alt+Tab & Taskbar to the Active Desktop:**
+  Run in PowerShell (or configure in **Settings -> System -> Multitasking -> Desktops**):
+
+```powershell
+Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced" -Name "VirtualDesktopAltTabFilter" -Value 1 -Type DWord -Force
+Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced" -Name "VirtualDesktopTaskbarFilter" -Value 1 -Type DWord -Force
+Stop-Process -Name explorer -Force
+```
+
+* **Core Desktop Navigation Shortcuts:**
+  * `Win + Ctrl + Left` / `Win + Ctrl + Right`: Switch between virtual desktops instantly.
+  * `Win + Ctrl + D`: Create a new virtual desktop.
+  * `Win + Ctrl + F4`: Close current virtual desktop.
+  * `Win + Tab`: Open Task View to manage and reorder workspaces.
+
 
 # **Configure Your Coding Tools & Global Secret Protection on Windows (and Linux)**
 

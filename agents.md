@@ -19,10 +19,16 @@
 * If the verification command fails, feed the compiler or linter output back into `vibe-deep` and fix the error before moving to the next milestone.
 * **Escalation Rule:** If `vibe-deep` fails the same verification check twice in a row, switch the model to `cloud-gemini-flash` (or `cloud-gemini-argon`) for one turn to resolve the blocker, then return to `vibe-deep`.
 
-## Cross-Device Execution ("On My Mac")
-* When requested to run commands, inspect logs, or manage services on the MacBook Pro gateway (`mac-llm`), execute remotely from Windows via configured passwordless SSH:
+## Cross-Device Remote Execution
+* **From Windows to Mac:** Execute commands, inspect logs, or manage services on the MacBook Pro gateway (`mac-llm`) remotely via:
   ```powershell
   ssh mac "<command>"
+  ```
+* **From Mac to Windows:** Execute commands or inspect GPU status on the Windows RTX 5080 speed node (`miniwin`) remotely via:
+  ```bash
+  ssh miniwin "<command>"
+  # or
+  ssh win "<command>"
   ```
 
 ## Language Verification Commands & Standards

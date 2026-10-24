@@ -480,6 +480,25 @@ open -a Amethyst
   * **2+ Windows on a Space:** Automatically **divided 50/50** (and further split as more windows open, with a `6px` gap).
   * **Remember Which Virtual Desktop Apps Open On:** Switch to the desired native Space, **right-click the app icon in the Dock -> Options -> Assign To -> This Desktop**.
 
+# **Match macOS Keyboard Timing & Typing Behavior to Windows 11**
+
+To prevent "ghost typing", lag, or accidental character repetition when switching between your Windows 11 desktop and your MacBook Pro keyboard:
+
+* Run the automated macOS keyboard configuration script ([`templates/configure-macos-keyboard.sh`](templates/configure-macos-keyboard.sh)):
+
+```bash
+chmod +x templates/configure-macos-keyboard.sh
+./templates/configure-macos-keyboard.sh
+```
+
+* **What it configures:**
+  * **Delay Until Repeat (`InitialKeyRepeat = 33`):** macOS measures repeat delay in 15ms ticks. Setting `33` yields **~495ms**, mathematically matching Windows 11 default (`KeyboardDelay = 1`, 500ms). This eliminates hair-trigger key repeats when typing at normal, conversational, or thoughtful speeds.
+  * **Repeat Speed (`KeyRepeat = 2`):** Sets key repetition interval to **30ms** (~33 characters/sec), matching the fastest Windows 11 repeat rate (`KeyboardSpeed = 31`, ~30 chars/sec).
+  * **Native Key Repeat on Hold (`ApplePressAndHoldEnabled = false`):** Eliminates the iOS-style accent popup bubble (`é, è, ê`) so holding down a key repeats directly and smoothly like Windows.
+  * **Disable Intrusive Text Substitutions:** Turns off automatic period substitution (`double-space to .`), autocorrect, and auto-capitalization so code and terminal commands are never silently altered.
+  * **Full Keyboard Access (`AppleKeyboardUIMode = 2`):** Enables Windows-style `Tab` key navigation across all buttons in modal dialogs and alerts.
+* **Important Note:** You must **log out and log back in** (or restart your Mac) for active applications to pick up the new key repeat speed.
+
 # **Cross-Device Clipboard & Peripheral Sharing (Mac to Windows)**
 
 To seamlessly share your clipboard and control both your MacBook Pro and Windows PC (`miniwin`) with a single mouse and keyboard:

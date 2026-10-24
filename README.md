@@ -80,13 +80,23 @@ sudo chmod 644 /Library/LaunchDaemons/com.vibesetup.iogpu-wired-limit.plist
 sudo launchctl bootstrap system /Library/LaunchDaemons/com.vibesetup.iogpu-wired-limit.plist
 ```
 
-* Prevent your MacBook from sleeping when the lid is closed while connected to AC power:
+* **Configure Always-On Clamshell & Safe Backpack Sleep (Amphetamine + Amphetamine Enhancer):**
 
-```bash
-sudo pmset -c disablesleep 1
-```
+Rather than relying on manual `sudo pmset -c disablesleep 1` (which risks dangerous overheating and battery drain if you forget to revert it before putting the laptop in your backpack), use **Amphetamine** and **Amphetamine Enhancer** with automated power triggers:
 
-*(Note: Set `disablesleep 0` before putting the laptop into a bag unplugged).*
+* **Install Amphetamine & Amphetamine Enhancer:**
+  * Install **Amphetamine** (100% free, forever) via the Mac App Store.
+  * Download and install the open-source companion [**Amphetamine Enhancer**](https://github.com/x74353/Amphetamine-Enhancer) to `/Applications/`, launch it, and click **Install** next to **Closed-Display Mode Fail-Safe**.
+* **Zero-Touch Power Trigger (`Desk Charger`):**
+  * Open Amphetamine **Preferences -> Triggers** and add a Trigger named `Desk Charger`:
+    * Under **Power Adapter**, check *"While your Mac's power adapter is connected"* (`ActivateOnAC = 1`).
+    * Ensure **Allow closed-display sleep** is **unchecked** (`AllowSysSleepOnClsdDisp = 0`) so it keeps the system running with the lid closed.
+  * In **Preferences -> Fail-safes**:
+    * Check *"End session when power adapter is disconnected"*.
+* **Daily Workflow Behavior:**
+  * **At your desk (Plugged into AC, Lid Closed):** Mac stays fully awake without an external monitor. LiteLLM, LM Studio, Tailscale, and SSH remain 100% online.
+  * **Unplugged (In your bag):** The second the charger is disconnected, Amphetamine cancels the session. macOS instantly puts the Mac to sleep within 1–2 seconds. Zero risk of cooking your Mac in a backpack.
+  * **Plugged back in (Lid still closed):** Apple Silicon hardware automatically wakes on AC connect, Amphetamine detects power, re-arms the keep-awake trigger, and brings the SSH / LiteLLM gateway online without opening the lid.
 
 # **Install and Configure LM Studio (MLX Engine)**
 
@@ -591,7 +601,7 @@ scoop install -g JetBrainsMono-NF
 * **Enable System-Wide Unicode UTF-8 (Reboot required):**
   Open Region Administrative Settings (`intl.cpl`), click **Change system locale...**, tick **"Beta: Use Unicode UTF-8 for worldwide language support"**, and reboot. This permanently sets Windows Active Code Page (`ACP = 65001` and `OEMCP = 65001`) across all Win32 applications, PowerShell, and Command Prompt.
 
-* Apply the Ghostty-matching **Windows Terminal `settings.json`** ([`templates/windows-terminal-settings.json`](templates/windows-terminal-settings.json)) so all shells (PowerShell & CMD) inherit Catppuccin Mocha + 85% Acrylic blur:
+* Apply the Ghostty-matching **Windows Terminal `settings.json`** ([`templates/windows-terminal-settings.json`](templates/windows-terminal-settings.json)) so all shells (PowerShell & CMD) inherit Catppuccin Mocha + 85% Acrylic blur. The profile uses dynamic `"commandline": "pwsh.exe"` from PATH (resolving correctly whether installed via Winget MSIX into `WindowsApps` or MSI into `Program Files`, preventing `0x80070002` errors):
 
 ```powershell
 Copy-Item ".\templates\windows-terminal-settings.json" "$env:LOCALAPPDATA\Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState\settings.json" -Force
@@ -635,18 +645,18 @@ Stop-Process -Name explorer -Force
 ```
 
 * **Step 2: Hyprland-Style Instant Hotkeys (`Alt + 1..9`):**
-  Deploy [`templates/hyprland-workspaces.ahk`](templates/hyprland-workspaces.ahk) with AutoHotkey v2 and `VirtualDesktop11.exe` in `C:\Scripts\`:
+  Deploy [`templates/hyprland-workspaces.ahk`](templates/hyprland-workspaces.ahk) with AutoHotkey v2 and `VirtualDesktop11.exe` in `C:\Scripts\`. Hotkeys support both standard **Left Alt** and Norwegian **Right Alt / AltGr** (`<^!1..9`), and show a momentary high-speed On-Screen Display (OSD) pill upon switching:
 
 | Shortcut | Hyprland Equivalent | Action |
 | :--- | :--- | :--- |
-| `Alt + 1` | `workspace, 1` | Switch to **Desktop 1: Web** (Browsers) |
-| `Alt + 2` | `workspace, 2` | Switch to **Desktop 2: Code** (Antigravity / Code) |
-| `Alt + 3` | `workspace, 3` | Switch to **Desktop 3: Term** (Windows Terminal) |
-| `Alt + 4` | `workspace, 4` | Switch to **Desktop 4: Gaming** (WoW / Steam / Curse) |
-| `Alt + 5` | `workspace, 5` | Switch to **Desktop 5: Audio** (Spotify / CLIAMP) |
-| `Alt + 6..9` | `workspace, 6..9` | Switch to Desktop 6 through 9 |
+| `Alt + 1` *(or `AltGr + 1`)* | `workspace, 1` | Switch to **Desktop 1: Web** (Browsers) |
+| `Alt + 2` *(or `AltGr + 2`)* | `workspace, 2` | Switch to **Desktop 2: Code** (Antigravity / Code) |
+| `Alt + 3` *(or `AltGr + 3`)* | `workspace, 3` | Switch to **Desktop 3: Term** (Windows Terminal) |
+| `Alt + 4` *(or `AltGr + 4`)* | `workspace, 4` | Switch to **Desktop 4: Gaming** (WoW / Steam / Curse) |
+| `Alt + 5` *(or `AltGr + 5`)* | `workspace, 5` | Switch to **Desktop 5: Audio** (Spotify / CLIAMP) |
+| `Alt + 6..9` *(or `AltGr`)* | `workspace, 6..9` | Switch to Desktop 6 through 9 |
 | `Alt + Shift + 1..9` | `movetoworkspace, 1..9` | Move currently active window to Desktop 1..9 & follow |
-| `Alt + <` *(or `Alt+F1`)* | *Help Overlay* | Toggle floating Cheat Sheet HUD overlay (`<` next to Left Shift) |
+| `Alt + <` *(or `Alt+F1`)* | *Help Overlay* | Toggle floating Cheat Sheet HUD overlay (`<` next to Left Shift on Norwegian layout) |
 
 * **Hands-Off Startup:** Registered as a Windows Scheduled Task (`VibeSetup-Hyprland-Workspaces`) set to start at logon with automatic restart on failure.
 

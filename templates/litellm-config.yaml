@@ -3,7 +3,7 @@ model_list:
   - model_name: vibe-fast
     litellm_params:
       model: openai/qwen2.5-coder-14b-instruct
-      api_base: "http://win-rig:1234/v1"
+      api_base: "http://miniwin:1234/v1"
       api_key: lm-studio
       stream_timeout: 2
       timeout: 3

@@ -117,7 +117,7 @@ model_list:
   - model_name: vibe-fast
     litellm_params:
       model: openai/qwen2.5-coder-14b-instruct
-      api_base: "http://win-rig:1234/v1"
+      api_base: "http://miniwin:1234/v1"
       api_key: lm-studio
       stream_timeout: 2
       timeout: 3
@@ -391,7 +391,7 @@ Your Windows machine serves as your primary desktop workspace and high refresh r
 # **Configure Tailscale on Windows**
 
 * Install **Tailscale** for Windows and sign in to your account.  
-* In the Tailscale admin console, rename your Windows PC to `win-rig`.  
+* In the Tailscale admin console, rename your Windows PC to `miniwin`.  
 * Open PowerShell and verify connectivity to your MacBook gateway on port `4000` (`http://mac-llm:4000/health`).
 
 # **Install LM Studio (CUDA Engine) on Windows**
@@ -399,7 +399,7 @@ Your Windows machine serves as your primary desktop workspace and high refresh r
 * Download and install **LM Studio** for Windows.  
 * Search for and download **Qwen2.5-Coder-14B-Instruct-GGUF (Q6\_K quantization)**. At roughly 11GB, it fits completely inside your RTX 5080's 16GB VRAM alongside a 16k context window.  
 * In the LM Studio **Developer / Local Server** tab:  
-  * Enable **Serve on Local Network** so your MacBook's LiteLLM router can reach `win-rig:1234/v1` over Tailscale.  
+  * Enable **Serve on Local Network** so your MacBook's LiteLLM router can reach `miniwin:1234/v1` over Tailscale.  
   * Set port to `1234` and GPU offload to maximum.  
 * Open Windows Defender Firewall and allow inbound connections on TCP port `1234` from the Tailscale subnet (`100.64.0.0/10`).
 

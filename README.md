@@ -717,15 +717,33 @@ Host miniwin win
   ssh win "<command>"
   ```
 
-# **Part Three: iOS Setup (Mobile Architecture & Plan Generator)**
+# **Remote Desktop (RDP) for iOS & Mobile Access**
 
-Your iPhone acts as your mobile architecture studio. Instead of burning local tokens on open ended exploration, you use ChatGPT Plus on iOS to debate design choices and generate a deterministic `plan.md` file for your local models to execute.
+To access the full Antigravity desktop IDE and GPU monitoring from your iPhone or iPad over Tailscale, enable Remote Desktop on Windows (`miniwin`):
+
+* Run the automated RDP enablement script (`templates/enable-rdp.ps1`) in an elevated PowerShell session:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\templates\enable-rdp.ps1
+```
+
+This configures:
+* `fDenyTSConnections = 0` (enables RDP server)
+* `TermService` startup set to **Automatic** and service started
+* Network Level Authentication (NLA) enforced for secure connections
+* Windows Firewall rules opened for TCP/UDP port 3389 across Tailscale
+
+# **Part Three: iOS Setup (Mobile Architecture & Remote Vibe Coding)**
+
+Your iPhone acts as your mobile command center and architecture studio. Instead of burning local tokens on open-ended exploration, you can brainstorm with voice, commit blueprints to GitHub, SSH into your machines, or remote desktop into the full Antigravity IDE directly on your RTX 5080 desktop.
 
 # **Install the Core iOS Apps**
 
-* **Tailscale for iOS:** Keep it connected on demand so you can reach your home machines anytime.  
-* **ChatGPT Official App:** Subscribed to ChatGPT Plus (\~20 EUR/month) for voice mode and high level reasoning.  
-* **Working Copy (or GitHub Mobile):** Allows you to commit and push `plan.md` files directly from your iPhone into your GitHub repositories.
+* **Tailscale for iOS:** Keep it connected on-demand so your phone has direct, encrypted peer-to-peer WireGuard access to `miniwin` (`100.92.178.17`) and `mac-llm` (`100.105.134.125`) from anywhere in the world without opening router ports.
+* **Microsoft Remote Desktop (or Jump Desktop):** Connect to `100.92.178.17` using your Windows username and password to interact with Antigravity, review artifacts, and view live GPU status directly on iOS.
+* **Blink Shell (or Termius):** Connect via SSH (`ssh tingh@100.92.178.17` or `ssh nasroht@mac-llm`) to run terminal AI tools (`opencode`, `mods`, `aichat`) or check status logs on the move.
+* **ChatGPT Official App:** Subscribed to ChatGPT Plus (~20 EUR/month) for voice mode and high-level architectural reasoning.
+* **Working Copy (or GitHub Mobile):** Commit and push `plan.md` files directly from your iPhone into your GitHub repositories.
 
 # **Configure a Dedicated "Plan Architect" Project in ChatGPT**
 

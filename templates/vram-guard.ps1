@@ -3,7 +3,6 @@ $mutexName = "Global\VibeSetupVRAMGuardMutex"
 $createdNew = $false
 $mutex = New-Object System.Threading.Mutex($true, $mutexName, [ref]$createdNew)
 if (-not $createdNew) {
-    Write-Host "vram-guard.ps1 is already running. Exiting duplicate instance."
     exit 0
 }
 
@@ -14,6 +13,14 @@ $env:USERPROFILE = $TargetUserHome
 $env:HOME = $TargetUserHome
 $env:LOCALAPPDATA = $TargetLocalAppData
 $env:PATH = "$TargetUserHome\.lmstudio\bin;$TargetLocalAppData\Programs\LM Studio\resources\app\.webpack;$env:PATH"
+
+# Persistent file logging (C:\Scripts\vram-guard.log)
+$LogFile = "C:\Scripts\vram-guard.log"
+function Log-Msg ($msg) {
+    $line = "[$((Get-Date).ToString('yyyy-MM-dd HH:mm:ss'))] $msg"
+    Write-Host $line
+    Add-Content -Path $LogFile -Value $line -Encoding UTF8 -ErrorAction SilentlyContinue
+}
 
 # Thresholds for RTX 5080 (16,384 MB Total VRAM)
 # Qwen 14B Q6_K (12.12 GB) + 16k context takes ~14,000 MB (~15,650 MB total with Windows DWM, leaving ~320 MB free).
@@ -56,7 +63,8 @@ function Get-FreeVRAM {
     return [int]($freeMb.Trim())
 }
 
-Write-Host "Starting RTX 5080 Smart VRAM & Game Guard (Model already active: $ServerActive)..."
+$initialFree = Get-FreeVRAM
+Log-Msg "=== VRAM Guard Started (User: $env:USERNAME, PID: $PID, Active: $ServerActive, FreeVRAM: $initialFree MB) ==="
 
 while ($true) {
     $busyReason = Test-GameOrVramBusy
@@ -64,7 +72,7 @@ while ($true) {
 
     if ($busyReason) {
         if ($ServerActive) {
-            Write-Host "[$((Get-Date).ToString('HH:mm:ss'))] $busyReason -> Stopping LM Studio Server & freeing 100% VRAM. Routing to MacBook..."
+            Log-Msg "$busyReason -> Stopping LM Studio Server & freeing 100% VRAM. Routing to MacBook..."
             lms unload --all 2>$null
             lms server stop 2>$null
             $ServerActive = $false
@@ -73,16 +81,17 @@ while ($true) {
         # No game is running. Check if the RTX 5080 has enough free VRAM
         if (-not $ServerActive) {
             if ($freeVram -ge $RequiredFreeVRAM_MB) {
-                Write-Host "[$((Get-Date).ToString('HH:mm:ss'))] GPU Free ($freeVram MB available). Starting LM Studio Server & loading 14B..."
+                Log-Msg "GPU Free ($freeVram MB available). Starting LM Studio Server & loading 14B..."
                 lms server start --port 1234 --bind 0.0.0.0 2>$null
                 lms load $ModelIdentifier --gpu max --context-length 16384 --parallel 1 -y 2>$null
                 $ServerActive = $true
+                Log-Msg "LM Studio Server active on 0.0.0.0:1234 (Model: $ModelIdentifier loaded)."
             } else {
-                Write-Host "[$((Get-Date).ToString('HH:mm:ss'))] Waiting for VRAM: Only $freeVram MB free (need $RequiredFreeVRAM_MB MB). Staying on MacBook..."
+                Log-Msg "Waiting for VRAM: Only $freeVram MB free (need $RequiredFreeVRAM_MB MB). Staying on MacBook..."
             }
         } elseif ($ServerActive -and $freeVram -lt 100) {
             # Safety valve: If free VRAM drops below 100MB while loaded, evict immediately
-            Write-Host "[$((Get-Date).ToString('HH:mm:ss'))] VRAM pressure detected ($freeVram MB free). Unloading LLM to protect system stability..."
+            Log-Msg "VRAM pressure detected ($freeVram MB free). Unloading LLM to protect system stability..."
             lms unload --all 2>$null
             lms server stop 2>$null
             $ServerActive = $false

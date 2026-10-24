@@ -1,4 +1,9 @@
-﻿# PowerShell 7 Profile ($PROFILE) - Catppuccin Mocha + Starship + Autosuggestions + eza
+# PowerShell Profile ($PROFILE) - Catppuccin Mocha + Starship + Autosuggestions + eza
+
+# 0. Force UTF-8 Encoding so Starship Powerline Nerd Font glyphs render without mojibake
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+[Console]::InputEncoding  = [System.Text.Encoding]::UTF8
+$OutputEncoding           = [System.Text.Encoding]::UTF8
 
 # 1. Starship Prompt (uses ~/.config/starship.toml)
 if (Get-Command starship -ErrorAction SilentlyContinue) {
@@ -32,4 +37,3 @@ if (Get-Command eza -ErrorAction SilentlyContinue) {
     function ll { eza --long --header --group --git --icons @args }
     function ls { eza --icons @args }
 }
-

@@ -31,14 +31,18 @@ open -a Tailscale
 grep -q "mac-llm" /etc/hosts || printf "\n127.0.0.1\tmac-llm\n" | sudo tee -a /etc/hosts
 ```
 
-* **Enable Inbound SSH Access over Tailscale:**
-  Enable native macOS Remote Login so any device on your Tailnet can SSH into your MacBook securely via MagicDNS:
+* **Enable Native macOS Remote Login (SSH over Tailscale):**
+  Enable native macOS Remote Login so your Windows machine (`miniwin`) and phone can SSH into your MacBook securely over Tailscale without exposing port 22 to the public internet:
 
-```bash
-sudo systemsetup -setremotelogin on
-```
-  *(Or enable in **System Settings -> General -> Sharing -> Remote Login**). Once enabled, you can SSH into your Mac from Windows or iOS anytime via `ssh nasroht@mac-llm` without exposing port 22 to the public internet.*
-  *(Note: To use Tailscale's built-in SSH server rather than native macOS `sshd`, install the standalone daemon via `brew install tailscale && sudo brew services start tailscale && sudo tailscale set --ssh`, as macOS App Sandboxing blocks the GUI app variant from spawning root shells).*
+  * Open **System Settings -> General -> Sharing**, toggle **Remote Login** to **ON**, and ensure your user account is allowed access.
+  * Alternatively, run in a terminal:
+    ```bash
+    sudo systemsetup -setremotelogin on
+    ```
+  * Once enabled, you can SSH into your Mac from Windows or iOS anytime via:
+    ```bash
+    ssh nasroht@mac-llm
+    ```
 
 # **Unlock macOS Unified Memory (Boot `LaunchDaemon`) and Clamshell Mode**
 

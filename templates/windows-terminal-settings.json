@@ -1,6 +1,7 @@
 {
   "$help": "https://aka.ms/terminal-documentation",
   "$schema": "https://aka.ms/terminal-profiles-schema",
+  "defaultProfile": "{574e7782-f47a-5b12-97be-43183594fa64}",
   "showTabsInTitlebar": true,
   "confirmCloseAllTabs": false,
   "copyFormatting": "none",
@@ -16,7 +17,27 @@
       "opacity": 85,
       "padding": "14, 14, 14, 14",
       "useAcrylic": true
-    }
+    },
+    "list": [
+      {
+        "guid": "{574e7782-f47a-5b12-97be-43183594fa64}",
+        "name": "PowerShell 7",
+        "commandline": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
+        "hidden": false
+      },
+      {
+        "guid": "{61c54bbd-c2c6-5271-96e7-009a871677e7}",
+        "name": "Windows PowerShell",
+        "commandline": "%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+        "hidden": false
+      },
+      {
+        "guid": "{0caa0dad-35be-5956-a8a8-afceee4034f9}",
+        "name": "Ledetekst",
+        "commandline": "%SystemRoot%\\System32\\cmd.exe",
+        "hidden": false
+      }
+    ]
   },
   "schemes": [
     {

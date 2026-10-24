@@ -1,0 +1,43 @@
+# Amethyst Configuration (~/.amethyst.yml)
+# Layers automatic tiling on top of native macOS Spaces (preserving native trackpad swipes & Mission Control)
+
+layouts:
+  - tall
+  - bsp
+  - fullscreen
+  - wide
+
+# Modifier keys for Amethyst shortcuts:
+# mod1 = Option + Shift
+# mod2 = Control + Option + Shift
+mod1:
+  - option
+  - shift
+mod2:
+  - option
+  - shift
+  - control
+
+# Maximize single windows (0px margin), add 6px gap when 2+ windows auto-divide a Space
+window-margins: true
+smart-window-margins: true
+window-margin-size: 6
+window-minimum-height: 0
+window-minimum-width: 0
+
+# Mouse & Focus behavior
+mouse-follows-focus: false
+focus-follows-mouse: false
+mouse-resizes-windows: true
+enables-layout-hud: true
+enables-layout-hud-on-space-change: false
+new-windows-to-main: false
+
+# Float small dialogs, System Settings, Calculator, and Raycast automatically
+float-small-windows: true
+floating-is-blacklist: true
+floating:
+  - id: com.apple.systempreferences
+  - id: com.apple.Calculator
+  - id: com.apple.ArchiveUtility
+  - id: com.raycast.macos

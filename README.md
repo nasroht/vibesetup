@@ -365,6 +365,25 @@ source /opt/homebrew/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
 alias ll="eza --long --header --group --git --icons"
 ```
 
+# **Configure macOS Native Spaces + Automatic Tiling (`Amethyst`)**
+
+Instead of AeroSpace (which breaks native macOS trackpad gestures), use **Amethyst** layered directly on top of **native macOS Spaces**:
+
+* Install **Amethyst**, copy [`templates/amethyst.yml`](templates/amethyst.yml) to `~/.amethyst.yml`, and lock macOS Spaces so Mission Control never reorders your virtual desktops:
+
+```bash
+brew install --cask amethyst
+cp ~/Projects/vibesetup/templates/amethyst.yml ~/.amethyst.yml
+defaults write com.apple.dock mru-spaces -bool false && killall Dock
+open -a Amethyst
+```
+
+* Grant **Amethyst** permission under **System Settings -> Privacy & Security -> Accessibility**.
+* **How it works:**
+  * **1 Window on a Space:** Automatically **maximized** (`smart-window-margins: true` removes margins when only 1 window is open).
+  * **2+ Windows on a Space:** Automatically **divided 50/50** (and further split as more windows open, with a `6px` gap).
+  * **Remember Which Virtual Desktop Apps Open On:** Switch to the desired native Space, **right-click the app icon in the Dock -> Options -> Assign To -> This Desktop**.
+
 # **Part Two: Windows Setup (The Speed Node & Gaming Rig)**
 
 Your Windows machine serves as your primary desktop workspace and high refresh rate gaming station. When you are coding, its RTX 5080 (16GB VRAM) powers `vibe-fast` at over 110 tokens per second. When you launch a game, it automatically frees 100% of your VRAM and lets the MacBook take over silently.
@@ -521,6 +540,25 @@ New-Item -ItemType Directory -Force -Path "$env:LOCALAPPDATA\clink" | Out-Null
 Copy-Item ".\templates\clink-starship.lua" "$env:LOCALAPPDATA\clink\starship.lua" -Force
 clink autorun install
 ```
+
+# **Configure Windows 11 Automatic Tiling & Workspace Memory (`GlazeWM`)**
+
+To match macOS Amethyst on Windows 11 (auto-maximizing single windows, auto-dividing 2+ windows, remembering which workspace every app opens on, and automatically ignoring games like *World of Warcraft*):
+
+* Install **GlazeWM** via Winget and copy [`templates/glazewm-config.yaml`](templates/glazewm-config.yaml) to `~/.glzr/glazewm/config.yaml`:
+
+```powershell
+winget install glzr-io.glazewm
+New-Item -ItemType Directory -Force -Path "$HOME\.glzr\glazewm" | Out-Null
+Copy-Item ".\templates\glazewm-config.yaml" "$HOME\.glzr\glazewm\config.yaml" -Force
+```
+
+* **Default Workspace Routing in `glazewm-config.yaml`:**
+  * **Workspace 1 (`Alt + 1`):** Browsers (`chrome`, `msedge`, `firefox`, `brave`)
+  * **Workspace 2 (`Alt + 2`):** Editors (`Code`, `Antigravity`)
+  * **Workspace 3 (`Alt + 3`):** Terminal (`WindowsTerminal`)
+  * **Workspace 4 (`Alt + 4`):** AI / Local Server (`LM Studio`)
+  * **Game Exclusions (`ignore`):** `Wow`, `WowClassic`, `WowT`, `WowB`, `Battle.net`, and `Steam` are automatically ignored so tiling never interferes with gaming.
 
 # **Configure Your Coding Tools & Global Secret Protection on Windows (and Linux)**
 

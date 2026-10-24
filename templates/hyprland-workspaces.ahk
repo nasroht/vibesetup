@@ -205,3 +205,8 @@ ToggleQuakeTerminal() {
 }
 
 !Space::ToggleQuakeTerminal()
+
+; -----------------------------------------------------------------------------
+; Suppress Unwanted Windows Hotkeys (Language Switcher)
+; -----------------------------------------------------------------------------
+#Space::Return ; Block Win+Space language switcher overlay

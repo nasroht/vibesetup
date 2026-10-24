@@ -650,6 +650,13 @@ Stop-Process -Name explorer -Force
 
 * **Hands-Off Startup:** A shortcut (`HyprlandWorkspaces.lnk`) in `shell:startup` launches the script silently in the background at logon.
 
+* **Lock Norwegian Keyboard & Disable Sticky Keys:**
+  Run [`templates/fix-keyboard-and-accessibility.ps1`](templates/fix-keyboard-and-accessibility.ps1) to permanently lock the keyboard to Norwegian (`nb`), remove US layout flips, disable language hotkeys (`Left Alt + Shift`, `Ctrl + Shift`, `Win + Space`), and permanently turn off Sticky Keys (5x Shift), Filter Keys (8s Shift), and Toggle Keys (5s NumLock):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\templates\fix-keyboard-and-accessibility.ps1
+```
+
 
 # **Configure Your Coding Tools & Global Secret Protection on Windows (and Linux)**
 

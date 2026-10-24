@@ -36,3 +36,8 @@
 ### Swift & Native iOS (SwiftUI)
 * **Format & Verify:** Run `swiftlint --fix && swiftlint` and verify builds via `xcodebuild -scheme <AppScheme> -destination 'platform=iOS Simulator,name=iPhone 16 Pro' build`.
 * **Standards:** Strictly target Swift 6 and modern SwiftUI. Use `@Observable` instead of `ObservableObject`, `@State` instead of `@StateObject`, and `NavigationStack` instead of `NavigationView`.
+
+## Security & Secret Management (All Repositories)
+* **Zero Hardcoded Secrets:** Never hardcode API keys, tokens, credentials, or private keys in source code, unit tests, scripts, or documentation. Use dummy placeholders in tests.
+* **Standard Secret Loading:** Always read secrets at runtime from environment variables (`os.Getenv` in Go, `ENV` in Rails), OS Keychain, or untracked XDG user config files (`~/.config/<app>/`).
+* **New & Existing Repo Scaffolding:** When creating a new repository or adding configuration to an existing one, commit only a safe `.env.example` (or `config.example.toml`) with empty placeholders, ensure `.env*` and secret files are listed in `.gitignore`, and rely on the machine-wide `gitleaks` pre-commit/pre-push hooks (`~/.config/git/hooks`) to verify zero leaks before committing.

@@ -263,17 +263,29 @@ launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.vibesetup.ai-gateway
 
 # **Configure VS Code, Language Verifiers, and Modern Terminal (Ghostty + Starship + `mods` + `aichat`)**
 
-* Install **Xcode** command line tools, **OpenCode**, local language verifiers (`swiftlint`, `go`, `luacheck`), and **Visual Studio Code** with extensions (`Continue`, `Roo Code`, `Swift`, `Go`, `Lua`):
+* Install **Xcode** command line tools, **OpenCode**, **`gitleaks`**, local language verifiers (`swiftlint`, `go`, `luacheck`), and **Visual Studio Code** with extensions (`Continue`, `Roo Code`, `Swift`, `Go`, `Lua`):
 
 ```bash
 sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
-brew install opencode swiftlint go luacheck
+brew install opencode gitleaks swiftlint go luacheck
 brew install --cask visual-studio-code
 code --install-extension Continue.continue \
      --install-extension RooVeterinaryInc.roo-cline \
      --install-extension swiftlang.swift-vscode \
      --install-extension golang.go \
      --install-extension sumneko.lua
+```
+
+* Activate machine-wide **Git Secret Protection (`gitleaks` hooks + global ignore)** so every current and future repository (including new repos initialized by LLMs) automatically blocks `.env` / key files and scans commits and pushes for leaked credentials:
+
+```bash
+mkdir -p ~/.config/git/hooks
+cp ~/Projects/vibesetup/templates/git/ignore ~/.config/git/ignore
+cp ~/Projects/vibesetup/templates/git/hooks/pre-commit ~/.config/git/hooks/pre-commit
+cp ~/Projects/vibesetup/templates/git/hooks/pre-push ~/.config/git/hooks/pre-push
+chmod +x ~/.config/git/hooks/pre-commit ~/.config/git/hooks/pre-push
+git config --global core.hooksPath ~/.config/git/hooks
+git config --global core.excludesFile ~/.config/git/ignore
 ```
 
 * Configure **Continue** (`~/.continue/config.yaml`) to point to `http://mac-llm:4000/v1` with `vibe-deep`, `vibe-fast`, and `cloud-gemini-flash`.
@@ -459,14 +471,76 @@ while ($true) {
 
 * Because the script runs `lms server stop` (not just `lms unload`), port `1234` closes completely whenever you are in `D:\World of Warcraft\` or a Steam game. If you alt tab out of a raid or dungeon to edit a Lua addon with `vibe-fast`, LiteLLM on your MacBook gets an instant `Connection Refused` in 2ms and routes the request to your MacBook's M2 Pro without touching your RTX 5080 VRAM.
 
-# **Configure Your Coding Tools on Windows (and Linux)**
+# **Windows Environment Strategy: Native PowerShell 7 vs. WSL2**
+
+Use a **Native-First Hybrid Approach** on Windows so your RTX 5080 and system RAM stay dedicated to local LLMs and gaming:
+
+* **Use Native Windows (PowerShell 7 + Scoop) for Go & World of Warcraft Lua Addons (`ForeverAlts`, `NasUI-Suite`, `cliwowaddons`, `cliwowstats`, `cliVoiceToClipboard`, `budget`):**
+  * **Direct `D:\World of Warcraft\` I/O:** Reading or writing across `/mnt/c/` or `/mnt/d/` from WSL2 uses the 9P network file protocol, which slows down `git status`, `go test`, and file watchers by 10–20×. Native Windows accesses `D:\World of Warcraft\` at full NVMe speed.
+  * **Zero VM RAM/VRAM Overhead:** WSL2 runs a Hyper-V Linux VM (`vmmemWSL`) that reserves 2–8 GB of RAM and initializes a virtual GPU (`dxgkrnl`) context on the RTX 5080. Running Go and Lua tools natively keeps 100% of your VRAM free for `Qwen2.5-Coder-14B` and World of Warcraft.
+* **Use WSL2 (Ubuntu) *Only* for Ruby on Rails & Linux-Specific Projects:**
+  * Store Ruby on Rails repositories inside the **WSL2 Linux filesystem** (`~/Projects`), never under `/mnt/c/`.
+  * When finished working on Rails, run `wsl --shutdown` in PowerShell to immediately reclaim 100% of the VM's memory.
+
+# **Configure Windows Terminal (Ghostty Equivalent: Catppuccin Mocha + `Alt + Space` Quake Dropdown) for PowerShell & CMD**
+
+Windows Terminal natively supports every feature from your macOS Ghostty config (`Catppuccin Mocha`, `85%` Acrylic blur, `JetBrainsMono Nerd Font`, and `Alt + Space` global dropdown summon) across **PowerShell 7, Windows PowerShell, CMD, and WSL2** simultaneously.
+
+* Install **PowerShell 7**, **JetBrainsMono Nerd Font**, **Starship**, **`eza`**, **Clink** (for `cmd.exe`), **`mods`**, **`aichat`**, **`opencode`**, **`luacheck`**, and **`gitleaks`** via Winget and Scoop:
+
+```powershell
+winget install --id Microsoft.PowerShell --source winget
+scoop bucket add nerd-fonts
+scoop install JetBrainsMono-NF starship eza clink mods aichat opencode go luacheck gitleaks
+```
+
+* Apply the Ghostty-matching **Windows Terminal `settings.json`** ([`templates/windows-terminal-settings.json`](templates/windows-terminal-settings.json)) so `Alt + Space` toggles the global Quake terminal and all shells (PowerShell & CMD) inherit Catppuccin Mocha + 85% Acrylic blur:
+
+```powershell
+Copy-Item ".\templates\windows-terminal-settings.json" "$env:LOCALAPPDATA\Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState\settings.json" -Force
+```
+
+* Generate the **Starship** Catppuccin Powerline preset (shared by both PowerShell and CMD):
+
+```powershell
+New-Item -ItemType Directory -Force -Path "$HOME\.config" | Out-Null
+starship preset catppuccin-powerline -o "$HOME\.config\starship.toml"
+```
+
+* Configure **PowerShell 7 (`$PROFILE`)** with Starship, `PSReadLine` fish-style inline autosuggestions, Catppuccin syntax highlighting, and the `ll` (`eza`) alias using [`templates/Microsoft.PowerShell_profile.ps1`](templates/Microsoft.PowerShell_profile.ps1):
+
+```powershell
+New-Item -ItemType Directory -Force -Path (Split-Path $PROFILE) | Out-Null
+Copy-Item ".\templates\Microsoft.PowerShell_profile.ps1" $PROFILE -Force
+```
+
+* Configure **Windows CMD (`cmd.exe`)** via **Clink** so classic CMD also gets Starship, bash/zsh-style Readline, and history autosuggestions using [`templates/clink-starship.lua`](templates/clink-starship.lua):
+
+```powershell
+New-Item -ItemType Directory -Force -Path "$env:LOCALAPPDATA\clink" | Out-Null
+Copy-Item ".\templates\clink-starship.lua" "$env:LOCALAPPDATA\clink\starship.lua" -Force
+clink autorun install
+```
+
+# **Configure Your Coding Tools & Global Secret Protection on Windows (and Linux)**
 
 Point **OpenCode**, **Pi**, and **VS Code** on Windows (and Linux) to your unified MacBook LiteLLM gateway (`http://mac-llm:4000/v1`) instead of `localhost`.
 
-* Install your fast local language verifiers so your agent can validate every file edit before returning control:  
+* Install your fast local language verifiers and secret scanner (`gitleaks`) so your agent can validate every file edit and block leaked secrets before returning control:  
   * **Go:** Ensure `go` is installed (`go vet ./...`, `gofmt -s -w .`, `go test ./...`)  
-  * **Lua Addons:** Install `luacheck` via Scoop or Chocolatey (`scoop install luacheck`)  
+  * **Lua Addons & Secret Scanner:** Installed via Scoop above (`scoop install luacheck gitleaks`)  
   * **Ruby on Rails:** Inside WSL2, ensure `rubocop` is installed in your bundle  
+* Activate machine-wide **Git Secret Protection on Windows (PowerShell)** so every existing and newly created repo automatically uses `gitleaks` on `git commit` / `git push` and ignores `.env` / secret files globally:
+
+```powershell
+New-Item -ItemType Directory -Force -Path "$HOME\.config\git\hooks" | Out-Null
+Copy-Item ".\templates\git\ignore" "$HOME\.config\git\ignore" -Force
+Copy-Item ".\templates\git\hooks\pre-commit" "$HOME\.config\git\hooks\pre-commit" -Force
+Copy-Item ".\templates\git\hooks\pre-push" "$HOME\.config\git\hooks\pre-push" -Force
+git config --global core.hooksPath "$HOME/.config/git/hooks"
+git config --global core.excludesFile "$HOME/.config/git/ignore"
+```
+
 * Configure your `agents.md` in your repositories to use:  
   * `vibe-fast` (`http://mac-llm:4000/v1`) for git commit messages, single file Lua edits, and unit test scaffolding.  
   * `vibe-deep` (`http://mac-llm:4000/v1`) for multi file Go concurrency refactors, Rails migrations, and executing steps from `plan.md`.
@@ -575,4 +649,9 @@ Save the following file as `agents.md` in the root of your Go, Lua addon, Ruby o
 ### Swift & Native iOS (SwiftUI)
 * **Format & Verify:** Run `swiftlint --fix && swiftlint` and verify builds via `xcodebuild -scheme <AppScheme> -destination 'platform=iOS Simulator,name=iPhone 16 Pro' build`.
 * **Standards:** Strictly target Swift 6 and modern SwiftUI. Use `@Observable` instead of `ObservableObject`, `@State` instead of `@StateObject`, and `NavigationStack` instead of `NavigationView`.
+
+## Security & Secret Management (All Repositories)
+* **Zero Hardcoded Secrets:** Never hardcode API keys, tokens, credentials, or private keys in source code, unit tests, scripts, or documentation. Use dummy placeholders in tests.
+* **Standard Secret Loading:** Always read secrets at runtime from environment variables (`os.Getenv` in Go, `ENV` in Rails), OS Keychain, or untracked XDG user config files (`~/.config/<app>/`).
+* **New & Existing Repo Scaffolding:** When creating a new repository or adding configuration to an existing one, commit only a safe `.env.example` (or `config.example.toml`) with empty placeholders, ensure `.env*` and secret files are listed in `.gitignore`, and rely on the machine-wide `gitleaks` pre-commit/pre-push hooks (`~/.config/git/hooks`) to verify zero leaks before committing.
 ```

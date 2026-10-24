@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin:$HOME/scoop/shims:$PATH"
+
+if command -v gitleaks >/dev/null 2>&1; then
+    gitleaks protect --staged --verbose
+    exit_code=$?
+    if [ $exit_code -ne 0 ]; then
+        echo -e "\033[31mError: gitleaks detected secrets in staged changes. Commit aborted.\033[0m" >&2
+        exit $exit_code
+    fi
+else
+    echo -e "\033[33mWarning: gitleaks is not installed. Run 'brew install gitleaks' (macOS) or 'scoop install gitleaks' (Windows).\033[0m" >&2
+fi

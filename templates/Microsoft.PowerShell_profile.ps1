@@ -1,0 +1,31 @@
+# PowerShell 7 Profile ($PROFILE) - Catppuccin Mocha + Starship + Autosuggestions + eza
+
+# 1. Starship Prompt (uses ~/.config/starship.toml)
+if (Get-Command starship -ErrorAction SilentlyContinue) {
+    Invoke-Expression (&starship init powershell)
+}
+
+# 2. Zsh-style Fish Autosuggestions & Catppuccin Mocha Syntax Highlighting (PSReadLine)
+Import-Module PSReadLine
+Set-PSReadLineOption -PredictionSource HistoryAndPlugin
+Set-PSReadLineOption -PredictionViewStyle InlineView
+Set-PSReadLineOption -EditMode Windows
+Set-PSReadLineOption -Colors @{
+    Command            = '#89B4FA' # Blue
+    Parameter          = '#FAB387' # Peach
+    Operator           = '#89DCEB' # Sky
+    Variable           = '#F5E0DC' # Rosewater
+    String             = '#A6E3A1' # Green
+    Number             = '#FAB387' # Peach
+    Type               = '#F9E2AF' # Yellow
+    Comment            = '#6C7086' # Overlay0
+    Keyword            = '#CBA6F7' # Mauve
+    InlinePrediction   = '#585B70' # Surface2
+}
+
+# 3. Modern ls alias (eza)
+if (Get-Command eza -ErrorAction SilentlyContinue) {
+    Remove-Item Alias:ls -Force -ErrorAction SilentlyContinue
+    function ll { eza --long --header --group --git --icons @args }
+    function ls { eza --icons @args }
+}

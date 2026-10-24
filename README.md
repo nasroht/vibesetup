@@ -15,7 +15,7 @@ The repository is fully declarative. Each machine in your mesh is defined as a n
 
 * **Node Manifests (`inventory/*.yaml`):**
   * [`mac-llm.yaml`](file:///Users/nasroht/Projects/vibesetup/inventory/mac-llm.yaml): MacBook Pro M2 Pro 32GB (Always-on Brain + Gateway, 48k context)
-  * [`miniwin.yaml`](file:///Users/nasroht/Projects/vibesetup/inventory/miniwin.yaml): Windows RTX 5080 16GB (Speed Node 1, 14B Dense, VRAM Guard at 12.5GB)
+  * [`miniwin.yaml`](file:///Users/nasroht/Projects/vibesetup/inventory/miniwin.yaml): Windows RTX 5080 16GB (Speed Node 1, 14B Q5_K_M, VRAM Guard at 11.0GB)
   * [`win-aux.yaml`](file:///Users/nasroht/Projects/vibesetup/inventory/win-aux.yaml): Windows RTX 3080 Ti 12GB + 64GB RAM (Speed Node 2 / CPU Offload, VRAM Guard at 9.5GB)
 
 ### **Single-Command Onboarding**

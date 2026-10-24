@@ -10,12 +10,14 @@ models:
   primary:
     name: vibe-fast
     identifier: "qwen2.5-coder-14b-instruct"
+    model_key: "qwen2.5-coder-14b-instruct@q5_k_m"
+    quant: "q5_k_m"
     type: dense
     context_length: 16384
     port: 1234
     stream_timeout: 15
     timeout: 45
-    vram_required_mb: 12500
+    vram_required_mb: 11000
 features:
   primary_gateway: false
   standby_gateway: true

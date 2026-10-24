@@ -620,24 +620,35 @@ Copy-Item ".\templates\clink-starship.lua" "$env:LOCALAPPDATA\clink\starship.lua
 clink autorun install
 ```
 
-# **Native Windows 11 Virtual Desktops (Workspace Isolation)**
+# **Native Windows 11 Virtual Desktops & Hyprland-Style Workspaces**
 
-Windows 11 features real native Virtual Desktops built-in. By default, Microsoft blends open windows from all desktops into Alt+Tab and the Taskbar. Isolating Alt+Tab and the Taskbar to the active desktop provides a clean, persistent workspace experience on a single monitor:
+Windows 11 features real native Virtual Desktops built-in. By isolating Alt+Tab and the Taskbar and combining it with AutoHotkey v2 + `VirtualDesktopAccessor.dll`, you get an instant, zero-latency Hyprland/i3 workspace environment on a single monitor:
 
-* **Isolate Alt+Tab & Taskbar to the Active Desktop:**
+* **Step 1: Isolate Alt+Tab & Taskbar to the Active Desktop:**
   Run in PowerShell (or configure in **Settings -> System -> Multitasking -> Desktops**):
 
 ```powershell
 Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced" -Name "VirtualDesktopAltTabFilter" -Value 1 -Type DWord -Force
 Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced" -Name "VirtualDesktopTaskbarFilter" -Value 1 -Type DWord -Force
+Set-ItemProperty -Path "HKCU:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon" -Name "RestartApps" -Value 1 -Type DWord -Force
 Stop-Process -Name explorer -Force
 ```
 
-* **Core Desktop Navigation Shortcuts:**
-  * `Win + Ctrl + Left` / `Win + Ctrl + Right`: Switch between virtual desktops instantly.
-  * `Win + Ctrl + D`: Create a new virtual desktop.
-  * `Win + Ctrl + F4`: Close current virtual desktop.
-  * `Win + Tab`: Open Task View to manage and reorder workspaces.
+* **Step 2: Hyprland-Style Instant Hotkeys (`Alt + 1..9`):**
+  Deploy [`templates/hyprland-workspaces.ahk`](templates/hyprland-workspaces.ahk) with AutoHotkey v2 and `VirtualDesktopAccessor.dll` in `C:\Scripts\`:
+
+| Shortcut | Hyprland Equivalent | Action |
+| :--- | :--- | :--- |
+| `Alt + 1` | `workspace, 1` | Switch to **Desktop 1: Web** (Browsers) |
+| `Alt + 2` | `workspace, 2` | Switch to **Desktop 2: Code** (Antigravity / Code) |
+| `Alt + 3` | `workspace, 3` | Switch to **Desktop 3: Term** (Windows Terminal) |
+| `Alt + 4` | `workspace, 4` | Switch to **Desktop 4: Gaming** (WoW / Steam / Curse) |
+| `Alt + 5` | `workspace, 5` | Switch to **Desktop 5: Audio** (Spotify / CLIAMP) |
+| `Alt + 6..9` | `workspace, 6..9` | Switch to Desktop 6 through 9 (auto-created on demand) |
+| `Alt + Shift + 1..9` | `movetoworkspace, 1..9` | Move currently active window to Desktop 1..9 & follow |
+| `Alt + Shift + O` | *Auto-Organize* | Route all running apps to their home workspaces instantly |
+
+* **Hands-Off Startup:** A shortcut (`HyprlandWorkspaces.lnk`) in `shell:startup` launches the script silently in the background at logon.
 
 
 # **Configure Your Coding Tools & Global Secret Protection on Windows (and Linux)**

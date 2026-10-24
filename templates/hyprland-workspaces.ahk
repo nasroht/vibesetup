@@ -1,0 +1,125 @@
+#Requires AutoHotkey v2.0
+#SingleInstance Force
+Persistent(true)
+
+; ==============================================================================
+; Hyprland-style Workspaces for Windows 11
+; Alt + 1..9       : Instant switch to Desktop 1..9
+; Alt + Shift + 1..9 : Move active window to Desktop 1..9 & follow
+; Alt + Shift + O    : Re-organize all windows into their designated home desktops
+; ==============================================================================
+
+dllPath := A_ScriptDir . "\VirtualDesktopAccessor.dll"
+if !FileExist(dllPath) {
+    dllPath := "C:\Scripts\VirtualDesktopAccessor.dll"
+}
+
+if !FileExist(dllPath) {
+    MsgBox("VirtualDesktopAccessor.dll not found at: " . dllPath, "Hyprland Workspaces Error", 16)
+    ExitApp(1)
+}
+
+hDll := DllCall("LoadLibrary", "Str", dllPath, "Ptr")
+if !hDll {
+    MsgBox("Failed to load VirtualDesktopAccessor.dll", "Hyprland Workspaces Error", 16)
+    ExitApp(1)
+}
+
+; Tray Menu
+A_IconTip := "Hyprland Workspaces (Alt+1..9)"
+
+; Switch directly to desktop index (0-indexed: 0 = Desktop 1, etc.)
+SwitchToDesktop(targetIndex) {
+    global hDll
+    count := DllCall("VirtualDesktopAccessor.dll\GetDesktopCount", "Int")
+    while (count <= targetIndex) {
+        DllCall("VirtualDesktopAccessor.dll\CreateDesktop")
+        count := DllCall("VirtualDesktopAccessor.dll\GetDesktopCount", "Int")
+    }
+    DllCall("VirtualDesktopAccessor.dll\GoToDesktopNumber", "Int", targetIndex)
+}
+
+; Move currently focused window to desktop index and switch there
+MoveActiveWindowToDesktop(targetIndex) {
+    global hDll
+    count := DllCall("VirtualDesktopAccessor.dll\GetDesktopCount", "Int")
+    while (count <= targetIndex) {
+        DllCall("VirtualDesktopAccessor.dll\CreateDesktop")
+        count := DllCall("VirtualDesktopAccessor.dll\GetDesktopCount", "Int")
+    }
+    try {
+        hwnd := WinGetID("A")
+        if (hwnd) {
+            DllCall("VirtualDesktopAccessor.dll\MoveWindowToDesktopNumber", "Ptr", hwnd, "Int", targetIndex)
+            DllCall("VirtualDesktopAccessor.dll\GoToDesktopNumber", "Int", targetIndex)
+        }
+    }
+}
+
+; Auto-Organize applications into their dedicated workspaces
+; Desktop 0: Web (Browsers)
+; Desktop 1: Code (Antigravity / VS Code)
+; Desktop 2: Term (Windows Terminal)
+; Desktop 3: Gaming (WoW, Steam, CurseForge, Battle.net)
+; Desktop 4: Audio (Spotify, CLIAMP)
+OrganizeWorkspaces() {
+    global hDll
+    rules := Map(
+        "chrome.exe", 0,
+        "msedge.exe", 0,
+        "firefox.exe", 0,
+        "brave.exe", 0,
+        "Antigravity.exe", 1,
+        "Code.exe", 1,
+        "WindowsTerminal.exe", 2,
+        "Wow.exe", 3,
+        "WowB.exe", 3,
+        "WowClassic.exe", 3,
+        "steam.exe", 3,
+        "CurseForge.exe", 3,
+        "Battle.net.exe", 3,
+        "Spotify.exe", 4
+    )
+
+    for procName, targetDesktop in rules {
+        try {
+            for hwnd in WinGetList("ahk_exe " . procName) {
+                DllCall("VirtualDesktopAccessor.dll\MoveWindowToDesktopNumber", "Ptr", hwnd, "Int", targetDesktop)
+            }
+        }
+    }
+}
+
+; Run workspace organizer on launch
+SetTimer(OrganizeWorkspaces, -1000)
+
+; -----------------------------------------------------------------------------
+; Hotkeys: Alt + 1..9 (Switch Workspace)
+; -----------------------------------------------------------------------------
+!1::SwitchToDesktop(0) ; Desktop 1: Web
+!2::SwitchToDesktop(1) ; Desktop 2: Code
+!3::SwitchToDesktop(2) ; Desktop 3: Term
+!4::SwitchToDesktop(3) ; Desktop 4: Gaming
+!5::SwitchToDesktop(4) ; Desktop 5: Audio
+!6::SwitchToDesktop(5) ; Desktop 6
+!7::SwitchToDesktop(6) ; Desktop 7
+!8::SwitchToDesktop(7) ; Desktop 8
+!9::SwitchToDesktop(8) ; Desktop 9
+
+; -----------------------------------------------------------------------------
+; Hotkeys: Alt + Shift + 1..9 (Move Active Window & Switch)
+; -----------------------------------------------------------------------------
+!+1::MoveActiveWindowToDesktop(0)
+!+2::MoveActiveWindowToDesktop(1)
+!+3::MoveActiveWindowToDesktop(2)
+!+4::MoveActiveWindowToDesktop(3)
+!+5::MoveActiveWindowToDesktop(4)
+!+6::MoveActiveWindowToDesktop(5)
+!+7::MoveActiveWindowToDesktop(6)
+!+8::MoveActiveWindowToDesktop(7)
+!+9::MoveActiveWindowToDesktop(8)
+
+; -----------------------------------------------------------------------------
+; Hotkey: Alt + Shift + O (Organize all open apps to their home workspaces)
+; -----------------------------------------------------------------------------
+!+o::OrganizeWorkspaces()

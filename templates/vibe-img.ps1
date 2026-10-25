@@ -19,12 +19,14 @@ param(
     [string]$Prompt,
 
     [Parameter()]
+    [Alias("InputImage", "Input")]
     [string]$InputPath,
 
     [Parameter()]
     [string]$Output = "output.png",
 
     [Parameter()]
+    [Alias("Aspect")]
     [string]$Ratio = "16:9",
 
     [Parameter()]
@@ -107,8 +109,8 @@ if ($DryRun) {
         "--output", $Output,
         "--steps", $Steps.ToString()
     )
-    if ($Aspect) {
-        $runnerArgs += @("--ratio", $Aspect)
+    if ($Ratio) {
+        $runnerArgs += @("--ratio", $Ratio)
     }
     if ($InputPath) {
         $runnerArgs += @("--input", $InputPath)

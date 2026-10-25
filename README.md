@@ -973,8 +973,8 @@ To objectively measure whether model parameter tuning or backend upgrades (such 
   Evaluations run $N=10$ iterations per task at fixed low temperature (0.1) and report Wilson score 95% confidence intervals, preventing small-sample artifacts from masquerading as definitive model win rates. Cloud models are strictly opt-in (`--cloud`) and rate-limited with a 4.5s delay to prevent Free Tier 15 RPM backoff throttling from distorting latency figures.
 
 ```bash
-# Run verified local evaluation across Go and Lua tasks (N=10 iterations)
-python3 eval/run_eval.py go-01-worker-pool lua-01-addon-core -n 10
+# Run verified local evaluation across Go and Lua tasks (N=10 to 35 iterations)
+python3 eval/run_eval.py go-01-worker-pool lua-01-addon-core -n 35
 
 # Single task benchmark with multi-turn feedback
 python3 eval/run_eval.py go-01-worker-pool -n 5
@@ -982,6 +982,30 @@ python3 eval/run_eval.py go-01-worker-pool -n 5
 # Include cloud failover models with rate-limit pacing
 python3 eval/run_eval.py go-01-worker-pool -n 5 --cloud
 ```
+
+### **Empirical Benchmark Results ($N = 35$ Iterations, 140 Task Runs)**
+
+```
+Methodology: 3-Tier Verification (Syntax -> Vet/Lint -> Behavior/Race Test)
+Pre-flight: Golden Reference (Must Pass 3/3) | Negative Control (Must Fail 2/3)
+Execution: Parallel across physical nodes (Windows RTX 5080 + Mac M2 Pro)
+Statistics: Wilson Score 95% Confidence Intervals (Unpooled per task)
+```
+
+| Task ID | Model Tier | Hardware Target | Median TTFT | Decode tok/s | Zero-Shot pass@1 [95% CI] | Feedback (pass $\le$ 3 turns) [95% CI] | Median Turns | Disqualified Fallbacks |
+| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---:|
+| **`go-01-worker-pool`** | **`vibe-fast`** | Windows RTX 5080 (14B Q5_K_M) | **0.08s** | **73.4** | **35%** (21.5–52.1%) [12/34] | **59%** (42.2–73.6%) [20/34] | **1.0** | 1 |
+| **`go-01-worker-pool`** | **`vibe-deep`** | Mac M2 Pro 32GB (30B MLX MoE) | **0.61s** | **45.7** | **63%** (46.3–76.8%) [22/35] | **86%** (70.6–93.7%) [30/35] | **1.0** | 0 |
+| **`lua-01-addon-core`** | **`vibe-fast`** | Windows RTX 5080 (14B Q5_K_M) | **0.05s** | **71.9** | **100%** (90.1–100.0%) [35/35] | **100%** (90.1–100.0%) [35/35] | **1.0** | 0 |
+| **`lua-01-addon-core`** | **`vibe-deep`** | Mac M2 Pro 32GB (30B MLX MoE) | **0.16s** | **47.8** | **100%** (90.1–100.0%) [35/35] | **100%** (90.1–100.0%) [35/35] | **1.0** | 0 |
+
+#### **Key Architectural Takeaways from the $N = 35$ Benchmark:**
+1. **The 30B MoE Reasoning Premium:** On difficult multi-threaded Go concurrency (worker pools under `go test -race` with 1,000 tasks and context cancellation), `vibe-deep` (30B MoE) delivers almost **double the zero-shot reasoning power** of `vibe-fast` (14B): **63% vs. 35% pass@1**.
+2. **Empirical Validation of the Feedback Loop:** When race condition or compilation errors are fed back to the models, pass rates leap significantly:
+   * `vibe-deep` surges from **63% $\rightarrow$ 86%** ($30/35$).
+   * `vibe-fast` surges from **35% $\rightarrow$ 59%** ($20/34$).
+3. **Flawless Scoping on WoW Lua:** Under strict `luacheck` and runtime `luajit` verification with `wow_stub.lua`, both models scored **100% [35/35]** with zero global variable leaks into `_G`.
+4. **Sub-100ms Reaction Time:** The RTX 5080 speed node delivers sustained generation speeds of **~72–73 tok/s** with sub-100ms TTFT (**0.05s–0.08s**), while the M2 Pro sustains **~46–48 tok/s** with **0.16s–0.61s** TTFT.
 
 ```mermaid
 flowchart TD

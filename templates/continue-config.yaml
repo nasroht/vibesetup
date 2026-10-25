@@ -24,6 +24,7 @@ models:
       - edit
       - apply
       - autocomplete
+      - summarize
     defaultCompletionOptions:
       contextLength: 16384
       temperature: 0.2
@@ -36,6 +37,8 @@ models:
       - chat
       - edit
       - apply
+    defaultCompletionOptions:
+      contextLength: 1000000
   - name: vibe-embed (Local Nomic Embeddings)
     provider: openai
     model: vibe-embed

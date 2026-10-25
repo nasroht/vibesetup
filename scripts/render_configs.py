@@ -338,6 +338,7 @@ models:
       - edit
       - apply
       - autocomplete
+      - summarize
     defaultCompletionOptions:
       contextLength: {fast_ctx}
       temperature: 0.2
@@ -350,6 +351,8 @@ models:
       - chat
       - edit
       - apply
+    defaultCompletionOptions:
+      contextLength: 1000000
   - name: vibe-embed (Local Nomic Embeddings)
     provider: openai
     model: vibe-embed
@@ -482,6 +485,39 @@ summary_prompt: 'This is a summary of earlier conversation history: '
         f.write(content)
     print(f"Rendered: {out_path} (Compress Threshold: 12,000 tokens)")
 
+def render_mods_config(nodes):
+    """Renders mods.yml configured for LiteLLM gateway with 1M character overflow safety net."""
+    mac_node = nodes.get("mac-llm", {})
+    gateway_ip = mac_node.get("tailscale_ip", "100.105.134.125")
+
+    content = f"""# ==============================================================================
+# Charm Mods Sovereign Mesh Configuration
+# Automatically rendered by scripts/render_configs.py
+# ==============================================================================
+
+default-model: vibe-fast
+no-limit: true
+
+apis:
+  litellm:
+    base-url: http://{gateway_ip}:4000/v1
+    api-key: litellm-local
+    models:
+      vibe-fast:
+        aliases: ["fast", "gpt-4o"]
+        max-input-chars: 4000000
+      vibe-deep:
+        aliases: ["deep"]
+        max-input-chars: 4000000
+      cloud-gemini-flash:
+        aliases: ["cloud", "gemini"]
+        max-input-chars: 4000000
+"""
+    out_path = os.path.join(TEMPLATES_DIR, "mods.yml")
+    with open(out_path, "w", encoding="utf-8") as f:
+        f.write(content)
+    print(f"Rendered: {out_path} (Gateway: {gateway_ip}:4000, Max Input Chars: 4M)")
+
 def deploy_configs():
     """Applies rendered templates directly to the current user's environment."""
     home = os.path.expanduser("~")
@@ -508,6 +544,21 @@ def deploy_configs():
     shutil.copy2(src_aichat, dst_aichat)
     print(f"Deployed -> {dst_aichat}")
 
+    # Mods deployment
+    mods_dir = os.path.join(home, ".config", "mods")
+    os.makedirs(mods_dir, exist_ok=True)
+    src_mods = os.path.join(TEMPLATES_DIR, "mods.yml")
+    dst_mods = os.path.join(mods_dir, "mods.yml")
+    shutil.copy2(src_mods, dst_mods)
+    print(f"Deployed -> {dst_mods}")
+
+    # On Windows, mods also checks %LOCALAPPDATA%\mods
+    local_app_data = os.environ.get("LOCALAPPDATA")
+    if local_app_data:
+        win_mods_dir = os.path.join(local_app_data, "mods")
+        os.makedirs(win_mods_dir, exist_ok=True)
+        shutil.copy2(src_mods, os.path.join(win_mods_dir, "mods.yml"))
+
 def main():
     print("=== Sovereign AI Mesh Config Renderer ===")
     nodes = load_inventory()
@@ -517,6 +568,7 @@ def main():
     render_continue_config(nodes)
     render_opencode_config(nodes)
     render_aichat_config(nodes)
+    render_mods_config(nodes)
     
     for name, node in nodes.items():
         if node.get("features", {}).get("vram_guard"):

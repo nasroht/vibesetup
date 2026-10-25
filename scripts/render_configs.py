@@ -589,11 +589,29 @@ def deploy_configs():
         scripts_dir = "C:\\Scripts"
         try:
             os.makedirs(scripts_dir, exist_ok=True)
-            for f in ["gpu-guard.ps1", "guard.miniwin.json", "vibe-image.ps1", "vibe-notify.ps1"]:
+            win_files = [
+                "gpu-guard.ps1", "guard.miniwin.json", "vibe-image.ps1", "vibe-notify.ps1",
+                "vibe-img.ps1", "flux_runner.py", "cheatsheet.ps1", "cheatsheet.json",
+                "cheatsheet.html", "hyprland-workspaces.ahk"
+            ]
+            for f in win_files:
                 s = os.path.join(TEMPLATES_DIR, f)
                 if os.path.exists(s):
                     shutil.copy2(s, os.path.join(scripts_dir, f))
                     print(f"Deployed -> {os.path.join(scripts_dir, f)}")
+
+            # Deploy Scoop shims for global CLI accessibility
+            scoop_shims = os.path.join(home, "scoop", "shims")
+            if os.path.exists(scoop_shims):
+                with open(os.path.join(scoop_shims, "vibe-img.cmd"), "w", encoding="utf-8") as f:
+                    f.write('@powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\\Scripts\\vibe-img.ps1" %*\n')
+                with open(os.path.join(scoop_shims, "vibe-img.ps1"), "w", encoding="utf-8") as f:
+                    f.write('& "C:\\Scripts\\vibe-img.ps1" @args\n')
+                with open(os.path.join(scoop_shims, "cheatsheet.cmd"), "w", encoding="utf-8") as f:
+                    f.write('@powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\\Scripts\\cheatsheet.ps1" %*\n')
+                with open(os.path.join(scoop_shims, "cheatsheet.ps1"), "w", encoding="utf-8") as f:
+                    f.write('& "C:\\Scripts\\cheatsheet.ps1" @args\n')
+                print(f"Deployed Scoop shims -> {scoop_shims} (vibe-img, cheatsheet)")
         except Exception as e:
             print(f"Notice: C:\\Scripts deployment skipped ({e})")
 
@@ -657,6 +675,39 @@ def deploy_configs():
                 os.chmod(d, 0o755)
                 print(f"Deployed -> {d}")
 
+        # Deploy vibe-img and cheatsheet CLI clients to ~/.local/bin
+        if os.path.exists(os.path.join(TEMPLATES_DIR, "vibe-img-mac.py")):
+            d = os.path.join(local_bin, "vibe-img")
+            shutil.copy2(os.path.join(TEMPLATES_DIR, "vibe-img-mac.py"), d)
+            os.chmod(d, 0o755)
+            print(f"Deployed -> {d}")
+
+        if os.path.exists(os.path.join(TEMPLATES_DIR, "cheatsheet-mac.py")):
+            d = os.path.join(local_bin, "cheatsheet")
+            shutil.copy2(os.path.join(TEMPLATES_DIR, "cheatsheet-mac.py"), d)
+            os.chmod(d, 0o755)
+            print(f"Deployed -> {d}")
+
+        # Deploy cheatsheet assets to ~/.local/share/vibesetup
+        share_dir = os.path.join(home, ".local", "share", "vibesetup")
+        os.makedirs(share_dir, exist_ok=True)
+        for asset in ["cheatsheet.json", "cheatsheet.html"]:
+            s = os.path.join(TEMPLATES_DIR, asset)
+            if os.path.exists(s):
+                shutil.copy2(s, os.path.join(share_dir, asset))
+                print(f"Deployed -> {os.path.join(share_dir, asset)}")
+
+        # Deploy Raycast Script Command
+        raycast_cmds = os.path.join(home, ".config", "raycast", "commands")
+        if os.path.exists(os.path.join(home, ".config", "raycast")):
+            os.makedirs(raycast_cmds, exist_ok=True)
+            s_ray = os.path.join(TEMPLATES_DIR, "raycast-cheatsheet.sh")
+            if os.path.exists(s_ray):
+                d_ray = os.path.join(raycast_cmds, "cheatsheet.sh")
+                shutil.copy2(s_ray, d_ray)
+                os.chmod(d_ray, 0o755)
+                print(f"Deployed -> {d_ray}")
+
         src_disp_plist = os.path.join(TEMPLATES_DIR, "com.vibesetup.model-dispatcher.plist")
         dst_disp_plist = os.path.join(launch_agents, "com.vibesetup.model-dispatcher.plist")
         if os.path.exists(src_disp_plist):
@@ -681,6 +732,17 @@ def main():
     if "--deploy" in sys.argv:
         print("\n=== Deploying Client Configs to Host ===")
         deploy_configs()
+
+    if "--sync-mesh" in sys.argv:
+        print("\n=== Synchronizing Across Sovereign AI Mesh ===")
+        import subprocess
+        if sys.platform == "win32":
+            print("Connecting to Mac gateway (mac) to git pull & deploy...")
+            subprocess.run(["ssh", "-o", "BatchMode=yes", "mac", "cd ~/Projects/vibesetup && git pull origin main && python3 scripts/render_configs.py --deploy"], check=False)
+        else:
+            print("Connecting to Windows speed node (win) to git pull & deploy...")
+            subprocess.run(["ssh", "-o", "BatchMode=yes", "win", "powershell -NoProfile -Command \"cd C:\\Users\\tingh\\Documents\\antigravity\\vibesetup; git pull origin main; python scripts\\render_configs.py --deploy\""], check=False)
+        print("Mesh synchronization complete.")
 
 if __name__ == "__main__":
     main()

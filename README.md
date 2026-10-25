@@ -952,6 +952,71 @@ vibe-coding-mac
 ```
 Or simply send your request to `vibe-deep` or `vibe-research` through `http://mac-llm:4000/v1` and let the dispatcher handle the swap automatically!
 
+### **4. Timeout Architecture, Long-Running Jobs & Stall Protection**
+
+A major flaw in naive local AI setups is using a single blanket timeout: short timeouts kill legitimate long-running research jobs mid-generation, while long timeouts cause the client to hang silently for hours when a GPU crashes or runs out of memory.
+
+The Sovereign AI Mesh separates **wall-clock job duration** from **inter-token heartbeat staleness**:
+
+```mermaid
+flowchart LR
+    subgraph ActiveStream ["Legitimate Long Research Run (Hours)"]
+        direction LR
+        T1["Token 1"] -->|30ms| T2["Token 2"] -->|25ms| T3["Token 3 ... 50,000+"]
+    end
+    
+    subgraph StalledStream ["Deadlock / GPU Crash (< 75s)"]
+        direction LR
+        S1["Token N"] -. "Stream Silence > 75s" .-> Trap["LiteLLM Inactivity Guard"]
+        Trap --> Alert["Audio Chime & Native OS Toast"]
+        Trap --> Parachute["Google Gemini Flash Cloud Parachute"]
+    end
+```
+
+#### **Dual-Guard Timeout Mechanism**
+1. **Overall Request Timeout (`timeout`):** The absolute wall-clock ceiling for an entire turn. For deep research (`BigBang-v1`), this is set to **`3600s` (1 hour)**, allowing multi-chapter architectural proposals and literature reviews to stream without interruption.
+2. **Inter-Chunk Heartbeat (`stream_timeout`):** The staleness watchdog. When a model generates tokens, it yields output every 20–50ms. **Every emitted token resets the heartbeat timer.** If a Metal command buffer crashes (`kIOGPUCommandBufferCallbackErrorOutOfMemory`), CUDA deadlocks, or a process freezes, no token arrives. If the stream falls silent for **75 seconds**, LiteLLM aborts the hung socket, triggers an instant desktop alert, and routes to the cloud parachute.
+3. **Time-To-First-Token (TTFT) Headroom:** The 75-second `stream_timeout` provides sufficient headroom for the 60-second Coffee Mode queue wait plus the 10–12 second JIT model swap before the first token arrives.
+
+#### **Mesh Timeout Hierarchy**
+
+| Virtual Model | Target Host | Overall `timeout` | `stream_timeout` (Stall Guard) | Rationale & Protection |
+| :--- | :--- | :--- | :--- | :--- |
+| **`vibe-fast`** | Windows RTX 5080 | `45s` | `15s` | Sub-second reactive edits; fails over instantly (<5ms) when gaming or if LM Studio drops. |
+| **`vibe-deep`** | macOS M2 Pro (MLX) | `180s` | `75s` | Permits 60s Coffee Mode queue + 10s swap; flags Metal driver stalls within 75s. |
+| **`vibe-research`** | macOS M2 Pro (`BigBang-v1`) | **`3600s` (1 hr)** | **`75s`** | **Permits hours of streaming** for deep research while catching frozen jobs in 75s. |
+| **Global Gateway** | `mac-llm` LiteLLM Proxy | **`3600s`** | — | Prevents LiteLLM's HTTP server from severing client sockets during extended jobs. |
+
+#### **Client Tools Timeout Compatibility**
+
+| Client Tool | Default Client Timeout | Queue Wait & Long Run Impact | Action Required |
+| :--- | :--- | :--- | :--- |
+| **Continue** (VS Code) | **7,200s** (2 hours) | Handles both 60s queue delays and extended research streaming effortlessly. | **None** |
+| **Roo Code** (VS Code) | **600s** (10 minutes) | `roo-cline.apiRequestTimeout` defaults to 10 min. (Extendable in VS Code settings if single turns exceed 10m). | **None** |
+| **OpenCode CLI** | **300s** (5 minutes) | `@ai-sdk/openai-compatible` `headerTimeout` and `chunkTimeout` default to 300,000ms. | **None** |
+| **Mods** (Charm) | **None** (infinite stream) | Uses Go HTTP streaming; displays interactive spinner while queued and streams until EOF. | **None** |
+| **AIChat** (Rust) | **Immediate** (TCP socket) | `connect_timeout` only bounds the initial <2ms TCP handshake to `:4000`. Read streaming has no timeout. | **None** |
+
+#### **Zero Silent Errors: Verification & Diagnostics**
+
+When diagnosing issues or inspecting active timeouts:
+* **Check Live Gateway Health:**
+  ```bash
+  curl -s http://mac-llm:4000/health/readiness
+  ```
+* **Inspect Active Gateway Timeouts:**
+  ```bash
+  ssh mac "grep -E 'stream_timeout|timeout' ~/.config/litellm/config.yaml"
+  ```
+* **Inspect Gateway Logs for Fallback Events:**
+  ```bash
+  ssh mac "tail -n 50 ~/.local/state/ai-gateway.log"
+  ```
+* **Inspect JIT Model Dispatcher Queue:**
+  ```bash
+  ssh mac "tail -n 50 ~/.local/state/mac-model-dispatcher.log"
+  ```
+
 # **Sunshine & Moonlight (Remote Vibe Coding & 120Hz Low-Latency Gaming)**
 
 Instead of traditional RDP (which requires passwords, lacks hardware gaming support, and creates isolated virtual sessions), **Sunshine** (host on Windows) and **Moonlight** (client on macOS & iOS) stream your active physical desktop and games directly over Tailscale:

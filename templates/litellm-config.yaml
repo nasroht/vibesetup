@@ -29,7 +29,7 @@ model_list:
   # Tier 2b: Sovereign Deep Research (On-Demand JIT Swap in Unified Memory)
   - model_name: vibe-research
     litellm_params:
-      model: openai/BigBang-v1
+      model: openai/endless-frontier_bigbang-v1
       api_base: "http://127.0.0.1:1235/v1"
       api_key: lm-studio
       stream_timeout: 75

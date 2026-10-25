@@ -26,7 +26,7 @@ LM_STUDIO_URL = "http://127.0.0.1:1234"
 DISPATCHER_PORT = 1235
 
 DEEP_MODEL_ID = "qwen3-coder-30b-a3b-instruct-mlx"
-RESEARCH_MODEL_ID = "BigBang-v1"
+RESEARCH_MODEL_ID = "endless-frontier_bigbang-v1"
 
 # Global lock to serialize model swaps
 swap_lock = asyncio.Lock()

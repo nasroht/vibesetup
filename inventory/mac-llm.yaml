@@ -20,7 +20,7 @@ models:
     timeout: 180
   research:
     name: vibe-research
-    identifier: "BigBang-v1"
+    identifier: "endless-frontier_bigbang-v1"
     type: dense
     quant: "q4"
     context_length: 32768

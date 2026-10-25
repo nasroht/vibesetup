@@ -559,6 +559,36 @@ def deploy_configs():
         os.makedirs(win_mods_dir, exist_ok=True)
         shutil.copy2(src_mods, os.path.join(win_mods_dir, "mods.yml"))
 
+    # On macOS, deploy gateway script, litellm config, and idle-app-guard LaunchAgent
+    if sys.platform == "darwin":
+        litellm_dir = os.path.join(home, ".config", "litellm")
+        os.makedirs(litellm_dir, exist_ok=True)
+        src_litellm = os.path.join(TEMPLATES_DIR, "litellm-config.yaml")
+        dst_litellm = os.path.join(litellm_dir, "config.yaml")
+        shutil.copy2(src_litellm, dst_litellm)
+        print(f"Deployed -> {dst_litellm}")
+
+        src_gateway = os.path.join(TEMPLATES_DIR, "start-ai-gateway.sh")
+        dst_gateway = os.path.join(home, "start-ai-gateway.sh")
+        shutil.copy2(src_gateway, dst_gateway)
+        os.chmod(dst_gateway, 0o755)
+        print(f"Deployed -> {dst_gateway}")
+
+        local_bin = os.path.join(home, ".local", "bin")
+        os.makedirs(local_bin, exist_ok=True)
+        src_idle_guard = os.path.join(TEMPLATES_DIR, "idle-app-guard.sh")
+        dst_idle_guard = os.path.join(local_bin, "idle-app-guard.sh")
+        shutil.copy2(src_idle_guard, dst_idle_guard)
+        os.chmod(dst_idle_guard, 0o755)
+        print(f"Deployed -> {dst_idle_guard}")
+
+        launch_agents = os.path.join(home, "Library", "LaunchAgents")
+        os.makedirs(launch_agents, exist_ok=True)
+        src_guard_plist = os.path.join(TEMPLATES_DIR, "com.vibesetup.idle-app-guard.plist")
+        dst_guard_plist = os.path.join(launch_agents, "com.vibesetup.idle-app-guard.plist")
+        shutil.copy2(src_guard_plist, dst_guard_plist)
+        print(f"Deployed -> {dst_guard_plist}")
+
 def main():
     print("=== Sovereign AI Mesh Config Renderer ===")
     nodes = load_inventory()

@@ -14,7 +14,7 @@ clients:
       - name: vibe-fast
         max_input_tokens: 16384
       - name: vibe-deep
-        max_input_tokens: 49152
+        max_input_tokens: 32768
       - name: cloud-gemini-flash
         max_input_tokens: 1000000
 

@@ -13,7 +13,7 @@ models:
     type: moe
     total_params: 30.5B
     active_params: 3.3B
-    context_length: 49152
+    context_length: 32768
     parallel: 1 # Single-user setup: each extra slot costs ~4.8 GB at 48k context
     port: 1234
     stream_timeout: 45
@@ -27,4 +27,5 @@ features:
   standby_gateway: false
   vram_guard: false
   wired_limit_daemon: true
+  idle_app_guard: true
   battery_limit_percent: 80

@@ -22,8 +22,8 @@ fi
 echo "[$(date '+%Y-%m-%d %H:%M:%S')] Ensuring LM Studio server is running..."
 lms server start
 if ! lms ps 2>/dev/null | grep -q "qwen3-coder-30b-a3b-instruct-mlx"; then
-    echo "[$(date '+%Y-%m-%d %H:%M:%S')] Loading qwen3-coder-30b-a3b-instruct-mlx (48k context)..."
-    lms load qwen3-coder-30b-a3b-instruct-mlx --gpu max --context-length 49152 -y
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] Loading qwen3-coder-30b-a3b-instruct-mlx (32k context)..."
+    lms load qwen3-coder-30b-a3b-instruct-mlx --gpu max --context-length 32768 -y
 fi
 if ! lms ps 2>/dev/null | grep -q "text-embedding-nomic-embed-text-v1.5"; then
     echo "[$(date '+%Y-%m-%d %H:%M:%S')] Loading text-embedding-nomic-embed-text-v1.5..."

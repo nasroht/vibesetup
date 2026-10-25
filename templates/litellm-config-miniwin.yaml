@@ -24,7 +24,7 @@ model_list:
       stream_timeout: 45
       timeout: 120
       max_retries: 1
-      max_input_tokens: 49152
+      max_input_tokens: 32768
 
   # Cloud Safety Net 1: Gemini 3.8 Flash (Free Tier: 20 RPD per model pool)
   - model_name: cloud-gemini-flash

@@ -6,7 +6,7 @@ This setup links your macOS, Windows, Linux, and iOS devices over a private Tail
 
 * **Gateway Address:** `http://mac-llm:4000/v1`  
 * **Tier 1 Virtual Model (`vibe-fast` / `gpt-4o` alias):** Runs `Qwen2.5-Coder-14B-Instruct` (`Q5_K_M` quant, 16k context, defined in [`inventory/miniwin.yaml`](file:///Users/nasroht/Projects/vibesetup/inventory/miniwin.yaml)) on Windows RTX 5080 (~61 tok/s, 1.0s TTFT), verified 100% VRAM resident without PCIe system memory spill. When gaming, port 1234 refuses connections immediately (<5ms); if Windows is offline or hung, LiteLLM waits for `stream_timeout: 15s` (or `timeout: 45s`) before failing over down the chain to MacBook 30B MoE, then cascading across Gemini Flash cloud pools.  
-* **Tier 2 Virtual Model (`vibe-deep`):** Runs `Qwen3-Coder-30B-A3B-Instruct-MLX` (30.5B total, 3.3B active per token, ~16 GiB RAM, 49,152 / 48k context, defined in [`inventory/mac-llm.yaml`](file:///Users/nasroht/Projects/vibesetup/inventory/mac-llm.yaml)) on MacBook Pro 32GB, falling back to Gemini Flash cloud pools on timeout or context overflow (>48k).  
+* **Tier 2 Virtual Model (`vibe-deep`):** Runs `Qwen3-Coder-30B-A3B-Instruct-MLX` (30.5B total, 3.3B active per token, ~16 GiB RAM, 32,768 / 32k context, defined in [`inventory/mac-llm.yaml`](file:///Users/nasroht/Projects/vibesetup/inventory/mac-llm.yaml)) on MacBook Pro 32GB, falling back to Gemini Flash cloud pools on timeout or context overflow (>32k).  
 * **Planning Engine:** ChatGPT Plus on iOS for voice and text brainstorming that outputs a structured `plan.md` directly to your GitHub repositories.
 
 # **Declarative Infrastructure as Code (IaC) Onboarding**
@@ -14,7 +14,7 @@ This setup links your macOS, Windows, Linux, and iOS devices over a private Tail
 The repository is fully declarative. Each machine in your mesh is defined as a node manifest under [`inventory/`](file:///Users/nasroht/Projects/vibesetup/inventory/). Mesh gateway routes, VRAM guard thresholds, and launch daemons are automatically rendered from these manifests:
 
 * **Node Manifests (`inventory/*.yaml`):**
-  * [`mac-llm.yaml`](file:///Users/nasroht/Projects/vibesetup/inventory/mac-llm.yaml): MacBook Pro M2 Pro 32GB (Always-on Brain + Gateway, 48k context)
+  * [`mac-llm.yaml`](file:///Users/nasroht/Projects/vibesetup/inventory/mac-llm.yaml): MacBook Pro M2 Pro 32GB (Always-on Brain + Gateway, 32k context)
   * [`miniwin.yaml`](file:///Users/nasroht/Projects/vibesetup/inventory/miniwin.yaml): Windows RTX 5080 16GB (Speed Node 1, 14B Q5_K_M, VRAM Guard at 11.0GB)
   * [`win-aux.yaml`](file:///Users/nasroht/Projects/vibesetup/inventory/win-aux.yaml): Windows RTX 3080 Ti 12GB + 64GB RAM (Speed Node 2 / CPU Offload, VRAM Guard at 9.5GB)
 
@@ -140,6 +140,19 @@ Rather than relying on manual `sudo pmset -c disablesleep 1` (which risks danger
     pmset -g batt
     ```
 
+* **Automated Unified Memory Reclamation (`idle-app-guard`):**
+  When using your MacBook interactively, you may launch heavy GUI applications (such as `Claude.app` or `Antigravity.app`), which consume 4–8 GB of unified memory. If left open when you step away, this memory pressure can push LM Studio into Metal buffer exhaustion during deep context inference.
+  The automated `idle-app-guard` daemon monitors hardware user activity (`IOHIDSystem` user idle time) and console sessions:
+  * While you are actively typing or moving the trackpad, your apps run normally with zero interruption.
+  * When you log out or the MacBook has had zero user input for >= 30 minutes, `idle-app-guard` gracefully terminates `Claude.app` and `Antigravity.app`, returning ~6 GB of unified memory to the system so LM Studio and LiteLLM can operate at full 32k context with zero risk of Metal OOM crashes.
+  * Installed as a user LaunchAgent via:
+    ```bash
+    cp templates/idle-app-guard.sh ~/.local/bin/idle-app-guard.sh
+    chmod +x ~/.local/bin/idle-app-guard.sh
+    cp templates/com.vibesetup.idle-app-guard.plist ~/Library/LaunchAgents/
+    launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.vibesetup.idle-app-guard.plist
+    ```
+
 # **Install and Configure LM Studio (MLX Engine)**
 
 * Install **LM Studio** for Apple Silicon via Homebrew:
@@ -152,8 +165,8 @@ brew install --cask lm-studio
 * Open the **Developer / Local Server** tab in LM Studio (or manage headlessly via `lms`):  
   * **Server Port:** `1234`  
   * **Bind Address:** `127.0.0.1` (keep it local so all external traffic is forced through LiteLLM on port 4000)  
-  * **Context Length:** `49152` (matching `inventory/mac-llm.yaml`)  
-  * **Parallel Request Slots:** **Use `parallel: 1` for a single-user setup. Each extra slot costs about 4.8 GB at 48k context.**  
+  * **Context Length:** `32768` (matching `inventory/mac-llm.yaml`)  
+  * **Parallel Request Slots:** **Use `parallel: 1` for a single-user setup. Each extra slot costs about 3.2 GB at 32k context.**  
     > **Diagnosing Local Agent Concurrency & RAM Limits:**  
     > In a standard agent loop, requests are strictly sequential: the agent sends a prompt, waits for the response, executes tools/verifications, and only then submits the next turn. A single slot handles this with zero queuing latency.  
     > Real concurrency only occurs when multiple requests are in-flight simultaneously:  
@@ -211,7 +224,7 @@ model_list:
       stream_timeout: 45
       timeout: 120
       max_retries: 1
-      max_input_tokens: 49152
+      max_input_tokens: 32768
 
   # Cloud Safety Net 1: Gemini 3.8 Flash (Free Tier: 20 RPD per model pool)
   - model_name: cloud-gemini-flash
@@ -319,10 +332,10 @@ fi
 # Load GEMINI_API_KEY securely from macOS Keychain (zero hardcoded secrets)
 export GEMINI_API_KEY="$(security find-generic-password -a "$USER" -s "GEMINI_API_KEY" -w 2>/dev/null)"
 
-# Ensure LM Studio server is running and the 30B MLX model is loaded with 48k context
+# Ensure LM Studio server is running and the 30B MLX model is loaded with 32k context
 lms server start
 if ! lms ps 2>/dev/null | grep -q "qwen3-coder-30b-a3b-instruct-mlx"; then
-    lms load qwen3-coder-30b-a3b-instruct-mlx --gpu max --context-length 49152 -y
+    lms load qwen3-coder-30b-a3b-instruct-mlx --gpu max --context-length 32768 -y
 fi
 if ! lms ps 2>/dev/null | grep -q "text-embedding-nomic-embed-text-v1.5"; then
     lms load text-embedding-nomic-embed-text-v1.5 --gpu max -y
@@ -461,7 +474,7 @@ clients:
       - name: vibe-fast
         max_input_tokens: 16384
       - name: vibe-deep
-        max_input_tokens: 49152
+        max_input_tokens: 32768
       - name: cloud-gemini-flash
         max_input_tokens: 128000
 ```
@@ -1044,7 +1057,7 @@ flowchart TD
     Router -- "Forward vibe-fast" --> RTX5080
     Router -- "Forward vibe-deep" --> M2Pro
     RTX5080 -. "Failover: Gaming (<5ms) / Hang (stream_timeout: 15s)" .-> M2Pro
-    M2Pro -. "Failover: Error / Timeout / Context overflow (>48k)" .-> GeminiFlash
+    M2Pro -. "Failover: Error / Timeout / Context overflow (>32k)" .-> GeminiFlash
     VRAMGuard -- "Evicts 14B on game launch (closes port 1234)" --> RTX5080
 ```
 
@@ -1100,7 +1113,7 @@ Save the following file as `agents.md` in the root of your Go, Lua addon, Ruby o
 ## Aggressive Local-First Mandate
 * **Zero Marginal Cost & Low Latency:** 100% of routine development, code generation, refactoring, tests, and commit messages MUST execute on local sovereign models (`vibe-fast` or `vibe-deep`).
 * **Cloud Quarantine:** Cloud models (`cloud-gemini-flash`, `cloud-gemini-argon`) are strictly quarantined as emergency parachutes. Cloud models are **forbidden** for routine turns and allowed ONLY when:
-  1. The prompt context exceeds the 48k local window (LiteLLM handles this automatically via `context_window_fallbacks`).
+  1. The prompt context exceeds the 32k local window (LiteLLM handles this automatically via `context_window_fallbacks`).
   2. `vibe-deep` fails the same compiler/test verification check twice consecutively (escalate for 1 turn to unblock, then return to local immediately).
   3. High-level mobile voice brainstorming on iOS before locking the blueprint in `plan.md`.
 
@@ -1115,7 +1128,7 @@ Save the following file as `agents.md` in the root of your Go, Lua addon, Ruby o
   * High-throughput whole-file generation (44.7 tokens/sec sustained on M2 Pro MLX)
   * Executing sequential milestones from `plan.md`
   * Large multi-file Go concurrency, interface design, and worker pools
-  * Deep context tasks utilizing the full 48k context window (49,152 tokens)
+  * Deep context tasks utilizing the full 32k context window (32,768 tokens)
   * Ruby on Rails model associations, controllers, and migrations
   * SwiftUI view hierarchies and `@Observable` state architecture
 

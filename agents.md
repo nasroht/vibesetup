@@ -11,7 +11,7 @@
   * High-throughput whole-file generation (44.7 tokens/sec sustained on M2 Pro MLX)
   * Executing sequential milestones from `plan.md`
   * Large multi-file Go concurrency, interface design, and worker pools
-  * Deep context tasks utilizing the full 48k context window (49,152 tokens)
+  * Deep context tasks utilizing the full 32k context window (32,768 tokens)
   * Ruby on Rails model associations, controllers, and migrations
   * SwiftUI view hierarchies and `@Observable` state architecture
 

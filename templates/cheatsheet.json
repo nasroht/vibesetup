@@ -50,8 +50,8 @@
       "color": "#f38ba8",
       "shortcuts": [
         { "keys": "Alt + 3", "action": "Jump to Desktop 3: Term (Dedicated Terminal Workspace)" },
-        { "keys": "Shift + >", "action": "Toggle this Floating Cheat Sheet HUD overlay" },
-        { "keys": "Alt + <", "action": "Alternative hotkey to toggle Cheat Sheet HUD" },
+        { "keys": "Alt + <", "action": "Toggle this Floating Cheat Sheet HUD overlay (Escape to dismiss)" },
+        { "keys": "Alt + F1", "action": "Fallback hotkey to toggle Cheat Sheet HUD" },
         { "keys": "Win + V", "action": "Clipboard History Manager" },
         { "keys": "Win + Shift + S", "action": "Snipping Tool area screenshot" }
       ]
@@ -60,7 +60,10 @@
       "name": "Sovereign AI Models (Inference & Diffusion)",
       "color": "#fab387",
       "shortcuts": [
-        { "keys": "vibe-image", "action": "FLUX.2 Klein 4B: vibe-image -Prompt \"cyberpunk room\" -Output art.png (Evicts 14B VRAM, diffuses, 60s lazy recovery)" },
+        { "keys": "vibe-img wallpaper", "action": "FLUX.2 Klein 16:9 + Real-ESRGAN x4 upscale (7680x4288 / 8K): vibe-img wallpaper -Prompt \"cyberpunk city\"" },
+        { "keys": "vibe-img icon", "action": "FLUX.2 Klein 1:1 + rembg transparency + multi-res .ico: vibe-img icon -Prompt \"badge\" -Output icon" },
+        { "keys": "vibe-img generate", "action": "FLUX.2 Klein custom ratios (1:1, 16:9, 9:16, 4:3, 21:9): vibe-img generate -Prompt \"art\" -Aspect 16:9" },
+        { "keys": "vibe-img edit", "action": "FLUX.2 Klein image-to-image editing: vibe-img edit -Input photo.png -Prompt \"add neon visor\"" },
         { "keys": "vibe-research", "action": "BigBang-v1 21GB: aichat -m litellm:vibe-research \"topic\" (Mac JIT swap with 30B MoE, up to 1hr run, 75s stall guard)" },
         { "keys": "vibe-fast", "action": "Qwen 14B: mods -m vibe-fast \"review\" (RTX 5080, ~61 tok/s, 1.0s TTFT, 16k context)" },
         { "keys": "vibe-deep", "action": "Qwen3 30B MoE: aichat -m litellm:vibe-deep \"plan\" (Mac M2 Pro, ~45 tok/s, 32k context)" }

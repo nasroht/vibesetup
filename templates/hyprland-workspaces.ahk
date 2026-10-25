@@ -73,7 +73,7 @@ ToggleCheatSheet() {
     g.AddText("w1040 Center", "⚡ Sovereign AI Mesh & Desktop Cheat Sheet")
 
     g.SetFont("s9 cA6ADC8", "Segoe UI")
-    g.AddText("w1040 Center", "Press Shift + > (or Alt + < / Escape) to dismiss  |  Central Gateway: http://mac-llm:4000/v1")
+    g.AddText("w1040 Center", "Press Alt + < (or Escape) to dismiss  |  Central Gateway: http://mac-llm:4000/v1")
     g.AddText("w1040 0x10", "") ; Divider line
 
     ; -------------------------------------------------------------------------
@@ -103,13 +103,16 @@ ToggleCheatSheet() {
     ; Column 2: Sovereign AI Models & Image Generation (w340 ys Section)
     ; -------------------------------------------------------------------------
     g.SetFont("s10 bold cFAB387", "Segoe UI Variable Text")
-    g.AddText("w340 ys Section", "🎨 vibe-image (FLUX.2 Klein 4B)")
-    g.SetFont("s9 cCDD6F4", "Consolas")
-    g.AddText("w340", "RTX 5080 VRAM Preemption (Evicts 14B -> Diffuses)")
-    g.SetFont("s9 cA6E3A1", "Consolas")
-    g.AddText("w340", "vibe-image -Prompt `"cyberpunk room`" -Out art.png")
+    g.AddText("w340 ys Section", "🎨 vibe-img (FLUX.2 Klein + Real-ESRGAN)")
     g.SetFont("s8 cA6ADC8", "Segoe UI")
-    g.AddText("w340", "Runs diffusion, saves PNG, then 60s cooldown reloads 14B")
+    g.AddText("w340", "RTX 5080 VRAM Preemption (Evicts 14B -> 4-Step Diffusion)")
+    g.SetFont("s9 cCDD6F4", "Consolas")
+    g.AddText("w340", "1. wallpaper`tvibe-img wallpaper -Prompt `"...`" (8K)")
+    g.AddText("w340", "2. icon`tvibe-img icon -Prompt `"...`" (rembg .ico)")
+    g.AddText("w340", "3. generate`tvibe-img generate -Prompt `"...`" -Aspect 16:9")
+    g.AddText("w340", "4. edit`tvibe-img edit -Input img.png -Prompt `"...`"")
+    g.SetFont("s8 cA6ADC8", "Segoe UI")
+    g.AddText("w340", "Cross-Device: Run on Mac or Windows -> saves to local pwd")
 
     g.SetFont("s10 bold cCBA6F7", "Segoe UI Variable Text")
     g.AddText("w340 xs", "🔬 vibe-research (BigBang-v1 21GB)")
@@ -207,15 +210,13 @@ ToggleCheatSheet() {
 
 ; -----------------------------------------------------------------------------
 ; Hotkeys: Cheat Sheet HUD (Norwegian < key: VK 0xE2 / SC 0x056 + Alt+F1)
-; Shift + < produces > on Nordic layout (+vkE2 / +sc056)
+; Triggered exclusively by Alt + < (or AltGr + < / Alt + F1).
+; Shift + < (producing >) is intentionally excluded so it will NOT trigger.
 ; -----------------------------------------------------------------------------
 !vkE2::ToggleCheatSheet()
 !sc056::ToggleCheatSheet()
-+vkE2::ToggleCheatSheet()
-+sc056::ToggleCheatSheet()
-!+vkE2::ToggleCheatSheet()
-!+sc056::ToggleCheatSheet()
 <^!vkE2::ToggleCheatSheet()
+<^!sc056::ToggleCheatSheet()
 !F1::ToggleCheatSheet()
 
 ; -----------------------------------------------------------------------------

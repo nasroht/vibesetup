@@ -71,8 +71,8 @@ Send-MeshNotification "Sovereign AI Mesh 🎨" "FLUX.2 Klein ($Mode) started. Co
 # Phase 1: Preempt active LLM from VRAM
 Log-VibeMsg "Phase 1: Preempting Qwen 14B from RTX 5080 VRAM..."
 if (-not $DryRun) {
-    & lms unload --all 2>$null
-    & lms server stop 2>$null
+    cmd.exe /c "lms unload --all >nul 2>&1"
+    cmd.exe /c "lms server stop >nul 2>&1"
     Start-Sleep -Seconds 1
 }
 
@@ -95,14 +95,45 @@ Log-VibeMsg "Phase 2: Executing $Mode pipeline via FLUX.2 Klein..."
 if ($DryRun) {
     Log-VibeMsg "[DRY-RUN] Would execute $Mode with $modelDir on RTX 5080."
 } else {
-    if (Test-Path $runnerScript) {
-        & $venvPy $runnerScript --mode $Mode --prompt $Prompt --input $InputPath --output $Output --steps $Steps
-    } else {
-        Log-VibeMsg "Weights verified at $modelDir. Target output: $Output"
+    if (-not (Test-Path $runnerScript)) {
+        Write-Error "[vibe-img] Runner script not found at '$runnerScript'"
+        exit 1
+    }
+
+    $runnerArgs = @(
+        $runnerScript,
+        "--mode", $Mode,
+        "--prompt", $Prompt,
+        "--output", $Output,
+        "--steps", $Steps.ToString()
+    )
+    if ($Aspect) {
+        $runnerArgs += @("--ratio", $Aspect)
+    }
+    if ($InputPath) {
+        $runnerArgs += @("--input", $InputPath)
+    }
+
+    & $venvPy @runnerArgs
+    $runExit = $LASTEXITCODE
+
+    if ($runExit -ne 0) {
+        Log-VibeMsg "[ERROR] FLUX.2 Klein generation failed with exit code $runExit."
+        Send-MeshNotification "Sovereign AI Mesh ❌" "vibe-img failed to generate '$Output'."
+        exit $runExit
+    }
+
+    $outPng = [System.IO.Path]::ChangeExtension($Output, ".png")
+    if (-not (Test-Path $Output) -and -not (Test-Path $outPng)) {
+        Log-VibeMsg "[ERROR] Expected output file was not created at '$Output'."
+        Send-MeshNotification "Sovereign AI Mesh ❌" "vibe-img failed: output file missing."
+        exit 1
     }
 }
 
 # Phase 3: Cleanup & Lazy Recovery Hand-off
-Log-VibeMsg "Phase 3: Generation complete. Output saved to '$Output'."
-Send-MeshNotification "Sovereign AI Mesh ✅" "vibe-img complete ($Output). Restoring coding model in 60s."
+$actualFile = if (Test-Path $Output) { $Output } else { [System.IO.Path]::ChangeExtension($Output, ".png") }
+$fileSize = if (Test-Path $actualFile) { (Get-Item $actualFile).Length } else { 0 }
+Log-VibeMsg "Phase 3: Generation complete. Output saved to '$actualFile' ($([math]::Round($fileSize/1MB, 2)) MB)."
+Send-MeshNotification "Sovereign AI Mesh ✅" "vibe-img complete ($([System.IO.Path]::GetFileName($actualFile))). Restoring coding model in 60s."
 Log-VibeMsg "Releasing VRAM. gpu-guard.ps1 will perform lazy recovery after 60s cooldown."

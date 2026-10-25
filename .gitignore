@@ -22,3 +22,8 @@ Thumbs.db
 __pycache__/
 *.pyc
 
+# Local image outputs
+*.png
+*.ico
+*.jpg
+

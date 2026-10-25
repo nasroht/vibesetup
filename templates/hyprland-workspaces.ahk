@@ -69,46 +69,84 @@ ToggleCheatSheet() {
     cheatSheetGui := g
     g.BackColor := "1e1e2e" ; Catppuccin Mocha base
 
-    g.SetFont("s14 bold cCBA6F7", "Segoe UI Variable Display")
-    g.AddText("w680 Center", "⚡ Sovereign Mesh Hotkey Cheat Sheet")
+    g.SetFont("s15 bold cCBA6F7", "Segoe UI Variable Display")
+    g.AddText("w1040 Center", "⚡ Sovereign AI Mesh & Desktop Cheat Sheet")
 
     g.SetFont("s9 cA6ADC8", "Segoe UI")
-    g.AddText("w680 Center", "Press Alt + < (or Alt + F1 or Escape) to dismiss")
-    g.AddText("w680 0x10", "") ; Divider line
+    g.AddText("w1040 Center", "Press Shift + > (or Alt + < / Escape) to dismiss  |  Central Gateway: http://mac-llm:4000/v1")
+    g.AddText("w1040 0x10", "") ; Divider line
 
-    ; Column 1: Workspaces & Routing
+    ; -------------------------------------------------------------------------
+    ; Column 1: Workspaces & Window Routing (w330)
+    ; -------------------------------------------------------------------------
     g.SetFont("s10 bold c89B4FA", "Segoe UI Variable Text")
-    g.AddText("w320 Section", "🚀 Workspaces & Desktops")
+    g.AddText("w330 Section", "🚀 Workspaces & Desktops (Alt + 1..9)")
     g.SetFont("s9 cCDD6F4", "Consolas")
-    g.AddText("w320", "Alt + 1`t`tDesktop 1: Web (Browsers)")
-    g.AddText("w320", "Alt + 2`t`tDesktop 2: Code (Antigravity)")
-    g.AddText("w320", "Alt + 3`t`tDesktop 3: Term (PowerShell)")
-    g.AddText("w320", "Alt + 4`t`tDesktop 4: Gaming (WoW/Steam)")
-    g.AddText("w320", "Alt + 5`t`tDesktop 5: Audio (Spotify)")
-    g.AddText("w320", "Alt + 6..9`t`tDesktops 6–9")
+    g.AddText("w330", "Alt + 1`t`tDesktop 1: Web (Browsers)")
+    g.AddText("w330", "Alt + 2`t`tDesktop 2: Code (Antigravity/IDE)")
+    g.AddText("w330", "Alt + 3`t`tDesktop 3: Term (PowerShell/Ghostty)")
+    g.AddText("w330", "Alt + 4`t`tDesktop 4: Gaming (WoW/Steam)")
+    g.AddText("w330", "Alt + 5`t`tDesktop 5: Audio (Spotify/Media)")
+    g.AddText("w330", "Alt + 6..9`t`tDesktops 6–9 (Auto-spawns)")
 
     g.SetFont("s10 bold cA6E3A1", "Segoe UI Variable Text")
-    g.AddText("w320 xs", "📦 Window Routing")
+    g.AddText("w330 xs", "📦 Window Routing & Snapping")
     g.SetFont("s9 cCDD6F4", "Consolas")
-    g.AddText("w320", "Alt + Shift + 1..9`tMove window to Desktop N & follow")
+    g.AddText("w330", "Alt+Shift+1..9`tMove window to Desktop N & follow")
+    g.AddText("w330", "Win + Left/Right`tTile Left / Right 50% split")
+    g.AddText("w330", "Win + Up/Down`tMaximize / Snap corner / Restore")
+    g.AddText("w330", "Win + Z`t`tWindows Snap Layouts picker")
+    g.AddText("w330", "Win + V`t`tClipboard history manager")
+    g.AddText("w330", "Win + Home`t`tMinimize inactive windows")
 
-    ; Column 2: Snap, Tile & Minimize
+    ; -------------------------------------------------------------------------
+    ; Column 2: Sovereign AI Models & Image Generation (w340 ys Section)
+    ; -------------------------------------------------------------------------
     g.SetFont("s10 bold cFAB387", "Segoe UI Variable Text")
-    g.AddText("w320 ys Section", "🪟 Snap & Tiling (Single Monitor)")
+    g.AddText("w340 ys Section", "🎨 vibe-image (FLUX.2 Klein 4B)")
     g.SetFont("s9 cCDD6F4", "Consolas")
-    g.AddText("w320", "Win + Left`t`tSnap window to Left half")
-    g.AddText("w320", "Win + Right`t`tSnap window to Right half")
-    g.AddText("w320", "Win + Up`t`tMaximize / Snap top quarter")
-    g.AddText("w320", "Win + Down`t`tMinimize / Snap bottom")
-    g.AddText("w320", "Win + Z`t`tWindows Snap Layouts picker")
+    g.AddText("w340", "RTX 5080 VRAM Preemption (Evicts 14B -> Diffuses)")
+    g.SetFont("s9 cA6E3A1", "Consolas")
+    g.AddText("w340", "vibe-image -Prompt `"cyberpunk room`" -Out art.png")
+    g.SetFont("s8 cA6ADC8", "Segoe UI")
+    g.AddText("w340", "Runs diffusion, saves PNG, then 60s cooldown reloads 14B")
 
-    g.SetFont("s10 bold cF38BA8", "Segoe UI Variable Text")
-    g.AddText("w320 xs", "⚡ Quick Summons & Shell")
+    g.SetFont("s10 bold cCBA6F7", "Segoe UI Variable Text")
+    g.AddText("w340 xs", "🔬 vibe-research (BigBang-v1 21GB)")
     g.SetFont("s9 cCDD6F4", "Consolas")
-    g.AddText("w320", "Alt + 3`t`tFull Terminal Workspace")
-    g.AddText("w320", "Alt + <`t`tToggle this cheat sheet")
-    g.AddText("w320", "Win + Home`t`tMinimize inactive windows")
-    g.AddText("w320", "Win + V`t`tClipboard history manager")
+    g.AddText("w340", "Mac M2 Pro JIT Swap (Unified Memory, up to 1hr run)")
+    g.SetFont("s9 cA6E3A1", "Consolas")
+    g.AddText("w340", "aichat -m litellm:vibe-research `"Deep topic`"")
+    g.AddText("w340", "mods -m vibe-research `"Literature synthesis`"")
+    g.SetFont("s8 cA6ADC8", "Segoe UI")
+    g.AddText("w340", "Swaps with 30B MoE; 75s stall guard, falls back to Gemini")
+
+    g.SetFont("s10 bold c89DCEB", "Segoe UI Variable Text")
+    g.AddText("w340 xs", "⚡ vibe-fast & vibe-deep Coding")
+    g.SetFont("s9 cCDD6F4", "Consolas")
+    g.AddText("w340", "vibe-fast`t`t14B Q5_K_M (RTX 5080, ~61 tok/s)")
+    g.AddText("w340", "vibe-deep`t`t30B MoE (Mac M2 Pro, 32k ctx)")
+
+    ; -------------------------------------------------------------------------
+    ; Column 3: AI Tools & Coffee Mode (w340 ys Section)
+    ; -------------------------------------------------------------------------
+    g.SetFont("s10 bold cF38BA8", "Segoe UI Variable Text")
+    g.AddText("w340 ys Section", "🤖 AI Tools Stack & How to Run")
+    g.SetFont("s9 cCDD6F4", "Consolas")
+    g.AddText("w340", "OpenCode CLI`topencode (terminal coding agent)")
+    g.AddText("w340", "VS Code (Continue)`tCtrl+I (inline edit), Ctrl+L (chat)")
+    g.AddText("w340", "VS Code (Roo Code)`tAutonomous tool agent in sidebar")
+    g.SetFont("s9 cA6E3A1", "Consolas")
+    g.AddText("w340", "mods -m vibe-fast `"review staged diff`"")
+    g.AddText("w340", "cat log.txt | mods -m vibe-deep `"find bug`"")
+    g.AddText("w340", "aichat -m litellm:vibe-fast `"explain func`"")
+
+    g.SetFont("s10 bold cF9E2AF", "Segoe UI Variable Text")
+    g.AddText("w340 xs", "☕ Coffee Mode & Stall Parachute")
+    g.SetFont("s9 cCDD6F4", "Consolas")
+    g.AddText("w340", "Busy GPU / Swapping`tRequest queued up to 60s")
+    g.AddText("w340", "Desktop Audio/Toast`tAlerts on Mac chime & Win banner")
+    g.AddText("w340", "Inactivity Watchdog`t75s silence -> Gemini Flash fallback")
 
     g.OnEvent("Escape", (*) => CloseCheatSheet())
     g.OnEvent("Close", (*) => CloseCheatSheet())
@@ -169,9 +207,12 @@ ToggleCheatSheet() {
 
 ; -----------------------------------------------------------------------------
 ; Hotkeys: Cheat Sheet HUD (Norwegian < key: VK 0xE2 / SC 0x056 + Alt+F1)
+; Shift + < produces > on Nordic layout (+vkE2 / +sc056)
 ; -----------------------------------------------------------------------------
 !vkE2::ToggleCheatSheet()
 !sc056::ToggleCheatSheet()
++vkE2::ToggleCheatSheet()
++sc056::ToggleCheatSheet()
 !+vkE2::ToggleCheatSheet()
 !+sc056::ToggleCheatSheet()
 <^!vkE2::ToggleCheatSheet()

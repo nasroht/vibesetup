@@ -50,9 +50,31 @@
       "color": "#f38ba8",
       "shortcuts": [
         { "keys": "Alt + 3", "action": "Jump to Desktop 3: Term (Dedicated Terminal Workspace)" },
-        { "keys": "Alt + <", "action": "Toggle this Cheat Sheet HUD overlay" },
+        { "keys": "Shift + >", "action": "Toggle this Floating Cheat Sheet HUD overlay" },
+        { "keys": "Alt + <", "action": "Alternative hotkey to toggle Cheat Sheet HUD" },
         { "keys": "Win + V", "action": "Clipboard History Manager" },
         { "keys": "Win + Shift + S", "action": "Snipping Tool area screenshot" }
+      ]
+    },
+    {
+      "name": "Sovereign AI Models (Inference & Diffusion)",
+      "color": "#fab387",
+      "shortcuts": [
+        { "keys": "vibe-image", "action": "FLUX.2 Klein 4B: vibe-image -Prompt \"cyberpunk room\" -Output art.png (Evicts 14B VRAM, diffuses, 60s lazy recovery)" },
+        { "keys": "vibe-research", "action": "BigBang-v1 21GB: aichat -m litellm:vibe-research \"topic\" (Mac JIT swap with 30B MoE, up to 1hr run, 75s stall guard)" },
+        { "keys": "vibe-fast", "action": "Qwen 14B: mods -m vibe-fast \"review\" (RTX 5080, ~61 tok/s, 1.0s TTFT, 16k context)" },
+        { "keys": "vibe-deep", "action": "Qwen3 30B MoE: aichat -m litellm:vibe-deep \"plan\" (Mac M2 Pro, ~45 tok/s, 32k context)" }
+      ]
+    },
+    {
+      "name": "AI Coding Tools Stack",
+      "color": "#cba6f7",
+      "shortcuts": [
+        { "keys": "opencode", "action": "OpenCode CLI: opencode (terminal coding agent with multi-file edits, LSP, auto-compaction)" },
+        { "keys": "Continue (VS Code)", "action": "Continue: Ctrl + I for inline code gen/edits, Ctrl + L for chat" },
+        { "keys": "Roo Code (VS Code)", "action": "Roo Code: Autonomous sidebar agent with file tool execution and diff approvals" },
+        { "keys": "mods (Charm)", "action": "Mods CLI: cat file.go | mods -m vibe-fast \"prompt\" (Unix piping & terminal reasoning)" },
+        { "keys": "aichat (Sigoden)", "action": "AIChat CLI: aichat -m litellm:vibe-fast (interactive shell & instant REPL)" }
       ]
     }
   ]

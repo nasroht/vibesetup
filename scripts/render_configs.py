@@ -434,8 +434,6 @@ def render_opencode_config(nodes):
                 "command": [os.path.expanduser("~/.local/bin/mcp-server-sqlite"), "--db-path", "./db/development.sqlite3"]
             }
         }
-            }
-        }
     }
 
     out_path = os.path.join(TEMPLATES_DIR, "opencode.json")

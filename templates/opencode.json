@@ -43,30 +43,28 @@
       "type": "local",
       "command": [
         "/usr/bin/python3",
-        "/Users/nasroht/.local/bin/litellm-mcp.py"
+        "C:\\Users\\tingh/.local/bin/litellm-mcp.py"
       ]
     },
     "git": {
       "type": "local",
       "command": [
-        "/Users/nasroht/.local/bin/mcp-server-git"
+        "C:\\Users\\tingh/.local/bin/mcp-server-git"
       ]
     },
     "fetch": {
       "type": "local",
       "command": [
-        "/Users/nasroht/.local/bin/mcp-server-fetch"
+        "C:\\Users\\tingh/.local/bin/mcp-server-fetch"
       ]
     },
     "sqlite": {
       "type": "local",
       "command": [
-        "/Users/nasroht/.local/bin/mcp-server-sqlite",
+        "C:\\Users\\tingh/.local/bin/mcp-server-sqlite",
         "--db-path",
         "./db/development.sqlite3"
       ]
-    }
-  }
     }
   }
 }

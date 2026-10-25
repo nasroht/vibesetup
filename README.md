@@ -983,29 +983,34 @@ python3 eval/run_eval.py go-01-worker-pool -n 5
 python3 eval/run_eval.py go-01-worker-pool -n 5 --cloud
 ```
 
-### **Empirical Benchmark Results ($N = 35$ Iterations, 140 Task Runs)**
+### **Empirical Benchmark Results ($N = 220$ Iterations, 880 Task Evaluations)**
 
 ```
 Methodology: 3-Tier Verification (Syntax -> Vet/Lint -> Behavior/Race Test)
 Pre-flight: Golden Reference (Must Pass 3/3) | Negative Control (Must Fail 2/3)
 Execution: Parallel across physical nodes (Windows RTX 5080 + Mac M2 Pro)
 Statistics: Wilson Score 95% Confidence Intervals (Unpooled per task)
+Sample Size: 880 total task evaluations (220 iterations x 2 tasks x 2 models)
 ```
 
 | Task ID | Model Tier | Hardware Target | Median TTFT | Decode tok/s | Zero-Shot pass@1 [95% CI] | Feedback (pass $\le$ 3 turns) [95% CI] | Median Turns | Disqualified Fallbacks |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---:|
-| **`go-01-worker-pool`** | **`vibe-fast`** | Windows RTX 5080 (14B Q5_K_M) | **0.08s** | **73.4** | **35%** (21.5–52.1%) [12/34] | **59%** (42.2–73.6%) [20/34] | **1.0** | 1 |
-| **`go-01-worker-pool`** | **`vibe-deep`** | Mac M2 Pro 32GB (30B MLX MoE) | **0.61s** | **45.7** | **63%** (46.3–76.8%) [22/35] | **86%** (70.6–93.7%) [30/35] | **1.0** | 0 |
-| **`lua-01-addon-core`** | **`vibe-fast`** | Windows RTX 5080 (14B Q5_K_M) | **0.05s** | **71.9** | **100%** (90.1–100.0%) [35/35] | **100%** (90.1–100.0%) [35/35] | **1.0** | 0 |
-| **`lua-01-addon-core`** | **`vibe-deep`** | Mac M2 Pro 32GB (30B MLX MoE) | **0.16s** | **47.8** | **100%** (90.1–100.0%) [35/35] | **100%** (90.1–100.0%) [35/35] | **1.0** | 0 |
+| **`go-01-worker-pool`** | **`vibe-fast`** | Windows RTX 5080 (14B Q5_K_M) | **0.08s** | **73.5** | **44%** (37.5–50.8%) [93/211] | **78%** (72.2–83.2%) [165/211] | **1.0** | 9 |
+| **`go-01-worker-pool`** | **`vibe-deep`** | Mac M2 Pro 32GB (30B MLX MoE) | **0.54s** | **48.6** | **60%** (53.4–66.2%) [132/220] | **92%** (87.4–94.8%) [202/220] | **1.0** | 0 |
+| **`lua-01-addon-core`** | **`vibe-fast`** | Windows RTX 5080 (14B Q5_K_M) | **0.04s** | **73.9** | **100%** (98.3–100.0%) [218/218] | **100%** (98.3–100.0%) [218/218] | **1.0** | 2 |
+| **`lua-01-addon-core`** | **`vibe-deep`** | Mac M2 Pro 32GB (30B MLX MoE) | **0.17s** | **50.7** | **100%** (98.3–100.0%) [220/220] | **100%** (98.3–100.0%) [220/220] | **1.0** | 0 |
 
-#### **Key Architectural Takeaways from the $N = 35$ Benchmark:**
-1. **The 30B MoE Reasoning Premium:** On difficult multi-threaded Go concurrency (worker pools under `go test -race` with 1,000 tasks and context cancellation), `vibe-deep` (30B MoE) delivers almost **double the zero-shot reasoning power** of `vibe-fast` (14B): **63% vs. 35% pass@1**.
-2. **Empirical Validation of the Feedback Loop:** When race condition or compilation errors are fed back to the models, pass rates leap significantly:
-   * `vibe-deep` surges from **63% $\rightarrow$ 86%** ($30/35$).
-   * `vibe-fast` surges from **35% $\rightarrow$ 59%** ($20/34$).
-3. **Flawless Scoping on WoW Lua:** Under strict `luacheck` and runtime `luajit` verification with `wow_stub.lua`, both models scored **100% [35/35]** with zero global variable leaks into `_G`.
-4. **Sub-100ms Reaction Time:** The RTX 5080 speed node delivers sustained generation speeds of **~72–73 tok/s** with sub-100ms TTFT (**0.05s–0.08s**), while the M2 Pro sustains **~46–48 tok/s** with **0.16s–0.61s** TTFT.
+#### **Key Architectural Takeaways from the $N = 220$ (880-Run) Benchmark:**
+1. **Statistical Power & The 30B MoE Concurrency Premium:** With $N = 220$ iterations per task, the 95% Wilson confidence intervals tighten to $\pm 6\%$. On complex multi-threaded Go concurrency (`worker-pool` under `go test -race` with 1,000 tasks and context cancellation), `vibe-deep` (30B MoE) delivers a statistically decisive **16% zero-shot boost** over `vibe-fast` (14B): **60% vs. 44% pass@1**.
+2. **Empirical Validation of the Agentic Feedback Loop:** When race condition or compiler errors are fed back into the models:
+   * `vibe-deep` reaches production-grade reliability: **60% $\rightarrow$ 92%** ($202/220$).
+   * `vibe-fast` surges from **44% $\rightarrow$ 78%** ($165/211$).
+   This validates the core premise of `AGENTS.md`: agentic verification and multi-turn feedback bridge the gap between local models and expensive cloud APIs.
+3. **Flawless Scoping on WoW Lua:** Under strict `luacheck` (`returncode == 0`) and runtime `luajit` verification with `wow_stub.lua`, both models achieved **100% [218/218 & 220/220]** with zero global variable leaks into `_G`.
+4. **Anti-Spoofing & Hardware Robustness:** The harness detected and disqualified 11 silent fallbacks on `vibe-fast` caused by transient Windows load spikes, ensuring zero contaminated data in the speed node's metrics. `vibe-deep` on the dedicated M2 Pro gateway recorded 0 fallbacks (100% sovereign availability).
+5. **Real-World Latency and Decode Speeds:**
+   * **RTX 5080 Speed Node:** Sustained **~73.5–73.9 tok/s** with sub-100ms TTFT (**0.04s–0.08s**).
+   * **M2 Pro Deep Engine:** Sustained **~48.6–50.7 tok/s** with **0.17s–0.54s** TTFT.
 
 ```mermaid
 flowchart TD

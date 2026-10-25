@@ -153,14 +153,19 @@ brew install --cask lm-studio
   * **Server Port:** `1234`  
   * **Bind Address:** `127.0.0.1` (keep it local so all external traffic is forced through LiteLLM on port 4000)  
   * **Context Length:** `49152` (matching `inventory/mac-llm.yaml`)  
-  * **Parallel Request Slots:** Set to `1` by default.  
-    > **Concurrency & RAM Sizing Guideline:**  
-    > Use `parallel: 1` unless you have concurrent clients hitting the gateway at once (e.g. multiple autonomous subagents) **and** sufficient RAM for the additional KV cache slots (~4.8 GB per slot at 48k context):  
-    > $$\text{Total Memory} \approx \text{Model Weights (17.2 GB)} + \left(\text{Parallel Slots} \times \text{KV Cache (4.8 GB @ 48k)}\right)$$  
-    > * **1 slot @ 48k:** $17.2 + 4.8 = 22.0\text{ GB}$ (Safe within 28.6 GB wired limit on 32 GB RAM).  
-    > * **2 slots @ 48k:** $17.2 + 9.6 = 26.8\text{ GB}$ (Tight, leaves ~5.2 GB for OS and applications).  
-    > * **4 slots @ 48k:** $17.2 + 19.2 = 36.4\text{ GB}$ (Exceeds 32 GB physical RAM $\rightarrow$ Out-of-Memory / Swap thrashing).  
-    > * *If 4 concurrent clients are required on a 32 GB node:* Drop context length to 16,384 (~1.6 GB/slot $\rightarrow 17.2 + 6.4 = 23.6\text{ GB}$).  
+  * **Parallel Request Slots:** **Use `parallel: 1` for a single-user setup. Each extra slot costs about 4.8 GB at 48k context.**  
+    > **Diagnosing Local Agent Concurrency & RAM Limits:**  
+    > In a standard agent loop, requests are strictly sequential: the agent sends a prompt, waits for the response, executes tools/verifications, and only then submits the next turn. A single slot handles this with zero queuing latency.  
+    > Real concurrency only occurs when multiple requests are in-flight simultaneously:  
+    > * Spawning parallel subagents or multi-agent swarms.  
+    > * Multiple editor/terminal sessions hitting the gateway concurrently.  
+    > * Background editor autocomplete or title generation firing mid-stream.  
+    >  
+    > *Verification Tip:* Watch the LM Studio server logs during active coding. If you never see a request arrive while another is actively generating, your workflow is single-stream and `parallel: 1` costs you nothing.  
+    >  
+    > On a 32 GB unified memory machine, multi-agent local inference at 48k context is mathematically impractical ($17.2\text{ GB weights} + 2 \times 4.8\text{ GB slots} \approx 27\text{ GB}$, starving macOS and your IDE). If you require parallel agents later, the options are:  
+    > 1. **Lower context per slot:** $4 \times 16\text{k}$ context slots require only $\sim 6.4\text{ GB}$ of KV cache ($17.2 + 6.4 = 23.6\text{ GB}$, leaving ample headroom).  
+    > 2. **Remote routing:** Route concurrent subagent queries to your dedicated speed node (`miniwin` RTX 5080) or Gemini cloud failover pools.  
   * **Keep Model in Memory:** Omit `--ttl` when loading via CLI so the model stays resident in memory indefinitely  
 * The `lms` CLI binary is bundled inside `/Applications/LM Studio.app/Contents/Resources/app/.webpack/lms`:
 

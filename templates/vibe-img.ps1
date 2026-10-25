@@ -36,6 +36,24 @@ param(
 
 $ErrorActionPreference = "Stop"
 
+# Resolve Output and InputPath relative to the caller's active working directory
+$currentDir = (Get-Location).Path
+
+if (-not $Output -or $Output -eq "output.png") {
+    switch ($Mode) {
+        "wallpaper" { $Output = Join-Path $currentDir "wallpaper.png" }
+        "icon"      { $Output = Join-Path $currentDir "icon.ico" }
+        "edit"      { $Output = Join-Path $currentDir "edited.png" }
+        default     { $Output = Join-Path $currentDir "output.png" }
+    }
+} elseif (-not [System.IO.Path]::IsPathRooted($Output)) {
+    $Output = [System.IO.Path]::GetFullPath((Join-Path $currentDir $Output))
+}
+
+if ($InputPath -and -not [System.IO.Path]::IsPathRooted($InputPath)) {
+    $InputPath = [System.IO.Path]::GetFullPath((Join-Path $currentDir $InputPath))
+}
+
 function Log-VibeMsg ($msg) {
     Write-Host "[$((Get-Date).ToString('yyyy-MM-dd HH:mm:ss'))] [vibe-img] $msg" -ForegroundColor Cyan
 }

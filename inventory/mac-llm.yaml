@@ -18,6 +18,16 @@ models:
     port: 1234
     stream_timeout: 45
     timeout: 120
+  research:
+    name: vibe-research
+    identifier: "BigBang-v1"
+    type: dense
+    quant: "q4"
+    context_length: 32768
+    port: 1234
+    stream_timeout: 60
+    timeout: 180
+    swap_mode: "jit"
   embedding:
     name: vibe-embed
     identifier: "text-embedding-nomic-embed-text-v1.5"

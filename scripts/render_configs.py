@@ -100,16 +100,35 @@ def render_mac_litellm_config(nodes):
     # Tier 2: Mac M2 Pro Deep Model
     mac_m = mac_node["models"]["primary"]
     lines.extend([
-        "  # Tier 2: Deep MoE Reasoning (Apple Silicon Unified Memory)",
+        "  # Tier 2: Deep MoE Reasoning (Apple Silicon Unified Memory via JIT Dispatcher)",
         "  - model_name: vibe-deep",
         "    litellm_params:",
         f"      model: openai/{mac_m['identifier']}",
-        "      api_base: \"http://127.0.0.1:1234/v1\"",
+        "      api_base: \"http://127.0.0.1:1235/v1\"",
         "      api_key: lm-studio",
         f"      stream_timeout: {mac_m['stream_timeout']}",
         f"      timeout: {mac_m['timeout']}",
         "      max_retries: 1",
         f"      max_input_tokens: {mac_m['context_length']}",
+        "",
+        "  # Tier 2b: Sovereign Deep Research (On-Demand JIT Swap in Unified Memory)",
+        "  - model_name: vibe-research",
+        "    litellm_params:",
+        "      model: openai/BigBang-v1",
+        "      api_base: \"http://127.0.0.1:1235/v1\"",
+        "      api_key: lm-studio",
+        "      stream_timeout: 10",
+        "      timeout: 15",
+        "      max_retries: 0",
+        "      max_input_tokens: 32768",
+        "",
+        "  # Tier 2b Cloud Backup: Gemini 3.8 Flash for Research",
+        "  - model_name: vibe-research",
+        "    litellm_params:",
+        "      model: gemini/gemini-3.8-flash",
+        "      api_key: os.environ/GEMINI_API_KEY",
+        "      timeout: 30",
+        "      max_retries: 0",
         ""
     ])
     
@@ -186,6 +205,7 @@ def render_mac_litellm_config(nodes):
         "  fallbacks:",
         "    - vibe-fast: [\"vibe-deep\", \"cloud-gemini-flash\", \"cloud-gemini-flash-37\", \"cloud-gemini-flash-36\", \"cloud-gemini-flash-35\"]",
         "    - vibe-deep: [\"cloud-gemini-flash\", \"cloud-gemini-flash-37\", \"cloud-gemini-flash-36\", \"cloud-gemini-flash-35\"]",
+        "    - vibe-research: [\"cloud-gemini-flash\", \"cloud-gemini-flash-37\", \"cloud-gemini-flash-36\", \"cloud-gemini-flash-35\"]",
         "    - cloud-gemini-argon: [\"cloud-gemini-flash\", \"cloud-gemini-flash-37\", \"cloud-gemini-flash-36\", \"cloud-gemini-flash-35\"]",
         "    - cloud-gemini-flash: [\"cloud-gemini-flash-37\", \"cloud-gemini-flash-36\", \"cloud-gemini-flash-35\"]",
         "    - cloud-gemini-flash-37: [\"cloud-gemini-flash-36\", \"cloud-gemini-flash-35\"]",
@@ -193,6 +213,7 @@ def render_mac_litellm_config(nodes):
         "  context_window_fallbacks:",
         "    - vibe-fast: [\"vibe-deep\", \"cloud-gemini-flash\", \"cloud-gemini-flash-37\", \"cloud-gemini-flash-36\", \"cloud-gemini-flash-35\"]",
         "    - vibe-deep: [\"cloud-gemini-flash\", \"cloud-gemini-flash-37\", \"cloud-gemini-flash-36\", \"cloud-gemini-flash-35\"]",
+        "    - vibe-research: [\"cloud-gemini-flash\", \"cloud-gemini-flash-37\", \"cloud-gemini-flash-36\", \"cloud-gemini-flash-35\"]",
         ""
     ])
     
@@ -396,6 +417,9 @@ def render_opencode_config(nodes):
                     "vibe-fast": {
                         "name": "vibe-fast (Win 14B -> Mac 30B -> Gemini)"
                     },
+                    "vibe-research": {
+                        "name": "vibe-research (BigBang-v1 Deep Research -> Gemini)"
+                    },
                     "cloud-gemini-flash": {
                         "name": "cloud-gemini-flash (Gemini 3.8 Flash)"
                     },
@@ -470,6 +494,8 @@ clients:
         max_input_tokens: {fast_ctx}
       - name: vibe-deep
         max_input_tokens: {deep_ctx}
+      - name: vibe-research
+        max_input_tokens: 32768
       - name: cloud-gemini-flash
         max_input_tokens: 1000000
 
@@ -552,6 +578,19 @@ def deploy_configs():
     shutil.copy2(src_mods, dst_mods)
     print(f"Deployed -> {dst_mods}")
 
+    # On Windows, deploy GPU Guard & Vibe Image runner to C:\Scripts
+    if sys.platform == "win32":
+        scripts_dir = "C:\\Scripts"
+        try:
+            os.makedirs(scripts_dir, exist_ok=True)
+            for f in ["gpu-guard.ps1", "guard.miniwin.json", "vibe-image.ps1"]:
+                s = os.path.join(TEMPLATES_DIR, f)
+                if os.path.exists(s):
+                    shutil.copy2(s, os.path.join(scripts_dir, f))
+                    print(f"Deployed -> {os.path.join(scripts_dir, f)}")
+        except Exception as e:
+            print(f"Notice: C:\\Scripts deployment skipped ({e})")
+
     # On Windows, mods also checks %LOCALAPPDATA%\mods
     local_app_data = os.environ.get("LOCALAPPDATA")
     if local_app_data:
@@ -588,6 +627,27 @@ def deploy_configs():
         dst_guard_plist = os.path.join(launch_agents, "com.vibesetup.idle-app-guard.plist")
         shutil.copy2(src_guard_plist, dst_guard_plist)
         print(f"Deployed -> {dst_guard_plist}")
+
+        # Deploy mac-model-dispatcher and vibe-swap-mode
+        src_dispatcher = os.path.join(TEMPLATES_DIR, "mac-model-dispatcher.py")
+        dst_dispatcher = os.path.join(local_bin, "mac-model-dispatcher.py")
+        if os.path.exists(src_dispatcher):
+            shutil.copy2(src_dispatcher, dst_dispatcher)
+            os.chmod(dst_dispatcher, 0o755)
+            print(f"Deployed -> {dst_dispatcher}")
+
+        src_swap_mode = os.path.join(TEMPLATES_DIR, "vibe-swap-mode.sh")
+        dst_swap_mode = os.path.join(local_bin, "vibe-swap-mode.sh")
+        if os.path.exists(src_swap_mode):
+            shutil.copy2(src_swap_mode, dst_swap_mode)
+            os.chmod(dst_swap_mode, 0o755)
+            print(f"Deployed -> {dst_swap_mode}")
+
+        src_disp_plist = os.path.join(TEMPLATES_DIR, "com.vibesetup.model-dispatcher.plist")
+        dst_disp_plist = os.path.join(launch_agents, "com.vibesetup.model-dispatcher.plist")
+        if os.path.exists(src_disp_plist):
+            shutil.copy2(src_disp_plist, dst_disp_plist)
+            print(f"Deployed -> {dst_disp_plist}")
 
 def main():
     print("=== Sovereign AI Mesh Config Renderer ===")

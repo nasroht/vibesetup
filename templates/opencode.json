@@ -15,6 +15,9 @@
         "vibe-fast": {
           "name": "vibe-fast (Win 14B -> Mac 30B -> Gemini)"
         },
+        "vibe-research": {
+          "name": "vibe-research (BigBang-v1 Deep Research -> Gemini)"
+        },
         "cloud-gemini-flash": {
           "name": "cloud-gemini-flash (Gemini 3.8 Flash)"
         },

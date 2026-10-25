@@ -18,3 +18,7 @@ eval/runs/*.jsonl
 Thumbs.db
 *.swp
 *~
+
+__pycache__/
+*.pyc
+

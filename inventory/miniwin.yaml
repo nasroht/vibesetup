@@ -18,8 +18,16 @@ models:
     stream_timeout: 15
     timeout: 45
     vram_required_mb: 11000
+  image:
+    name: vibe-image
+    identifier: "FLUX.2-Klein-4B"
+    type: diffusion
+    quant: "fp8"
+    vram_required_mb: 8000
+    preemption: true
 features:
   primary_gateway: false
   standby_gateway: true
-  vram_guard: true
-  vram_guard_log: "C:\\Scripts\\vram-guard.log"
+  gpu_guard: true
+  gpu_guard_config: "C:\\Scripts\\guard.miniwin.json"
+  gpu_guard_log: "C:\\Scripts\\gpu-guard.log"

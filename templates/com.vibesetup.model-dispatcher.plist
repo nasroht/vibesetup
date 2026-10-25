@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.vibesetup.model-dispatcher</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/Users/nasroht/.local/share/uv/tools/litellm/bin/python</string>
+        <string>/Users/nasroht/.local/bin/mac-model-dispatcher.py</string>
+    </array>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+    <key>StandardOutPath</key>
+    <string>/Users/nasroht/.local/state/model-dispatcher.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/nasroht/.local/state/model-dispatcher.err.log</string>
+</dict>
+</plist>

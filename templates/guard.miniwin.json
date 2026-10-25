@@ -1,0 +1,30 @@
+{
+  "node": "miniwin",
+  "required_free_vram_mb": 11000,
+  "model_key": "qwen2.5-coder-14b-instruct@q5_k_m",
+  "model_identifier": "qwen2.5-coder-14b-instruct",
+  "context_length": 16384,
+  "resume_after_seconds": 60,
+  "poll_interval_seconds": 5,
+  "target_games": [
+    "Wow",
+    "WowClassic",
+    "WowT",
+    "WowB",
+    "RobloxPlayerBeta",
+    "Roblox",
+    "Minecraft.Windows",
+    "javaw",
+    "FortniteClient-Win64-Shipping",
+    "FortniteLauncher",
+    "flux",
+    "comfyui"
+  ],
+  "target_paths": [
+    "D:\\World of Warcraft\\",
+    "steamapps\\common",
+    "Epic Games",
+    "Roblox"
+  ],
+  "log_file": "C:\\Scripts\\gpu-guard.log"
+}

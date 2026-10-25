@@ -7,6 +7,8 @@ This setup links your macOS, Windows, Linux, and iOS devices over a private Tail
 * **Gateway Address:** `http://mac-llm:4000/v1`  
 * **Tier 1 Virtual Model (`vibe-fast` / `gpt-4o` alias):** Runs `Qwen2.5-Coder-14B-Instruct` (`Q5_K_M` quant, 16k context, defined in [`inventory/miniwin.yaml`](file:///Users/nasroht/Projects/vibesetup/inventory/miniwin.yaml)) on Windows RTX 5080 (~61 tok/s, 1.0s TTFT), verified 100% VRAM resident without PCIe system memory spill. When gaming, port 1234 refuses connections immediately (<5ms); if Windows is offline or hung, LiteLLM waits for `stream_timeout: 15s` (or `timeout: 45s`) before failing over down the chain to MacBook 30B MoE, then cascading across Gemini Flash cloud pools.  
 * **Tier 2 Virtual Model (`vibe-deep`):** Runs `Qwen3-Coder-30B-A3B-Instruct-MLX` (30.5B total, 3.3B active per token, ~16 GiB RAM, 32,768 / 32k context, defined in [`inventory/mac-llm.yaml`](file:///Users/nasroht/Projects/vibesetup/inventory/mac-llm.yaml)) on MacBook Pro 32GB, falling back to Gemini Flash cloud pools on timeout or context overflow (>32k).  
+* **Tier 2b Virtual Model (`vibe-research`):** Runs `BigBang-v1` (21 GB Q4) on Mac via an automated JIT model dispatcher (`mac-model-dispatcher.py`), swapping on-demand with `vibe-deep` in unified memory and backed by multi-pool Google Gemini Flash cloud fallbacks.  
+* **Tier 1b Image Generation (`vibe-image`):** Runs `FLUX.2 Klein` (4B) on Windows RTX 5080 via an automated VRAM preemption pipeline (`vibe-image.ps1`), temporarily evicting Qwen 14B to dedicate 100% GDDR7 to diffusion, with 60-second lazy recovery.  
 * **Planning Engine:** ChatGPT Plus on iOS for voice and text brainstorming that outputs a structured `plan.md` directly to your GitHub repositories.
 
 # **Declarative Infrastructure as Code (IaC) Onboarding**
@@ -14,9 +16,8 @@ This setup links your macOS, Windows, Linux, and iOS devices over a private Tail
 The repository is fully declarative. Each machine in your mesh is defined as a node manifest under [`inventory/`](file:///Users/nasroht/Projects/vibesetup/inventory/). Mesh gateway routes, VRAM guard thresholds, and launch daemons are automatically rendered from these manifests:
 
 * **Node Manifests (`inventory/*.yaml`):**
-  * [`mac-llm.yaml`](file:///Users/nasroht/Projects/vibesetup/inventory/mac-llm.yaml): MacBook Pro M2 Pro 32GB (Always-on Brain + Gateway, 32k context)
-  * [`miniwin.yaml`](file:///Users/nasroht/Projects/vibesetup/inventory/miniwin.yaml): Windows RTX 5080 16GB (Speed Node 1, 14B Q5_K_M, VRAM Guard at 11.0GB)
-  * [`win-aux.yaml`](file:///Users/nasroht/Projects/vibesetup/inventory/win-aux.yaml): Windows RTX 3080 Ti 12GB + 64GB RAM (Speed Node 2 / CPU Offload, VRAM Guard at 9.5GB)
+  * [`mac-llm.yaml`](file:///Users/nasroht/Projects/vibesetup/inventory/mac-llm.yaml): MacBook Pro M2 Pro 32GB (Always-on Brain + Gateway, 32k context, JIT Dispatcher for `vibe-deep` & `vibe-research`)
+  * [`miniwin.yaml`](file:///Users/nasroht/Projects/vibesetup/inventory/miniwin.yaml): Windows RTX 5080 16GB (Speed Node, 14B Q5_K_M, Declarative GPU Guard & `vibe-image` Preemption)
 
 ### **Single-Command Onboarding**
 

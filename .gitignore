@@ -1,0 +1,20 @@
+# Environment & secrets
+.env*
+!.env.example
+*.pem
+*.key
+
+# SQLite & databases
+*.sqlite3
+*.db
+db/
+
+# Eval run traces (JSONL)
+eval/runs/*.jsonl
+!eval/runs/.gitkeep
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+*.swp
+*~

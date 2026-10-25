@@ -13,8 +13,10 @@ for k, _ in pairs(_G) do
     initial_globals[k] = true
 end
 
--- 2. Load WoW stub
-local stub = dofile("eval/harness/lua/wow_stub.lua")
+-- 2. Load WoW stub from script directory or repo path
+local script_dir = debug.getinfo(1, "S").source:match("@?(.*[/\\])") or "./"
+local stub_path = script_dir .. "wow_stub.lua"
+local stub = dofile(stub_path)
 local stub_globals = {}
 for k, _ in pairs(_G) do
     if not initial_globals[k] then

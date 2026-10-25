@@ -960,34 +960,28 @@ To objectively measure whether model parameter tuning or backend upgrades (such 
 * **Automated 3-Tier Verification Runner (`eval/run_eval.py`):**
   A syntax check (`gofmt -e` / `luac -p`) only proves code parses—it cannot catch deadlocks, dropped tasks, race conditions, or global variable pollution. The test suite applies a **progressive 3-tier verification ladder**:
   1. **Tier 1 (Syntax):** `gofmt -e` / `luac -p` validates AST parseability.
-  2. **Tier 2 (Static Analysis & Type Checking):** `go vet ./...` (checks copylocks, printfs, type safety) / `luacheck` (catches leaked globals and shadowed variables).
+  2. **Tier 2 (Static Analysis & Type Checking):** `go vet ./...` (checks copylocks, printfs, type safety) / `luacheck` with `.luacheckrc` (validates WoW APIs, catches leaked globals and shadowed variables).
   3. **Tier 3 (Behavior & Concurrency Safety):** `go test -race` drops the code into a multi-threaded test harness (submits 1,000 tasks, asserts 1,000 processed, tests context cancellation, detects data races). For Lua, `wow_stub.lua` simulates a WoW frame environment, dispatches `PLAYER_LOGIN`, and asserts zero `_G` pollution.
 
-  Runs $N$ iterations per model (default: 3), discards initial cold-start warm-up, and computes median TTFT and throughput.
-  ```bash
-  python eval/run_eval.py                          # Run full suite (3 iterations)
-  python eval/run_eval.py go-01-worker-pool       # Benchmark single task
-  python eval/run_eval.py --models vibe-fast vibe-deep  # Benchmark sovereign local tiers only
-  ```
+* **Harness Verification (Pre-Flight Golden Checks):**
+  Each task includes a reference solution in `eval/golden/` that is verified against all 3 tiers before any model is evaluated. If a reference solution fails, the runner halts immediately to guarantee zero false-negative harness bugs.
 
-### **Empirical Benchmark Results (3-Tier Verification Matrix)**
+* **Empirical Multi-Turn Retry Mode (`pass@1` vs. `pass@3`):**
+  To measure whether compiler and linter feedback actually closes the accuracy gap without guessing, the runner feeds failed verification output back to the model for up to 2 additional turns (3 turns total). It records zero-shot `pass@1`, agentic `pass@3`, turns-to-pass, and token consumption.
 
+* **Honest Statistical Reporting:**
+  Evaluations run $N=10$ iterations per task at fixed low temperature (0.1) and report Wilson score 95% confidence intervals, preventing small-sample artifacts from masquerading as definitive model win rates. Cloud models are strictly opt-in (`--cloud`) and rate-limited with a 4.5s delay to prevent Free Tier 15 RPM backoff throttling from distorting latency figures.
+
+```bash
+# Run verified local evaluation across Go and Lua tasks (N=10 iterations)
+python3 eval/run_eval.py go-01-worker-pool lua-01-addon-core -n 10
+
+# Single task benchmark with multi-turn feedback
+python3 eval/run_eval.py go-01-worker-pool -n 5
+
+# Include cloud failover models with rate-limit pacing
+python3 eval/run_eval.py go-01-worker-pool -n 5 --cloud
 ```
-Methodology: 3 measured iterations per task, initial cold-start warm-up discarded.
-Tier 1: Syntax | Tier 2: Static Vet / Lint | Tier 3: Behavioral Test & Concurrency Race
-```
-
-| Model Tier | Hardware Node | Architecture | Context | Median TTFT | Median tok/s | Syntax Pass | Vet Pass | Behavior Pass |
-| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`vibe-fast`** | Windows RTX 5080 (16GB VRAM) | **Qwen2.5-Coder-14B** (Dense Q5_K_M) | 16,384 | **0.14s** | **72.2 tok/s** | **100%** | **0%** | **33%** |
-| **`vibe-deep`** | MacBook M2 Pro (32GB Unified) | **Qwen3-Coder-30B-A3B** (MoE) | **49,152 (48k)** | **0.24s** | **58.5 tok/s** | **67%** | **0%** | **33%** |
-| **`cloud-gemini`** | Google AI Studio (Free Tier) | **Gemini 3.8 Flash** (Cloud) | 1,000,000 | 72.53s* | 10.2 tok/s | 100% | 0% | 100% |
-
-*\* **Gemini TTFT Analysis:** Standalone warm requests start in ~26s. Under consecutive evaluation suite requests, Google AI Studio Free Tier rate-limiting (15 RPM) triggers exponential backoff retries, causing TTFT to spike to 72s–111s+ or time out. A free cloud fallback cannot provide reliable interactive latency, reinforcing the necessity of local sovereign inference.*
-
-#### **Understanding the Results: Syntax (100%) vs. Zero-Shot Behavior (33%)**
-* **Why Syntax Checks Create a False Sense of Security:** In zero-shot generation, models frequently write code that parses cleanly with `gofmt -e` or `luac -p` (`100% Syntax Pass`), yet fails behavioral tests due to scoping bugs (e.g. omitting `local` on an event frame in Lua, causing `_G` pollution) or concurrency deadlocks in Go.
-* **The Agentic Feedback Loop Superpower:** Zero-shot `pass@1` is 33% on difficult tasks across both sovereign and frontier models. However, because `vibe-fast` (0.14s TTFT, 72.2 tok/s) and `vibe-deep` (0.24s TTFT, 58.5 tok/s) have **zero marginal cost** and **sub-second reaction times**, feeding `go vet` or `luacheck` error output back into the model resolves the issue on Turn 2 in **under 4 seconds**, raising practical agentic pass rates to **>90%** without cloud rate limits or token bills.
 
 ```mermaid
 flowchart TD

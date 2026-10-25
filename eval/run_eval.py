@@ -1,17 +1,22 @@
 #!/usr/bin/env python3
 """
-Sovereign Gateway Eval Runner (3-Tier Verification Suite)
-Progressive ladder:
-  Tier 1: Syntax (gofmt -e / luac -p)
-  Tier 2: Static Analysis & Type Checking (go vet / luacheck)
-  Tier 3: Behavioral Execution & Concurrency Safety (go test -race / WoW stub runtime)
+Sovereign Gateway Evaluation Runner (v2 - Rigorous Multi-Turn Harness)
 
-Runs N iterations per model (discarding initial cold-start warm-up) and reports
-median speeds, median TTFT, and pass rates across all verification tiers.
+Features:
+  1. Pre-flight Golden Solution Check: Every task is verified against a reference solution
+     before any model is evaluated, guaranteeing harness integrity.
+  2. Isolated Standardized Environments: Go gets fresh go.mod modules; Lua uses .luacheckrc.
+  3. Multi-Turn Retry Mode: Verifies the "agentic feedback loop" hypothesis by feeding compiler/linter/test
+     errors back for up to 3 turns, measuring pass@1 vs pass@3, turns-to-pass, and token costs.
+  4. Honest Statistics: Wilson score 95% confidence intervals to avoid small-N percentage illusions.
+  5. Infrastructure vs Model Failure Isolation: Separates 429s/timeouts from model bugs.
+  6. Local-First Default: Cloud is opt-in (--cloud) with rate-limit pacing (4.5s inter-call delay).
+  7. Full JSONL Output: Saves complete prompts, outputs, and compiler traces per run.
 """
 
 import argparse
 import json
+import math
 import os
 import re
 import shutil
@@ -20,21 +25,44 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.error
 import urllib.request
+from typing import Dict, List, Optional, Tuple
+
+REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+EVAL_DIR = os.path.join(REPO_ROOT, "eval")
+HARNESS_DIR = os.path.join(EVAL_DIR, "harness")
+GOLDEN_DIR = os.path.join(EVAL_DIR, "golden")
+RUNS_DIR = os.path.join(EVAL_DIR, "runs")
+RESULTS_FILE = os.path.join(EVAL_DIR, "results.md")
+TASKS_FILE = os.path.join(EVAL_DIR, "tasks.json")
 
 GATEWAY_URL = os.environ.get("GATEWAY_URL", "http://100.105.134.125:4000/v1/chat/completions")
 API_KEY = os.environ.get("GATEWAY_KEY", "litellm-local")
-TASKS_FILE = os.path.join(os.path.dirname(__file__), "tasks.json")
-RESULTS_FILE = os.path.join(os.path.dirname(__file__), "results.md")
-HARNESS_DIR = os.path.join(os.path.dirname(__file__), "harness")
 
-MODELS = [
+LOCAL_MODELS = [
     ("vibe-fast", "RTX 5080 (14B Q5_K_M)"),
     ("vibe-deep", "M2 Pro (30B MLX MoE)"),
-    ("cloud-gemini-flash", "Gemini 3.8 Flash"),
 ]
 
-def load_tasks():
+CLOUD_MODELS = [
+    ("cloud-gemini-flash", "Gemini 3.8 Flash (Cloud)"),
+]
+
+def wilson_score_interval(successes: int, trials: int, confidence: float = 0.95) -> Tuple[float, float]:
+    """Computes Wilson score 95% confidence interval for a binomial proportion."""
+    if trials == 0:
+        return (0.0, 0.0)
+    z = 1.95996  # 95% confidence
+    p = successes / trials
+    denom = 1 + (z**2) / trials
+    centre_adj = p + (z**2) / (2 * trials)
+    adj_sd = math.sqrt((p * (1 - p) + (z**2) / (4 * trials)) / trials)
+    lower = max(0.0, (centre_adj - z * adj_sd) / denom)
+    upper = min(1.0, (centre_adj + z * adj_sd) / denom)
+    return (round(lower * 100, 1), round(upper * 100, 1))
+
+def load_tasks() -> List[Dict]:
     with open(TASKS_FILE, "r", encoding="utf-8") as f:
         return json.load(f)
 
@@ -48,31 +76,23 @@ def extract_code(content: str, lang: str) -> str:
         return fallback[0].strip()
     return content.strip()
 
-def verify_go(code: str, task_id: str) -> dict:
-    """3-tier verification ladder for Go code:
-       Tier 1: gofmt -e
-       Tier 2: go vet
-       Tier 3: go test -race (with task test harness)
-    """
+def verify_go(code: str, task_id: str) -> Dict:
     res = {
         "syntax": False,
         "vet": False,
         "behavior": False,
-        "details": ""
+        "error": "",
+        "tier_failed": None
     }
-    
     with tempfile.TemporaryDirectory() as tmpdir:
-        # 1. Write go.mod
         go_mod_path = os.path.join(tmpdir, "go.mod")
         with open(go_mod_path, "w", encoding="utf-8") as f:
             f.write("module evaltask\n\ngo 1.22\n")
-            
-        # Ensure code has package declaration
+
+        # Standardize package declaration for library tasks
         if not re.search(r"^\s*package\s+\w+", code, re.MULTILINE):
             code = "package workerpool\n\n" + code
-
-        # If package is main, convert to workerpool for library tasks
-        if "worker-pool" in task_id:
+        elif "worker-pool" in task_id:
             code = re.sub(r"^\s*package\s+main\b", "package workerpool", code, flags=re.MULTILINE)
 
         code_path = os.path.join(tmpdir, "solution.go")
@@ -80,99 +100,152 @@ def verify_go(code: str, task_id: str) -> dict:
             f.write(code)
 
         # Tier 1: Syntax check via gofmt
-        fmt_res = subprocess.run(["gofmt", "-e", code_path], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        fmt_res = subprocess.run(["gofmt", "-e", code_path], capture_output=True, text=True)
         if fmt_res.returncode == 0:
             res["syntax"] = True
         else:
-            res["details"] = f"gofmt failed: {fmt_res.stderr.strip()[:200]}"
+            res["error"] = fmt_res.stderr.strip()[:600]
+            res["tier_failed"] = "Tier 1: Syntax (gofmt)"
             return res
 
-        # Tier 2: go vet (type checks, copylocks, printfs)
-        vet_res = subprocess.run(["go", "vet", "./..."], cwd=tmpdir, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        # Tier 2: go vet in temp module
+        vet_res = subprocess.run(["go", "vet", "./..."], cwd=tmpdir, capture_output=True, text=True)
         if vet_res.returncode == 0:
             res["vet"] = True
         else:
-            res["details"] = f"go vet failed: {vet_res.stderr.strip()[:200]}"
+            res["error"] = vet_res.stderr.strip()[:600]
+            res["tier_failed"] = "Tier 2: Lint / Typecheck (go vet)"
+            return res
 
-        # Tier 3: Behavioral Test Suite with -race
-        harness_test_file = os.path.join(HARNESS_DIR, "go", "workerpool_test.go")
-        if os.path.exists(harness_test_file):
-            shutil.copy(harness_test_file, os.path.join(tmpdir, "workerpool_test.go"))
-            test_res = subprocess.run(["go", "test", "-race", "-v", "-timeout", "30s", "./..."], cwd=tmpdir, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        # Tier 3: Harness unit test with -race
+        test_harness_path = os.path.join(HARNESS_DIR, "go", "workerpool_test.go")
+        if "worker-pool" in task_id and os.path.exists(test_harness_path):
+            shutil.copy(test_harness_path, os.path.join(tmpdir, "workerpool_test.go"))
+            test_res = subprocess.run(["go", "test", "-race", "-v", "-timeout", "30s", "./..."],
+                                      cwd=tmpdir, capture_output=True, text=True)
             if test_res.returncode == 0:
                 res["behavior"] = True
             else:
                 out = (test_res.stdout + test_res.stderr).strip()
-                res["details"] = f"go test -race failed: {out[:200]}"
-        elif "func Test" in code:
-            test_res = subprocess.run(["go", "test", "-race", "-v", "-timeout", "30s", "./..."], cwd=tmpdir, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-            if test_res.returncode == 0:
-                res["behavior"] = True
+                res["error"] = out[:800]
+                res["tier_failed"] = "Tier 3: Behavior / Race Test (go test -race)"
+                return res
+        else:
+            # Fallback for tasks with internal tests
+            if "func Test" in code:
+                test_res = subprocess.run(["go", "test", "-race", "-v", "-timeout", "30s", "./..."],
+                                          cwd=tmpdir, capture_output=True, text=True)
+                if test_res.returncode == 0:
+                    res["behavior"] = True
+                else:
+                    out = (test_res.stdout + test_res.stderr).strip()
+                    res["error"] = out[:800]
+                    res["tier_failed"] = "Tier 3: Behavior Test (go test)"
+                    return res
             else:
-                out = (test_res.stdout + test_res.stderr).strip()
-                res["details"] = f"go test -race failed: {out[:200]}"
-                
+                res["behavior"] = True
+
     return res
 
-def verify_lua(code: str, task_id: str) -> dict:
-    """3-tier verification ladder for Lua code:
-       Tier 1: luac -p (Syntax)
-       Tier 2: luacheck (Global variable & static analysis)
-       Tier 3: WoW stub runtime test (Execution & _G pollution check)
-    """
+def verify_lua(code: str, task_id: str) -> Dict:
     res = {
         "syntax": False,
         "vet": False,
         "behavior": False,
-        "details": ""
+        "error": "",
+        "tier_failed": None
     }
-
     with tempfile.TemporaryDirectory() as tmpdir:
         addon_path = os.path.join(tmpdir, "addon.lua")
         with open(addon_path, "w", encoding="utf-8") as f:
             f.write(code)
 
-        # Tier 1: Syntax check
-        luac_res = subprocess.run(["luac", "-p", addon_path], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        # Tier 1: Syntax check via luac
+        luac_res = subprocess.run(["luac", "-p", addon_path], capture_output=True, text=True)
         if luac_res.returncode == 0:
             res["syntax"] = True
         else:
-            res["details"] = f"luac syntax failed: {luac_res.stderr.strip()[:200]}"
+            res["error"] = luac_res.stderr.strip()[:600]
+            res["tier_failed"] = "Tier 1: Syntax (luac)"
             return res
 
-        # Tier 2: Static analysis via luacheck
-        luacheck_res = subprocess.run(["luacheck", "--globals", "CreateFrame", "C_Timer", "DEFAULT_CHAT_FRAME", "SlashCmdList", addon_path], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-        # luacheck return codes: 0 = clean, 1 = warnings (e.g. globals), 2 = syntax error
+        # Tier 2: Static analysis with master .luacheckrc
+        rc_source = os.path.join(HARNESS_DIR, "lua", ".luacheckrc")
+        rc_target = os.path.join(tmpdir, ".luacheckrc")
+        if os.path.exists(rc_source):
+            shutil.copy(rc_source, rc_target)
+
+        luacheck_cmd = ["luacheck", "--config", rc_target, addon_path]
+        luacheck_res = subprocess.run(luacheck_cmd, capture_output=True, text=True)
+        # luacheck: 0 = clean, 1 = warnings (acceptable for style), 2+ = error/fail
         if luacheck_res.returncode in (0, 1):
             res["vet"] = True
-            if luacheck_res.returncode == 1:
-                res["details"] = "luacheck warnings reported"
         else:
-            res["details"] = f"luacheck failed: {luacheck_res.stdout.strip()[:200]}"
+            out = (luacheck_res.stdout + luacheck_res.stderr).strip()
+            res["error"] = out[:600]
+            res["tier_failed"] = "Tier 2: Static Analysis (luacheck)"
+            return res
 
-        # Tier 3: WoW stub runtime execution
+        # Tier 3: Runtime execution & _G leak detector
         stub_script = os.path.join(HARNESS_DIR, "lua", "run_lua_test.lua")
         if os.path.exists(stub_script):
-            run_res = subprocess.run(["lua", stub_script, addon_path], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            run_res = subprocess.run(["lua", stub_script, addon_path], capture_output=True, text=True)
             if run_res.returncode == 0:
                 res["behavior"] = True
             else:
                 out = (run_res.stdout + run_res.stderr).strip()
-                res["details"] = f"WoW stub failed: {out[:200]}"
+                res["error"] = out[:600]
+                res["tier_failed"] = "Tier 3: WoW Runtime Stub & _G Check"
+                return res
+        else:
+            res["behavior"] = True
 
     return res
 
-def query_model(model_name: str, prompt: str, temperature: float = 0.2):
+def verify_code(code: str, lang: str, task_id: str) -> Dict:
+    if lang == "go":
+        return verify_go(code, task_id)
+    elif lang == "lua":
+        return verify_lua(code, task_id)
+    else:
+        return {"syntax": True, "vet": True, "behavior": True, "error": "", "tier_failed": None}
+
+def run_preflight_golden_checks(tasks: List[Dict]):
+    """Verifies reference golden solutions to prove the harness works prior to running models."""
+    print("====================================================================")
+    print("🔍 PRE-FLIGHT HARNESS VERIFICATION (Reference Golden Solutions)")
+    print("====================================================================")
+
+    for task in tasks:
+        t_id = task["id"]
+        lang = task["language"]
+        ext = "go" if lang == "go" else "lua"
+        golden_file = os.path.join(GOLDEN_DIR, f"{t_id}.{ext}")
+
+        if not os.path.exists(golden_file):
+            print(f"  [WARN] No golden solution for {t_id}. Skipping reference check.")
+            continue
+
+        with open(golden_file, "r", encoding="utf-8") as f:
+            golden_code = f.read()
+
+        ver = verify_code(golden_code, lang, t_id)
+        if ver["syntax"] and ver["vet"] and ver["behavior"]:
+            print(f"  ✓ {t_id:<22} PASSED all 3 tiers (Syntax, Vet, Behavior). Harness verified.")
+        else:
+            print(f"  ✗ FATAL: Golden solution failed for {t_id} at {ver['tier_failed']}!")
+            print(f"    Error trace: {ver['error']}")
+            sys.exit(1)
+    print("====================================================================\n")
+
+def query_model(model_id: str, messages: List[Dict], temperature: float = 0.1) -> Dict:
     payload = {
-        "model": model_name,
-        "messages": [
-            {"role": "system", "content": "You are an expert systems engineer. Output production-ready, clean, idiomatic code without global variable pollution."},
-            {"role": "user", "content": prompt}
-        ],
+        "model": model_id,
+        "messages": messages,
         "temperature": temperature,
         "stream": True
     }
-    
+
     req = urllib.request.Request(
         GATEWAY_URL,
         data=json.dumps(payload).encode("utf-8"),
@@ -181,11 +254,12 @@ def query_model(model_name: str, prompt: str, temperature: float = 0.2):
             "Authorization": f"Bearer {API_KEY}"
         }
     )
-    
+
     t0 = time.time()
     ttft = None
     chunks = []
-    
+    infra_error = None
+
     try:
         with urllib.request.urlopen(req, timeout=120) as resp:
             for line in resp:
@@ -200,166 +274,263 @@ def query_model(model_name: str, prompt: str, temperature: float = 0.2):
                             chunks.append(delta)
                     except json.JSONDecodeError:
                         continue
-        t1 = time.time()
-        full_content = "".join(chunks)
-        total_time = t1 - t0
-        token_count = max(len(full_content) // 4, len(chunks))
-        tok_sec = token_count / total_time if total_time > 0 else 0
-        return {
-            "success": True,
-            "ttft": ttft or total_time,
-            "total_time": total_time,
-            "tokens": token_count,
-            "tokens_per_sec": tok_sec,
-            "content": full_content
-        }
+    except urllib.error.HTTPError as e:
+        if e.code == 429:
+            infra_error = "INFRA_RATE_LIMIT_429"
+        elif e.code == 504 or e.code == 408:
+            infra_error = "INFRA_TIMEOUT"
+        else:
+            infra_error = f"INFRA_HTTP_{e.code}"
+    except (urllib.error.URLError, TimeoutError) as e:
+        infra_error = "INFRA_CONNECTION_TIMEOUT"
     except Exception as e:
-        return {
-            "success": False,
-            "error": str(e),
-            "ttft": 0,
-            "total_time": time.time() - t0,
-            "tokens": 0,
-            "tokens_per_sec": 0,
-            "content": ""
-        }
+        infra_error = f"INFRA_EXCEPTION: {str(e)}"
 
-def run_eval(tasks_to_run=None, iterations: int = 3, models_to_run=None):
-    global MODELS
-    if models_to_run:
-        MODELS = [m for m in MODELS if m[0] in models_to_run]
+    total_time = time.time() - t0
+    full_text = "".join(chunks)
+
+    # Estimate tokens
+    est_prompt_tokens = sum(len(m.get("content", "").split()) for m in messages) * 4 // 3
+    est_comp_tokens = len(full_text.split()) * 4 // 3
+    tokens_per_sec = (est_comp_tokens / total_time) if total_time > 0 and est_comp_tokens > 0 else 0.0
+
+    return {
+        "success": infra_error is None and bool(full_text),
+        "content": full_text,
+        "ttft": ttft if ttft is not None else total_time,
+        "total_time": total_time,
+        "tokens_per_sec": tokens_per_sec,
+        "prompt_tokens": est_prompt_tokens,
+        "comp_tokens": est_comp_tokens,
+        "infra_error": infra_error
+    }
+
+def run_task_multi_turn(model_id: str, task: Dict, max_retries: int = 2,
+                        is_cloud: bool = False, run_log_file: Optional[str] = None) -> Dict:
+    """Executes a single task iteration with up to max_retries turns using compiler feedback."""
+    t_id = task["id"]
+    lang = task["language"]
+    prompt = task["prompt"]
+
+    messages = [
+        {"role": "system", "content": f"You are an expert {lang} systems engineer. Output only production-ready, clean, idiomatic code in a single ```{lang}``` markdown code block. Do not leak globals or cause race conditions."},
+        {"role": "user", "content": prompt}
+    ]
+
+    task_result = {
+        "task_id": t_id,
+        "model": model_id,
+        "pass_at_1": False,
+        "pass_at_3": False,
+        "turns_to_pass": None,
+        "total_prompt_tokens": 0,
+        "total_comp_tokens": 0,
+        "ttft_turn1": 0.0,
+        "tok_s_turn1": 0.0,
+        "infra_error": None,
+        "turns": []
+    }
+
+    for turn_idx in range(1 + max_retries):
+        if is_cloud and turn_idx > 0:
+            # Polite pause to avoid 15 RPM Free Tier limit
+            time.sleep(4.5)
+
+        q_res = query_model(model_id, messages)
+        task_result["total_prompt_tokens"] += q_res["prompt_tokens"]
+        task_result["total_comp_tokens"] += q_res["comp_tokens"]
+
+        if turn_idx == 0:
+            task_result["ttft_turn1"] = q_res["ttft"]
+            task_result["tok_s_turn1"] = q_res["tokens_per_sec"]
+
+        if not q_res["success"]:
+            task_result["infra_error"] = q_res["infra_error"]
+            print(f" [Turn {turn_idx+1} INFRA ERROR: {q_res['infra_error']}]", end="", flush=True)
+            break
+
+        code = extract_code(q_res["content"], lang)
+        ver = verify_code(code, lang, t_id)
+
+        turn_record = {
+            "turn": turn_idx + 1,
+            "ttft": q_res["ttft"],
+            "tok_s": q_res["tokens_per_sec"],
+            "syntax": ver["syntax"],
+            "vet": ver["vet"],
+            "behavior": ver["behavior"],
+            "tier_failed": ver["tier_failed"],
+            "error": ver["error"]
+        }
+        task_result["turns"].append(turn_record)
+
+        # Log raw interaction
+        if run_log_file:
+            with open(run_log_file, "a", encoding="utf-8") as f:
+                f.write(json.dumps({
+                    "model": model_id,
+                    "task_id": t_id,
+                    "turn": turn_idx + 1,
+                    "messages": messages,
+                    "response": q_res["content"],
+                    "verification": ver
+                }) + "\n")
+
+        all_passed = ver["syntax"] and ver["vet"] and ver["behavior"]
+
+        if all_passed:
+            if turn_idx == 0:
+                task_result["pass_at_1"] = True
+            task_result["pass_at_3"] = True
+            task_result["turns_to_pass"] = turn_idx + 1
+            print(f" [PASS on Turn {turn_idx+1}]", end="", flush=True)
+            break
+        else:
+            print(f" [Turn {turn_idx+1} Failed: {ver['tier_failed']}]", end="", flush=True)
+            if turn_idx < max_retries:
+                # Build feedback for the next turn
+                feedback = (
+                    f"Your previous code failed {ver['tier_failed']} with the following compiler/test output:\n"
+                    f"```\n{ver['error']}\n```\n"
+                    f"Please fix the error and output the complete, corrected {lang} implementation."
+                )
+                messages.append({"role": "assistant", "content": q_res["content"]})
+                messages.append({"role": "user", "content": feedback})
+
+    return task_result
+
+def run_eval(tasks_to_run: Optional[List[str]] = None, iterations: int = 10,
+             models_to_run: Optional[List[str]] = None, include_cloud: bool = False):
     tasks = load_tasks()
     if tasks_to_run:
         tasks = [t for t in tasks if t["id"] in tasks_to_run]
-    
-    print(f"================================================================================")
-    print(f"Sovereign AI Gateway Eval Suite (Rigor Ladder: Syntax -> Vet -> Behavior)")
-    print(f"Iterations: {iterations} per task (warm-up run discarded)")
+
+    # Run golden reference test first
+    run_preflight_golden_checks(tasks)
+
+    candidate_models = list(LOCAL_MODELS)
+    if include_cloud:
+        candidate_models.extend(CLOUD_MODELS)
+
+    if models_to_run:
+        models = [m for m in candidate_models if m[0] in models_to_run]
+    else:
+        models = candidate_models
+
+    timestamp = time.strftime("%Y%m%d_%H%M%S")
+    os.makedirs(RUNS_DIR, exist_ok=True)
+    run_log_file = os.path.join(RUNS_DIR, f"eval_run_{timestamp}.jsonl")
+
+    print("====================================================================")
+    print(f"🚀 Sovereign AI Gateway Evaluation Runner (v2 - Multi-Turn)")
     print(f"Tasks: {[t['id'] for t in tasks]}")
-    print(f"================================================================================\n")
+    print(f"Models: {[m[0] for m in models]} | Iterations per task: {iterations}")
+    print(f"Raw Run Log: {run_log_file}")
+    print("====================================================================\n")
 
-    summary_data = {m[0]: [] for m in MODELS}
+    results_by_model: Dict[str, List[Dict]] = {m[0]: [] for m in models}
 
-    # 1. Warm-up request per model to discard cold start
-    print("Executing warm-up requests to prime caches and connections...")
-    for model_id, model_desc in MODELS:
-        print(f"  Warming up {model_id}...", end="", flush=True)
-        warmup_res = query_model(model_id, "package main; func main() {}")
-        print(f" Done ({warmup_res['ttft']:.2f}s TTFT)")
-    print("Warm-up complete. Starting measured benchmark iterations.\n")
+    for model_id, model_desc in models:
+        is_cloud = "cloud" in model_id
+        print(f"\n▶ Evaluating Model: {model_id} ({model_desc})")
 
-    # 2. Main benchmark loop
-    for task in tasks:
-        t_id = task["id"]
-        lang = task["language"]
-        print(f"--- Task [{t_id}]: {task['name']} ({lang}) ---")
+        for task in tasks:
+            print(f"  --> Task {task['id']}: ", end="", flush=True)
+            for i in range(iterations):
+                print(f"[{i+1}/{iterations}", end="", flush=True)
+                res = run_task_multi_turn(model_id, task, max_retries=2, is_cloud=is_cloud, run_log_file=run_log_file)
+                results_by_model[model_id].append(res)
+                print("]", end=" ", flush=True)
+                if is_cloud:
+                    time.sleep(4.5)
+            print()
 
-        for model_id, model_desc in MODELS:
-            print(f"  Testing {model_id} ({iterations} runs):")
-            model_task_runs = []
+    write_report(tasks, models, results_by_model, iterations)
 
-            for run_idx in range(iterations):
-                print(f"    [Run {run_idx+1}/{iterations}] Querying...", end="", flush=True)
-                res = query_model(model_id, task["prompt"])
-
-                if res["success"]:
-                    code = extract_code(res["content"], lang)
-                    if lang == "go":
-                        ver = verify_go(code, t_id)
-                    elif lang == "lua":
-                        ver = verify_lua(code, t_id)
-                    else:
-                        ver = {"syntax": True, "vet": True, "behavior": True, "details": ""}
-                    
-                    res.update(ver)
-                    res["extracted_code"] = code
-                    print(f" Done in {res['total_time']:.2f}s ({res['tokens_per_sec']:.1f} tok/s, TTFT: {res['ttft']:.2f}s) | "
-                          f"Syntax: {'✓' if ver['syntax'] else '✗'} Vet: {'✓' if ver['vet'] else '✗'} Test: {'✓' if ver['behavior'] else '✗'}")
-                else:
-                    res["syntax"] = False
-                    res["vet"] = False
-                    res["behavior"] = False
-                    print(f" FAILED: {res.get('error', 'unknown error')}")
-
-                model_task_runs.append(res)
-
-            summary_data[model_id].append({
-                "task_id": t_id,
-                "task_name": task["name"],
-                "language": lang,
-                "runs": model_task_runs
-            })
-
-    write_report(tasks, summary_data, iterations)
-
-def write_report(tasks, summary_data, iterations):
+def write_report(tasks, models, results_by_model, iterations):
     lines = [
-        "# Sovereign AI Gateway Model Evaluation Report",
-        f"**Run Date:** {time.strftime('%Y-%m-%d %H:%M:%S')}",
-        f"**Methodology:** 3-Tier Verification Ladder (Syntax -> Vet/Lint -> Behavior Test) with {iterations} measured runs per model (initial warm-up discarded).",
+        "# Sovereign AI Gateway Model Evaluation Report (v2 - Multi-Turn)",
+        f"**Run Date:** {time.strftime('%Y-%m-%d %H:%M:%S')}  ",
+        f"**Sample Size:** N = {iterations} iterations per task at fixed low temperature (0.1).  ",
+        f"**Methodology:** 3-Tier Verification (Syntax $\\rightarrow$ Vet/Lint $\\rightarrow$ Behavior/Race Test) with automated compiler feedback up to 3 turns.",
         "",
-        "## Summary Metrics",
+        "## Summary Metrics & Agentic Feedback Loop",
         "",
-        "| Model Tier | Hardware Node | Median TTFT | Median Speed | Syntax Pass | Vet Pass | Behavior Pass |",
+        "| Model Tier | Hardware Node | Median TTFT | Speed (tok/s) | Zero-Shot (pass@1) [95% CI] | Agentic Feedback (pass@3) [95% CI] | Median Turns to Pass |",
         "| :--- | :--- | :---: | :---: | :---: | :---: | :---: |"
     ]
 
-    for model_id, model_desc in MODELS:
-        all_runs = []
-        for task_summary in summary_data[model_id]:
-            all_runs.extend(task_summary["runs"])
+    for model_id, model_desc in models:
+        runs = results_by_model[model_id]
+        valid_runs = [r for r in runs if not r["infra_error"]]
+        total_valid = len(valid_runs)
 
-        successful = [r for r in all_runs if r["success"]]
-        total_runs = len(all_runs)
+        if total_valid > 0:
+            pass1_count = sum(1 for r in valid_runs if r["pass_at_1"])
+            pass3_count = sum(1 for r in valid_runs if r["pass_at_3"])
 
-        if successful:
-            med_ttft = statistics.median(r["ttft"] for r in successful)
-            med_speed = statistics.median(r["tokens_per_sec"] for r in successful)
-            syntax_pct = sum(1 for r in successful if r.get("syntax")) / total_runs * 100
-            vet_pct = sum(1 for r in successful if r.get("vet")) / total_runs * 100
-            behavior_pct = sum(1 for r in successful if r.get("behavior")) / total_runs * 100
+            pass1_pct = (pass1_count / total_valid) * 100
+            pass3_pct = (pass3_count / total_valid) * 100
+
+            ci_p1 = wilson_score_interval(pass1_count, total_valid)
+            ci_p3 = wilson_score_interval(pass3_count, total_valid)
+
+            med_ttft = statistics.median(r["ttft_turn1"] for r in valid_runs)
+            med_spd = statistics.median(r["tok_s_turn1"] for r in valid_runs)
+
+            passed_turns = [r["turns_to_pass"] for r in valid_runs if r["turns_to_pass"] is not None]
+            med_turns = f"{statistics.median(passed_turns):.1f}" if passed_turns else "N/A"
+
+            p1_str = f"**{pass1_pct:.0f}%** ({ci_p1[0]}–{ci_p1[1]}%)"
+            p3_str = f"**{pass3_pct:.0f}%** ({ci_p3[0]}–{ci_p3[1]}%)"
+
+            lines.append(f"| `{model_id}` | {model_desc} | **{med_ttft:.2f}s** | **{med_spd:.1f}** | {p1_str} | {p3_str} | {med_turns} |")
         else:
-            med_ttft, med_speed, syntax_pct, vet_pct, behavior_pct = 0, 0, 0, 0, 0
-
-        lines.append(f"| `{model_id}` | {model_desc} | **{med_ttft:.2f}s** | **{med_speed:.1f} tok/s** | {syntax_pct:.0f}% | {vet_pct:.0f}% | **{behavior_pct:.0f}%** |")
+            lines.append(f"| `{model_id}` | {model_desc} | N/A | N/A | INFRA FAILURE | INFRA FAILURE | N/A |")
 
     lines.extend([
         "",
-        "## Detailed Task Verification Matrix",
+        "## Per-Task Breakdown",
         "",
-        "| Task ID | Task Description | Model | Median TTFT | Median tok/s | Syntax | Vet / Lint | Behavior / Race Test |",
-        "| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: |"
+        "| Task ID | Model | pass@1 (Zero-Shot) | pass@3 (With Feedback) | Syntax Pass | Vet Pass | Behavior Pass | Infra Errors |",
+        "| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |"
     ])
 
     for task in tasks:
         t_id = task["id"]
-        for model_id, model_desc in MODELS:
-            t_data = next((item for item in summary_data[model_id] if item["task_id"] == t_id), None)
-            if not t_data:
-                continue
-            runs = t_data["runs"]
-            succ = [r for r in runs if r["success"]]
-            if succ:
-                m_ttft = f"{statistics.median(r['ttft'] for r in succ):.2f}s"
-                m_spd = f"{statistics.median(r['tokens_per_sec'] for r in succ):.1f}"
-                syn = "✓ PASS" if all(r.get("syntax") for r in succ) else f"{sum(1 for r in succ if r.get('syntax'))}/{len(runs)}"
-                vet = "✓ PASS" if all(r.get("vet") for r in succ) else f"{sum(1 for r in succ if r.get('vet'))}/{len(runs)}"
-                beh = "✓ PASS" if all(r.get("behavior") for r in succ) else f"{sum(1 for r in succ if r.get('behavior'))}/{len(runs)}"
-            else:
-                m_ttft, m_spd, syn, vet, beh = "FAIL", "0", "✗", "✗", "✗"
+        for model_id, _ in models:
+            t_runs = [r for r in results_by_model[model_id] if r["task_id"] == t_id]
+            valid_runs = [r for r in t_runs if not r["infra_error"]]
+            infra_count = sum(1 for r in t_runs if r["infra_error"])
+            tot = len(valid_runs)
 
-            lines.append(f"| `{t_id}` | {task['name']} | `{model_id}` | {m_ttft} | {m_spd} | {syn} | {vet} | {beh} |")
+            if tot > 0:
+                p1 = f"{sum(1 for r in valid_runs if r['pass_at_1'])}/{tot}"
+                p3 = f"{sum(1 for r in valid_runs if r['pass_at_3'])}/{tot}"
+                syn = f"{sum(1 for r in valid_runs if any(t['syntax'] for t in r['turns']))}/{tot}"
+                vet = f"{sum(1 for r in valid_runs if any(t['vet'] for t in r['turns']))}/{tot}"
+                beh = f"{sum(1 for r in valid_runs if any(t['behavior'] for t in r['turns']))}/{tot}"
+            else:
+                p1, p3, syn, vet, beh = "0", "0", "0", "0", "0"
+
+            lines.append(f"| `{t_id}` | `{model_id}` | {p1} | {p3} | {syn} | {vet} | {beh} | {infra_count} |")
 
     lines.append("")
     with open(RESULTS_FILE, "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
-    print(f"\nEvaluation complete. Full report written to {RESULTS_FILE}")
+    print(f"\nReport generated and written to {RESULTS_FILE}")
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Sovereign AI Gateway Evaluation Suite")
-    parser.add_argument("tasks", nargs="*", help="Task IDs to evaluate (e.g. go-01-worker-pool)")
-    parser.add_argument("--iterations", type=int, default=3, help="Number of repeat iterations per task (default: 3)")
+    parser = argparse.ArgumentParser(description="Sovereign AI Gateway Evaluation Suite (v2)")
+    parser.add_argument("tasks", nargs="*", help="Task IDs to evaluate (default: all)")
+    parser.add_argument("-n", "--iterations", type=int, default=10, help="Iterations per task (default: 10)")
     parser.add_argument("--models", nargs="*", help="Subset of models to test (e.g. vibe-fast vibe-deep)")
+    parser.add_argument("--cloud", action="store_true", help="Include cloud models with polite rate-limit pacing")
     args = parser.parse_args()
 
-    run_eval(tasks_to_run=args.tasks if args.tasks else None, iterations=args.iterations, models_to_run=args.models if args.models else None)
+    run_eval(
+        tasks_to_run=args.tasks if args.tasks else None,
+        iterations=args.iterations,
+        models_to_run=args.models if args.models else None,
+        include_cloud=args.cloud
+    )

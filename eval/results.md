@@ -1,17 +1,17 @@
-# Sovereign AI Gateway Model Evaluation Report
-**Run Date:** 2026-10-24 23:15:43
-**Methodology:** 3-Tier Verification Ladder (Syntax -> Vet/Lint -> Behavior Test) with 3 measured runs per model (initial warm-up discarded).
+# Sovereign AI Gateway Model Evaluation Report (v2 - Multi-Turn)
+**Run Date:** 2026-10-25 08:20:40  
+**Sample Size:** N = 1 iterations per task at fixed low temperature (0.1).  
+**Methodology:** 3-Tier Verification (Syntax $\rightarrow$ Vet/Lint $\rightarrow$ Behavior/Race Test) with automated compiler feedback up to 3 turns.
 
-## Summary Metrics
+## Summary Metrics & Agentic Feedback Loop
 
-| Model Tier | Hardware Node | Median TTFT | Median Speed | Syntax Pass | Vet Pass | Behavior Pass |
+| Model Tier | Hardware Node | Median TTFT | Speed (tok/s) | Zero-Shot (pass@1) [95% CI] | Agentic Feedback (pass@3) [95% CI] | Median Turns to Pass |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| `vibe-fast` | RTX 5080 (14B Q5_K_M) | **0.14s** | **72.2 tok/s** | 100% | 0% | **33%** |
-| `vibe-deep` | M2 Pro (30B MLX MoE) | **0.24s** | **58.5 tok/s** | 67% | 0% | **33%** |
+| `vibe-deep` | M2 Pro (30B MLX MoE) | **2.23s** | **26.1** | **0%** (0.0–65.8%) | **50%** (9.5–90.5%) | 2.0 |
 
-## Detailed Task Verification Matrix
+## Per-Task Breakdown
 
-| Task ID | Task Description | Model | Median TTFT | Median tok/s | Syntax | Vet / Lint | Behavior / Race Test |
-| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| `lua-01-addon-core` | WoW Addon Local Namespace & Events | `vibe-fast` | 0.14s | 72.2 | ✓ PASS | 0/3 | 1/3 |
-| `lua-01-addon-core` | WoW Addon Local Namespace & Events | `vibe-deep` | 0.24s | 58.5 | 2/3 | 0/3 | 1/3 |
+| Task ID | Model | pass@1 (Zero-Shot) | pass@3 (With Feedback) | Syntax Pass | Vet Pass | Behavior Pass | Infra Errors |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `go-01-worker-pool` | `vibe-deep` | 0/1 | 0/1 | 1/1 | 1/1 | 0/1 | 0 |
+| `lua-01-addon-core` | `vibe-deep` | 0/1 | 1/1 | 1/1 | 1/1 | 1/1 | 0 |

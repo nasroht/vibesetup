@@ -21,8 +21,8 @@ model_list:
       model: openai/qwen3-coder-30b-a3b-instruct-mlx
       api_base: "http://127.0.0.1:1235/v1"
       api_key: lm-studio
-      stream_timeout: 45
-      timeout: 120
+      stream_timeout: 75
+      timeout: 180
       max_retries: 1
       max_input_tokens: 32768
 
@@ -32,8 +32,8 @@ model_list:
       model: openai/BigBang-v1
       api_base: "http://127.0.0.1:1235/v1"
       api_key: lm-studio
-      stream_timeout: 10
-      timeout: 15
+      stream_timeout: 75
+      timeout: 3600
       max_retries: 0
       max_input_tokens: 32768
 
@@ -100,7 +100,7 @@ general_settings:
   public_routes: ["/health", "/health/readiness", "/health/liveliness"]
 
 litellm_settings:
-  request_timeout: 120
+  request_timeout: 3600
   enable_pre_call_checks: false
   callbacks: ["litellm_notify_callback.proxy_handler_instance"]
   max_budget: 15.0

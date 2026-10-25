@@ -99,6 +99,11 @@ def render_mac_litellm_config(nodes):
     
     # Tier 2: Mac M2 Pro Deep Model
     mac_m = mac_node["models"]["primary"]
+    mac_r = mac_node["models"].get("research", {})
+    r_id = mac_r.get("identifier", "BigBang-v1")
+    r_stream_timeout = mac_r.get("stream_timeout", 75)
+    r_timeout = mac_r.get("timeout", 3600)
+    r_context = mac_r.get("context_length", 32768)
     lines.extend([
         "  # Tier 2: Deep MoE Reasoning (Apple Silicon Unified Memory via JIT Dispatcher)",
         "  - model_name: vibe-deep",
@@ -114,13 +119,13 @@ def render_mac_litellm_config(nodes):
         "  # Tier 2b: Sovereign Deep Research (On-Demand JIT Swap in Unified Memory)",
         "  - model_name: vibe-research",
         "    litellm_params:",
-        "      model: openai/BigBang-v1",
+        f"      model: openai/{r_id}",
         "      api_base: \"http://127.0.0.1:1235/v1\"",
         "      api_key: lm-studio",
-        "      stream_timeout: 10",
-        "      timeout: 15",
+        f"      stream_timeout: {r_stream_timeout}",
+        f"      timeout: {r_timeout}",
         "      max_retries: 0",
-        "      max_input_tokens: 32768",
+        f"      max_input_tokens: {r_context}",
         "",
         "  # Tier 2b Cloud Backup: Gemini 3.8 Flash for Research",
         "  - model_name: vibe-research",
@@ -189,7 +194,7 @@ def render_mac_litellm_config(nodes):
         "  public_routes: [\"/health\", \"/health/readiness\", \"/health/liveliness\"]",
         "",
         "litellm_settings:",
-        "  request_timeout: 120",
+        "  request_timeout: 3600",
         "  enable_pre_call_checks: false",
         "  callbacks: [\"litellm_notify_callback.proxy_handler_instance\"]",
         "  max_budget: 15.0",

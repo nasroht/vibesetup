@@ -14,6 +14,7 @@ models:
     total_params: 30.5B
     active_params: 3.3B
     context_length: 49152
+    parallel: 1 # Concurrency budget: use parallel: 1 unless concurrent clients demand it and RAM allows (~4.8 GB per KV slot at 48k)
     port: 1234
     stream_timeout: 45
     timeout: 120

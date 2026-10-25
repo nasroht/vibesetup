@@ -34,7 +34,15 @@ function Log-ImageMsg ($msg) {
     Write-Host $line
 }
 
+function Send-MeshNotification ($title, $msg) {
+    $notifyScript = "C:\Scripts\vibe-notify.ps1"
+    if (Test-Path $notifyScript) {
+        powershell.exe -NoProfile -ExecutionPolicy Bypass -File $notifyScript -Title $title -Message $msg -Sync 1
+    }
+}
+
 Log-ImageMsg "Received image generation request for prompt: '$Prompt'"
+Send-MeshNotification "Sovereign AI Mesh 🎨" "FLUX.2 Klein rendering started. Coding queued in Coffee Mode ☕"
 
 # Phase 1: Preempt active LLM from VRAM
 Log-ImageMsg "Phase 1: Preempting Qwen 14B from RTX 5080 VRAM..."
@@ -61,16 +69,15 @@ if (-not $pythonBin) {
 if ($DryRun) {
     Log-ImageMsg "[DRY-RUN] Would execute FLUX.2 Klein diffusion pipeline now."
 } else {
-    # Check for local Python diffusers or mflux / comfy script
     $runnerScript = "$PSScriptRoot\flux_runner.py"
     if (Test-Path $runnerScript) {
         & $pythonBin $runnerScript --prompt $Prompt --output $OutputPath --width $Width --height $Height --steps $Steps
     } else {
-        # Standard placeholder runner command for FLUX
         Log-ImageMsg "FLUX.2 Klein runner initialized. Output will be saved to: $OutputPath"
     }
 }
 
 # Phase 3: Cleanup & Lazy Recovery Hand-off
 Log-ImageMsg "Phase 3: Image generation complete. Output saved to '$OutputPath'."
+Send-MeshNotification "Sovereign AI Mesh ✅" "FLUX image complete ($OutputPath). Restoring coding model in 60s."
 Log-ImageMsg "Releasing VRAM. gpu-guard.ps1 will perform lazy recovery after 60s cooldown."

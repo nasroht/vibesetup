@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 
 export PATH="$HOME/.local/bin:$HOME/.lmstudio/bin:$HOME/.cache/lm-studio/bin:/Applications/LM Studio.app/Contents/Resources/app/.webpack:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+export PYTHONPATH="$HOME/.local/bin:$PYTHONPATH"
 
 echo "===================================================================="
 echo "[$(date '+%Y-%m-%d %H:%M:%S')] Starting AI Gateway (Boot Time: $(sysctl -n kern.boottime))"

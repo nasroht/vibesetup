@@ -896,6 +896,62 @@ Host miniwin win
   ssh win "<command>"
   ```
 
+# **Request Queuing ("Coffee Mode") & Native Desktop Notifications**
+
+When local compute is temporarily occupied—such as when **FLUX.2 Klein** is actively generating an image on the RTX 5080 or the Mac M2 Pro is performing a JIT model swap between `vibe-deep` (Qwen3 30B MoE) and `vibe-research` (`BigBang-v1`)—incoming coding turns do **not** fail or abort.
+
+Instead, the mesh enters **Coffee Mode**:
+
+```mermaid
+flowchart TD
+    Client["IDE / CLI Client (OpenCode, VS Code, Mods)"] --> LiteLLM["LiteLLM Proxy Gateway (:4000)"]
+    LiteLLM --> Dispatcher["JIT Model Dispatcher (:1235 on Mac)"]
+    
+    subgraph Queuing ["Coffee Mode (< 60s)"]
+        Dispatcher -. "Hardware busy / swapping" .-> Queue["In-Memory Request Queue"]
+        Queue -. "Trigger alert" .-> Notify["Desktop Notifications (macOS Audio + Windows Toast)"]
+    end
+
+    Queue -->|"Swap finishes (<10s)"| LMStudio["LM Studio MLX / CUDA (Local Model Ready)"]
+    Queue -->|"Timeout > 60s or Game Launched"| CloudFallback["Google Gemini Flash Cloud Parachute"]
+    CloudFallback -. "litellm_notify_callback" .-> CloudNotify["Cloud Failover Toast Alert"]
+```
+
+### **1. How Coffee Mode Works**
+1. **Graceful Queuing:** The Mac JIT model dispatcher (`mac-model-dispatcher.py`) holds client connections in an in-memory queue while synchronizing model loads through an asynchronous lock (`swap_lock`).
+2. **Instant Desktop Banners & Audio Chimes:**
+   * **macOS:** Dispatches an AppleScript notification with the `Glass.aiff` chime:
+     > ☕ **Sovereign AI Mesh:** *Mac hardware busy. Your request is queued (#1) — time for coffee!*
+   * **Windows 11:** Pops a native WinRT Action Center toast banner.
+   * **Cross-Device Sync:** Notifications can sync over Tailscale SSH (`ssh mac` / `ssh win`) so you receive feedback regardless of which screen you are actively looking at.
+3. **Seamless Resumption:** The instant the swap completes or image generation finishes, the turn dequeues and streams code directly to your editor.
+4. **Safety-Net Cloud Parachute (60s Timeout):** If the wait exceeds 60 seconds (or if a game launches on Windows and closes port 1234), the dispatcher returns HTTP 503. LiteLLM immediately falls back to Google Gemini Flash pools, while `litellm_notify_callback.py` fires an informative toast:
+   > ☁️ **Sovereign AI Mesh:** *Cloud Failover Active: Routing request to Google Gemini Flash.*
+
+### **2. Notification Scripts & Usage**
+
+* **macOS (`~/.local/bin/vibe-notify.sh`):**
+  ```bash
+  vibe-notify.sh "Your request is queued (#1) — time for coffee!" "Sovereign AI Mesh ☕"
+  ```
+* **Windows (`C:\Scripts\vibe-notify.ps1`):**
+  ```powershell
+  pwsh -File C:\Scripts\vibe-notify.ps1 -Message "FLUX.2 Klein generation started. RTX 5080 dedicated." -Title "Sovereign AI Mesh 🎨"
+  ```
+* **LiteLLM Event Callback (`~/.local/bin/litellm_notify_callback.py`):**
+  Monitors pre-call and post-call failures inside LiteLLM. When a cloud model (`gemini/*` or `cloud-*`) is selected as a fallback route, it triggers an OS notification alerting you of the cloud transition.
+
+### **3. JIT Swapping Aliases (macOS)**
+To manually trigger or switch modes on `mac-llm` from your terminal or SSH:
+```bash
+# Switch to deep research mode (loads BigBang-v1 into MLX)
+vibe-research-mac
+
+# Switch back to deep coding mode (loads Qwen3-Coder-30B-A3B with 32k context)
+vibe-coding-mac
+```
+Or simply send your request to `vibe-deep` or `vibe-research` through `http://mac-llm:4000/v1` and let the dispatcher handle the swap automatically!
+
 # **Sunshine & Moonlight (Remote Vibe Coding & 120Hz Low-Latency Gaming)**
 
 Instead of traditional RDP (which requires passwords, lacks hardware gaming support, and creates isolated virtual sessions), **Sunshine** (host on Windows) and **Moonlight** (client on macOS & iOS) stream your active physical desktop and games directly over Tailscale:

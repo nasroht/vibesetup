@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
-Sovereign AI Mesh - Mac Model JIT Dispatcher & Proxy
+Sovereign AI Mesh - Mac Model JIT Dispatcher & Proxy (with Coffee Mode Queuing)
 Runs on 127.0.0.1:1235 on mac-llm.
 Intercepts requests from LiteLLM (:4000) and automatically swaps between
 vibe-deep (Qwen3-Coder-30B) and vibe-research (BigBang-v1) in LM Studio (:1234).
-Zero memory thrashing; preserves 28GB wired limit.
+Notifies user on queue delays (Coffee Mode) and triggers Cloud Parachute on 60s timeout.
 """
 
 import asyncio
@@ -46,6 +46,15 @@ def get_lms_path():
 
 LMS_BIN = get_lms_path()
 
+def send_notification(title: str, message: str):
+    """Fires native desktop banner + sound on macOS and syncs to Windows."""
+    notify_bin = os.path.expanduser("~/.local/bin/vibe-notify.sh")
+    if os.path.exists(notify_bin) and os.access(notify_bin, os.X_OK):
+        try:
+            subprocess.Popen([notify_bin, title, message, "Glass", "1"])
+        except Exception as e:
+            logger.warning(f"Failed to dispatch notification: {e}")
+
 async def check_active_model():
     """Queries LM Studio to discover currently resident model."""
     global current_loaded_model
@@ -68,46 +77,58 @@ async def check_active_model():
     return current_loaded_model
 
 async def ensure_model_loaded(target_model: str):
-    """Atomically swaps models in LM Studio if the requested model is not resident."""
+    """Atomically swaps models in LM Studio with Coffee Mode queue notifications."""
     global current_loaded_model
-    async with swap_lock:
-        active = await check_active_model()
-        if active == target_model:
-            return True
-
-        logger.info(f"Swap requested: Switching from '{active}' to '{target_model}'...")
+    if swap_lock.locked():
+        logger.info(f"Lock busy. Entering Coffee Mode (Queuing request for {target_model})...")
+        send_notification("Sovereign AI Mesh ☕", f"Model busy. Request queued for {target_model} — time for coffee!")
         
-        # 1. Unload current model
-        if active:
-            logger.info(f"Unloading current model: {active}")
-            proc_unload = await asyncio.create_subprocess_exec(
-                LMS_BIN, "unload", active,
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE
-            )
-            await proc_unload.communicate()
+    try:
+        # Wait up to 60s for lock before triggering cloud parachute
+        async with asyncio.timeout(60):
+            async with swap_lock:
+                active = await check_active_model()
+                if active == target_model:
+                    return True
 
-        # 2. Load target model
-        logger.info(f"Loading target model: {target_model}")
-        if target_model == DEEP_MODEL_ID:
-            load_args = [LMS_BIN, "load", target_model, "--gpu", "max", "--context-length", "32768", "-y"]
-        else:
-            load_args = [LMS_BIN, "load", target_model, "--gpu", "max", "-y"]
+                logger.info(f"Swap requested: Switching from '{active}' to '{target_model}'...")
+                send_notification("Sovereign AI Mesh 🔄", f"Swapping memory to {target_model} (~10s)...")
+                
+                # 1. Unload current model
+                if active:
+                    logger.info(f"Unloading current model: {active}")
+                    proc_unload = await asyncio.create_subprocess_exec(
+                        LMS_BIN, "unload", active,
+                        stdout=asyncio.subprocess.PIPE,
+                        stderr=asyncio.subprocess.PIPE
+                    )
+                    await proc_unload.communicate()
 
-        proc_load = await asyncio.create_subprocess_exec(
-            *load_args,
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.PIPE
-        )
-        stdout, stderr = await proc_load.communicate()
-        if proc_load.returncode == 0:
-            current_loaded_model = target_model
-            logger.info(f"Model successfully loaded: {target_model}")
-            return True
-        else:
-            err_msg = stderr.decode("utf-8", errors="ignore")
-            logger.error(f"Failed to load {target_model}: {err_msg}")
-            return False
+                # 2. Load target model
+                logger.info(f"Loading target model: {target_model}")
+                if target_model == DEEP_MODEL_ID:
+                    load_args = [LMS_BIN, "load", target_model, "--gpu", "max", "--context-length", "32768", "-y"]
+                else:
+                    load_args = [LMS_BIN, "load", target_model, "--gpu", "max", "-y"]
+
+                proc_load = await asyncio.create_subprocess_exec(
+                    *load_args,
+                    stdout=asyncio.subprocess.PIPE,
+                    stderr=asyncio.subprocess.PIPE
+                )
+                stdout, stderr = await proc_load.communicate()
+                if proc_load.returncode == 0:
+                    current_loaded_model = target_model
+                    logger.info(f"Model successfully loaded: {target_model}")
+                    return True
+                else:
+                    err_msg = stderr.decode("utf-8", errors="ignore")
+                    logger.error(f"Failed to load {target_model}: {err_msg}")
+                    return False
+    except asyncio.TimeoutError:
+        logger.error(f"Queue timeout (60s) reached waiting for {target_model}. Triggering Cloud Parachute...")
+        send_notification("Sovereign AI Mesh ☁️", f"Queue timeout (60s). Escalating to Google Gemini Flash...")
+        return False
 
 async def proxy_handler(request: web.Request):
     """Forwards incoming requests to LM Studio, automatically triggering JIT swap if needed."""
@@ -175,6 +196,6 @@ def create_app():
     return app
 
 if __name__ == "__main__":
-    logger.info(f"Starting Sovereign Mac Model Dispatcher on 127.0.0.1:{DISPATCHER_PORT}...")
+    logger.info(f"Starting Sovereign Mac Model Dispatcher on 127.0.0.1:{DISPATCHER_PORT} (Coffee Mode Enabled)...")
     app = create_app()
     web.run_app(app, host="127.0.0.1", port=DISPATCHER_PORT, print=False)

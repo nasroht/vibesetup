@@ -1,6 +1,7 @@
 # ==============================================================================
 # Sovereign AI Mesh - Intelligent GPU & VRAM Guard for Windows (miniwin)
 # Declarative, JSON-configured game eviction and lazy recovery engine.
+# Includes Coffee Mode notifications and cross-device mesh alerts.
 # ==============================================================================
 
 # Single-instance mutex so boot tasks and login tasks never duplicate the watcher
@@ -31,7 +32,6 @@ $ConfigFile = if (Test-Path "$PSScriptRoot\guard.miniwin.json") {
 if ($ConfigFile) {
     $cfg = Get-Content $ConfigFile -Raw | ConvertFrom-Json
 } else {
-    # Fallback in-memory defaults
     $cfg = [PSCustomObject]@{
         required_free_vram_mb = 11000
         model_key = "qwen2.5-coder-14b-instruct@q5_k_m"
@@ -50,6 +50,16 @@ function Log-Msg ($msg) {
     $line = "[$((Get-Date).ToString('yyyy-MM-dd HH:mm:ss'))] $msg"
     Write-Host $line
     Add-Content -Path $LogFile -Value $line -Encoding UTF8 -ErrorAction SilentlyContinue
+}
+
+function Send-MeshNotification ($title, $msg) {
+    $notifyScript = "C:\Scripts\vibe-notify.ps1"
+    if (Test-Path $notifyScript) {
+        Start-Job -ScriptBlock {
+            param($s, $t, $m)
+            powershell.exe -NoProfile -ExecutionPolicy Bypass -File $s -Title $t -Message $m -Sync 1
+        } -ArgumentList $notifyScript, $title, $msg | Out-Null
+    }
 }
 
 function Get-FreeVRAM {
@@ -112,6 +122,7 @@ while ($true) {
         $LastBusyTime = Get-Date
         if ($ServerActive) {
             Log-Msg "$busyReason -> Stopping LM Studio Server & freeing 100% VRAM. Instant failover active."
+            Send-MeshNotification "Sovereign AI Mesh 🎮" "$busyReason. Freeing RTX 5080 — coding routed to Mac."
             lms unload --all 2>$null
             lms server stop 2>$null
             $ServerActive = $false
@@ -142,8 +153,8 @@ while ($true) {
                     lms load $cfg.model_key --identifier $cfg.model_identifier --gpu max --context-length $cfg.context_length --parallel 1 -y 2>$null
                     $ServerActive = $true
                     Log-Msg "LM Studio Server active on 0.0.0.0:1234 ($($cfg.model_identifier) loaded)."
+                    Send-MeshNotification "Sovereign AI Mesh ⚡" "RTX 5080 speed node restored ($($cfg.model_identifier) loaded)."
                 } else {
-                    # Log periodically if starved
                     if (-not $LastCooldownLogged -or ((Get-Date) - $LastCooldownLogged).TotalSeconds -ge 30) {
                         Log-Msg "Waiting for VRAM: Only $freeVram MB free (need $($cfg.required_free_vram_mb) MB). Mesh failover active."
                         $LastCooldownLogged = Get-Date

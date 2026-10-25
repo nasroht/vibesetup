@@ -191,6 +191,7 @@ def render_mac_litellm_config(nodes):
         "litellm_settings:",
         "  request_timeout: 120",
         "  enable_pre_call_checks: false",
+        "  callbacks: [\"litellm_notify_callback.proxy_handler_instance\"]",
         "  max_budget: 15.0",
         "  budget_duration: 30d",
         "  success_callback: [\"spend_logs\"]",
@@ -583,7 +584,7 @@ def deploy_configs():
         scripts_dir = "C:\\Scripts"
         try:
             os.makedirs(scripts_dir, exist_ok=True)
-            for f in ["gpu-guard.ps1", "guard.miniwin.json", "vibe-image.ps1"]:
+            for f in ["gpu-guard.ps1", "guard.miniwin.json", "vibe-image.ps1", "vibe-notify.ps1"]:
                 s = os.path.join(TEMPLATES_DIR, f)
                 if os.path.exists(s):
                     shutil.copy2(s, os.path.join(scripts_dir, f))
@@ -642,6 +643,14 @@ def deploy_configs():
             shutil.copy2(src_swap_mode, dst_swap_mode)
             os.chmod(dst_swap_mode, 0o755)
             print(f"Deployed -> {dst_swap_mode}")
+
+        for script_name in ["vibe-notify.sh", "litellm_notify_callback.py"]:
+            s = os.path.join(TEMPLATES_DIR, script_name)
+            d = os.path.join(local_bin, script_name)
+            if os.path.exists(s):
+                shutil.copy2(s, d)
+                os.chmod(d, 0o755)
+                print(f"Deployed -> {d}")
 
         src_disp_plist = os.path.join(TEMPLATES_DIR, "com.vibesetup.model-dispatcher.plist")
         dst_disp_plist = os.path.join(launch_agents, "com.vibesetup.model-dispatcher.plist")

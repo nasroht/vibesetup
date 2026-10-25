@@ -102,6 +102,7 @@ general_settings:
 litellm_settings:
   request_timeout: 120
   enable_pre_call_checks: false
+  callbacks: ["litellm_notify_callback.proxy_handler_instance"]
   max_budget: 15.0
   budget_duration: 30d
   success_callback: ["spend_logs"]

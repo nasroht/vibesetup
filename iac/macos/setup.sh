@@ -64,13 +64,18 @@ if command -v uv >/dev/null 2>&1; then
 fi
 
 # 7. Deprecated Peripherals Cleanup (Deskflow & KDE Connect)
-if [ -d "/Applications/Deskflow.app" ] || [ -d "/Applications/KDE Connect.app" ]; then
-    echo "--> Purging deprecated Deskflow and KDE Connect peripherals..."
-    pkill -9 -f Deskflow 2>/dev/null || true
-    pkill -9 -f kdeconnect 2>/dev/null || true
-    brew uninstall --cask kde-connect 2>/dev/null || true
-    rm -rf "/Applications/Deskflow.app" "/Applications/KDE Connect.app"
-    rm -rf "$HOME/Library/Application Support/Deskflow" "$HOME/.config/deskflow" "$HOME/.config/kdeconnect"
-fi
+echo "--> Cleaning deprecated peripherals & login items..."
+pkill -9 -f Deskflow 2>/dev/null || true
+pkill -9 -f kdeconnect 2>/dev/null || true
+brew uninstall --cask kde-connect 2>/dev/null || true
+rm -rf "/Applications/Deskflow.app" "/Applications/KDE Connect.app"
+rm -rf "$HOME/Library/Application Support/Deskflow" "$HOME/.config/deskflow" "$HOME/.config/kdeconnect"
+
+# Remove from macOS Login Items
+osascript -e 'tell application "System Events" to repeat with item_name in {"Deskflow", "KDE Connect"}
+    try
+        delete login item item_name
+    end try
+end repeat' 2>/dev/null || true
 
 echo "=== macOS Provisioning Complete ==="

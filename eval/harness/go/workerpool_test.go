@@ -1,10 +1,12 @@
-package workerpool
+package workerpool_test
 
 import (
 	"context"
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"evaltask"
 )
 
 // TestWorkerPoolConcurrency verifies that the worker pool processes 1,000 tasks
@@ -18,10 +20,9 @@ func TestWorkerPoolConcurrency(t *testing.T) {
 
 	var processedJobs atomic.Int64
 
-	// Try New or NewPool constructor
-	pool := New(numWorkers, numJobs)
+	pool := workerpool.New(numWorkers, numJobs)
 	if pool == nil {
-		t.Fatal("Expected non-nil Pool from New()")
+		t.Fatal("Expected non-nil Pool from workerpool.New()")
 	}
 
 	pool.Start(ctx)
@@ -51,7 +52,7 @@ func TestWorkerPoolConcurrency(t *testing.T) {
 func TestWorkerPoolCancellation(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 
-	pool := New(4, 100)
+	pool := workerpool.New(4, 100)
 	if pool == nil {
 		t.Fatal("Expected non-nil Pool")
 	}

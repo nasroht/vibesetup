@@ -76,8 +76,8 @@ func (p *Pool) Stop() error {
 	p.stopped = true
 	p.mu.Unlock()
 
-	p.cancel()
 	close(p.tasks)
 	p.wg.Wait()
+	p.cancel()
 	return nil
 }

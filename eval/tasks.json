@@ -3,7 +3,7 @@
     "id": "go-01-worker-pool",
     "language": "go",
     "name": "Go Concurrent Worker Pool",
-    "prompt": "Write a complete Go package `workerpool` with a `Pool` struct that manages a fixed number of workers. It MUST implement `New(numWorkers int, taskQueueSize int) *Pool`, `Submit(task func() error) error`, `Start(ctx context.Context)`, and `Stop() error`. Ensure proper synchronization, zero data races, graceful shutdown upon context cancellation, and include table-driven tests."
+    "prompt": "Write a complete Go package `workerpool` with exact package declaration `package workerpool`.\nIt MUST declare the following types and method signatures:\n  - `type Pool struct { ... }`\n  - `func New(numWorkers int, taskQueueSize int) *Pool`\n  - `func (p *Pool) Start(ctx context.Context)`\n  - `func (p *Pool) Submit(task func() error) error`\n  - `func (p *Pool) Stop() error`\nSemantics:\n  - `New` initializes a pool with `numWorkers` concurrent worker goroutines and a task queue channel of `taskQueueSize`.\n  - `Start(ctx)` launches the worker goroutines. Workers process submitted tasks until `Stop()` is called or `ctx` is cancelled.\n  - `Submit(task)` enqueues a task for execution. Returns an error if the pool has already been stopped.\n  - `Stop()` cancels context, waits for all active tasks/workers to finish, closes channels, and returns nil.\nRequirements: Zero data races under `go test -race`, zero deadlocks, thread-safe synchronization with `sync.Mutex` / `sync.WaitGroup`. Output only the complete Go source code in a ```go code block."
   },
   {
     "id": "go-02-rate-limiter",
@@ -39,7 +39,7 @@
     "id": "lua-01-addon-core",
     "language": "lua",
     "name": "WoW Addon Local Namespace & Events",
-    "prompt": "Write a modern World of Warcraft addon core file. It MUST extract the private namespace via `local addonName, addon = ...`, avoid polluting `_G`, register `PLAYER_LOGIN` and `PLAYER_LOGOUT`, and initialize default SavedVariables."
+    "prompt": "Write a World of Warcraft 11.x addon core file.\nRequirements:\n  1. Extract the private addon namespace at the very top:\n     `local addonName, addon = ...`\n  2. Declare default SavedVariables if not already defined:\n     `EvalTestAddonDB = EvalTestAddonDB or { enabled = true, version = 1 }`\n  3. Create an event listening frame:\n     `local frame = CreateFrame(\"Frame\", \"EvalTestAddonFrame\")`\n  4. Register events `PLAYER_LOGIN` and `PLAYER_LOGOUT`.\n  5. In the `OnEvent` script handler:\n     - On `PLAYER_LOGIN`: set `addon.isLoaded = true` and print a message to `DEFAULT_CHAT_FRAME:AddMessage(addonName .. \" loaded\")`.\n     - On `PLAYER_LOGOUT`: set `addon.isLoaded = false`.\n  6. CRITICAL: Do NOT leak any global variables into `_G` (other than the designated `EvalTestAddonDB` SavedVariable). All helper variables, frames, and tables must be declared `local`.\nOutput only the Lua source code in a single ```lua code block."
   },
   {
     "id": "lua-02-combat-log",

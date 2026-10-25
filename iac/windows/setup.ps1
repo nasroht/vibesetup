@@ -95,5 +95,10 @@ if (Get-Command winget -ErrorAction SilentlyContinue) {
         winget uninstall --id KDE.KDEConnect --silent --accept-source-agreements 2>$null | Out-Null
     }
 }
+if (Test-Path "C:\Program Files\KDE Connect\uninstall.exe") {
+    Write-Host "--> Executing KDE Connect silent uninstaller..." -ForegroundColor Yellow
+    Start-Process -FilePath "C:\Program Files\KDE Connect\uninstall.exe" -ArgumentList "/S" -Wait
+    Remove-Item -Recurse -Force "C:\Program Files\KDE Connect" -ErrorAction SilentlyContinue
+}
 
 Write-Host "=== Windows Node ($Node) Provisioning Complete ===" -ForegroundColor Green

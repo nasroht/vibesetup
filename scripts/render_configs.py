@@ -592,7 +592,8 @@ def deploy_configs():
             win_files = [
                 "gpu-guard.ps1", "guard.miniwin.json", "vibe-image.ps1", "vibe-notify.ps1",
                 "vibe-img.ps1", "flux_runner.py", "cheatsheet.ps1", "cheatsheet.json",
-                "cheatsheet.html", "hyprland-workspaces.ahk"
+                "cheatsheet.html", "hyprland-workspaces.ahk", "vibe-sync.ps1",
+                "vibe-server.py", "start-vibe-server.ps1"
             ]
             for f in win_files:
                 s = os.path.join(TEMPLATES_DIR, f)
@@ -611,7 +612,11 @@ def deploy_configs():
                     f.write('@powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\\Scripts\\cheatsheet.ps1" %*\n')
                 with open(os.path.join(scoop_shims, "cheatsheet.ps1"), "w", encoding="utf-8") as f:
                     f.write('& "C:\\Scripts\\cheatsheet.ps1" @args\n')
-                print(f"Deployed Scoop shims -> {scoop_shims} (vibe-img, cheatsheet)")
+                with open(os.path.join(scoop_shims, "vibe-sync.cmd"), "w", encoding="utf-8") as f:
+                    f.write('@powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\\Scripts\\vibe-sync.ps1" %*\n')
+                with open(os.path.join(scoop_shims, "vibe-sync.ps1"), "w", encoding="utf-8") as f:
+                    f.write('& "C:\\Scripts\\vibe-sync.ps1" @args\n')
+                print(f"Deployed Scoop shims -> {scoop_shims} (vibe-img, cheatsheet, vibe-sync)")
         except Exception as e:
             print(f"Notice: C:\\Scripts deployment skipped ({e})")
 
@@ -688,6 +693,12 @@ def deploy_configs():
             os.chmod(d, 0o755)
             print(f"Deployed -> {d}")
 
+        if os.path.exists(os.path.join(TEMPLATES_DIR, "vibe-sync.sh")):
+            d = os.path.join(local_bin, "vibe-sync")
+            shutil.copy2(os.path.join(TEMPLATES_DIR, "vibe-sync.sh"), d)
+            os.chmod(d, 0o755)
+            print(f"Deployed -> {d}")
+
         # Deploy cheatsheet assets to ~/.local/share/vibesetup
         share_dir = os.path.join(home, ".local", "share", "vibesetup")
         os.makedirs(share_dir, exist_ok=True)
@@ -713,6 +724,23 @@ def deploy_configs():
         if os.path.exists(src_disp_plist):
             shutil.copy2(src_disp_plist, dst_disp_plist)
             print(f"Deployed -> {dst_disp_plist}")
+
+    # Git post-merge hook to auto-deploy configs whenever git pull happens
+    git_dir = os.path.join(REPO_ROOT, ".git")
+    if os.path.exists(git_dir):
+        hooks_dir = os.path.join(git_dir, "hooks")
+        os.makedirs(hooks_dir, exist_ok=True)
+        post_merge = os.path.join(hooks_dir, "post-merge")
+        with open(post_merge, "w", encoding="utf-8") as f:
+            if sys.platform == "win32":
+                f.write('#!/bin/sh\npython scripts/render_configs.py --deploy\n')
+            else:
+                f.write('#!/bin/sh\npython3 scripts/render_configs.py --deploy\n')
+        try:
+            os.chmod(post_merge, 0o755)
+        except Exception:
+            pass
+        print(f"Configured Git post-merge auto-deployment hook -> {post_merge}")
 
 def main():
     print("=== Sovereign AI Mesh Config Renderer ===")

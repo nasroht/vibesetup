@@ -1,0 +1,551 @@
+#!/usr/bin/env python3
+"""
+vibe-server.py - Sovereign AI Mesh Mobile & Web API Gateway for vibe-img
+Serves FLUX.2 Klein generation over Tailscale to iOS Shortcuts, Android, and Web browsers.
+"""
+
+import os
+import sys
+import json
+import time
+import uuid
+import shutil
+import urllib.parse
+import subprocess
+from pathlib import Path
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+
+PORT = int(os.environ.get("VIBE_SERVER_PORT", 8800))
+TEMP_DIR = Path("C:/Temp/vibe-server")
+TEMP_DIR.mkdir(parents=True, exist_ok=True)
+LOG_FILE = Path("C:/Scripts/vibe-server.log")
+SCRIPT_PATH = Path("C:/Scripts/vibe-img.ps1")
+if not SCRIPT_PATH.exists():
+    # Fallback to local template if running from repo
+    SCRIPT_PATH = Path(__file__).parent / "vibe-img.ps1"
+
+def server_log(msg: str):
+    line = f"[{time.strftime('%Y-%m-%d %H:%M:%S')}] [vibe-server] {msg}\n"
+    if sys.stdout is not None:
+        try:
+            sys.stdout.write(line)
+            sys.stdout.flush()
+        except Exception:
+            pass
+    try:
+        with open(LOG_FILE, "a", encoding="utf-8") as f:
+            f.write(line)
+    except Exception:
+        pass
+
+HTML_TEMPLATE = """<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sovereign AI Diffusion | RTX 5080</title>
+    <style>
+        :root {
+            --bg: #0d1117;
+            --card-bg: #161b22;
+            --border: #30363d;
+            --accent: #58a6ff;
+            --accent-glow: rgba(88, 166, 255, 0.25);
+            --text: #e6edf3;
+            --text-muted: #8b949e;
+            --success: #3fb950;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .container {
+            width: 100%;
+            max-width: 520px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        header {
+            text-align: center;
+            margin-top: 8px;
+            margin-bottom: 4px;
+        }
+        header h1 {
+            font-size: 1.4rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        header p {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(63, 185, 80, 0.15);
+            border: 1px solid rgba(63, 185, 80, 0.3);
+            color: var(--success);
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-top: 6px;
+        }
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            background: var(--success);
+            border-radius: 50%;
+            box-shadow: 0 0 6px var(--success);
+        }
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 16px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+        }
+        label {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+        }
+        textarea {
+            width: 100%;
+            height: 90px;
+            background: #090d13;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px;
+            color: var(--text);
+            font-size: 0.95rem;
+            resize: none;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        textarea:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+        .pill-group {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 14px;
+            overflow-x: auto;
+            padding-bottom: 4px;
+        }
+        .pill {
+            flex: 1;
+            min-width: 90px;
+            background: #090d13;
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            border-radius: 10px;
+            padding: 8px 10px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+        .pill.active {
+            background: var(--accent);
+            color: #0d1117;
+            border-color: var(--accent);
+            box-shadow: 0 2px 10px var(--accent-glow);
+        }
+        button.btn-primary {
+            width: 100%;
+            background: #238636;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            padding: 14px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        button.btn-primary:active {
+            transform: scale(0.98);
+        }
+        button.btn-primary:disabled {
+            background: #21262d;
+            color: var(--text-muted);
+            cursor: not-allowed;
+        }
+        #result-card {
+            display: none;
+            flex-direction: column;
+            gap: 12px;
+            text-align: center;
+        }
+        #preview-img {
+            width: 100%;
+            border-radius: 12px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+            max-height: 500px;
+            object-fit: contain;
+            background: #000;
+        }
+        .btn-action {
+            display: inline-block;
+            background: #21262d;
+            border: 1px solid var(--border);
+            color: var(--text);
+            text-decoration: none;
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-align: center;
+        }
+        .shortcut-banner {
+            background: rgba(88, 166, 255, 0.08);
+            border: 1px dashed rgba(88, 166, 255, 0.3);
+            border-radius: 12px;
+            padding: 12px;
+            font-size: 0.8rem;
+            line-height: 1.4;
+        }
+        .shortcut-banner a {
+            color: var(--accent);
+            text-decoration: none;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎨 vibe-img Mobile</h1>
+            <p>FLUX.2 Klein on RTX 5080 Speed Node</p>
+            <div class="status-badge">
+                <span class="status-dot"></span>
+                <span>Tailscale Mesh: Connected</span>
+            </div>
+        </header>
+
+        <div class="card">
+            <label>Mode</label>
+            <div class="pill-group" id="mode-group">
+                <div class="pill active" data-mode="wallpaper" data-ratio="9:16">📱 Phone 9:16</div>
+                <div class="pill" data-mode="wallpaper" data-ratio="16:9">🖥️ Desktop 16:9</div>
+                <div class="pill" data-mode="generate" data-ratio="1:1">⏹️ Square 1:1</div>
+                <div class="pill" data-mode="icon" data-ratio="1:1">🛡️ Icon (.ico)</div>
+            </div>
+
+            <label>Prompt</label>
+            <textarea id="prompt-input" placeholder="e.g. Cyberpunk rain-soaked street in Neo-Tokyo with glowing neon ramen shop, cinematic photorealistic lighting..."></textarea>
+
+            <button id="gen-btn" class="btn-primary" onclick="submitGen()">
+                <span id="btn-text">⚡ Generate Diffusion</span>
+            </button>
+        </div>
+
+        <div class="card" id="result-card">
+            <label>Rendered Asset</label>
+            <img id="preview-img" src="" alt="Result" />
+            <div style="display:flex; gap:8px;">
+                <a id="download-btn" class="btn-action" style="flex:1;" download="vibe-image.png">📥 Save Image</a>
+                <button class="btn-action" style="flex:1;" onclick="shareImage()">📲 Share / Save</button>
+            </div>
+        </div>
+
+        <div class="shortcut-banner">
+            💡 <strong>iOS Shortcut Setup:</strong> Make a shortcut with <em>"Get Contents of URL"</em> pointed to:
+            <code style="display:block; margin:6px 0; background:#000; padding:6px; border-radius:6px; word-break:break-all;" id="api-url">http://NODE_IP:8800/generate?prompt=[Text]&ratio=9:16</code>
+            And immediately follow with <strong>"Save to Photo Album"</strong> or <strong>"Set Wallpaper"</strong>!
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('api-url').textContent = window.location.origin + '/generate?prompt=[Prompt]&ratio=9:16&mode=wallpaper';
+
+        const pills = document.querySelectorAll('#mode-group .pill');
+        let selectedMode = "wallpaper";
+        let selectedRatio = "9:16";
+
+        pills.forEach(p => {
+            p.addEventListener('click', () => {
+                pills.forEach(x => x.classList.remove('active'));
+                p.classList.add('active');
+                selectedMode = p.dataset.mode;
+                selectedRatio = p.dataset.ratio;
+            });
+        });
+
+        let currentBlobUrl = null;
+
+        async function submitGen() {
+            const prompt = document.getElementById('prompt-input').value.trim();
+            if (!prompt) {
+                alert("Please enter a prompt!");
+                return;
+            }
+
+            const btn = document.getElementById('gen-btn');
+            const btnText = document.getElementById('btn-text');
+            const resCard = document.getElementById('result-card');
+            const preview = document.getElementById('preview-img');
+            const downloadBtn = document.getElementById('download-btn');
+
+            btn.disabled = true;
+            btnText.textContent = "⏳ Generating on RTX 5080...";
+
+            try {
+                const url = `/generate?prompt=${encodeURIComponent(prompt)}&mode=${selectedMode}&ratio=${selectedRatio}`;
+                const res = await fetch(url);
+                if (!res.ok) {
+                    throw new Error("HTTP error " + res.status);
+                }
+                const blob = await res.blob();
+                if (currentBlobUrl) URL.revokeObjectURL(currentBlobUrl);
+                currentBlobUrl = URL.createObjectURL(blob);
+
+                preview.src = currentBlobUrl;
+                downloadBtn.href = currentBlobUrl;
+                downloadBtn.download = `vibe-${selectedMode}-${Date.now()}.png`;
+
+                resCard.style.display = 'flex';
+                resCard.scrollIntoView({ behavior: 'smooth' });
+            } catch (err) {
+                alert("Generation error: " + err.message);
+            } finally {
+                btn.disabled = false;
+                btnText.textContent = "⚡ Generate Diffusion";
+            }
+        }
+
+        async function shareImage() {
+            if (!currentBlobUrl) return;
+            try {
+                const blob = await fetch(currentBlobUrl).then(r => r.blob());
+                const file = new File([blob], "vibe-render.png", { type: "image/png" });
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                    await navigator.share({
+                        files: [file],
+                        title: "vibe-img Render",
+                        text: "Generated with FLUX.2 Klein on RTX 5080"
+                    });
+                } else {
+                    const a = document.getElementById('download-btn');
+                    a.click();
+                }
+            } catch (e) {
+                console.log(e);
+            }
+        }
+    </script>
+</body>
+</html>
+"""
+
+class VibeImgServer(BaseHTTPRequestHandler):
+    def log_message(self, format, *args):
+        server_log(format % args)
+
+    def do_GET(self):
+        parsed = urllib.parse.urlparse(self.path)
+        path = parsed.path
+        query = urllib.parse.parse_qs(parsed.query)
+
+        if path == "/" or path == "/index.html":
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.end_headers()
+            self.wfile.write(HTML_TEMPLATE.encode("utf-8"))
+            return
+
+        elif path == "/health" or path == "/status":
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            gpu_info = "RTX 5080 (16GB GDDR7)"
+            data = {
+                "status": "ready",
+                "node": "miniwin",
+                "device": gpu_info,
+                "engine": "FLUX.2 Klein 4B",
+                "supported_ratios": ["9:16", "16:9", "1:1", "4:3", "21:9"],
+                "supported_modes": ["wallpaper", "generate", "icon", "edit"]
+            }
+            self.wfile.write(json.dumps(data, indent=2).encode("utf-8"))
+            return
+
+        elif path == "/generate" or path == "/wallpaper":
+            prompt = query.get("prompt", [None])[0]
+            if not prompt:
+                self.send_error(400, "Missing mandatory 'prompt' query parameter.")
+                return
+
+            mode = query.get("mode", ["wallpaper" if path == "/wallpaper" else "generate"])[0]
+            ratio = query.get("ratio", ["9:16"])[0]
+            steps = query.get("steps", ["4"])[0]
+
+            self.handle_generation(prompt=prompt, mode=mode, ratio=ratio, steps=steps)
+            return
+
+        else:
+            self.send_error(404, "Endpoint not found.")
+
+    def do_POST(self):
+        parsed = urllib.parse.urlparse(self.path)
+        path = parsed.path
+
+        if path == "/generate" or path == "/wallpaper":
+            content_len = int(self.headers.get("Content-Length", 0))
+            body = self.rfile.read(content_len)
+            try:
+                data = json.loads(body.decode("utf-8"))
+            except Exception:
+                data = {}
+
+            prompt = data.get("prompt")
+            if not prompt:
+                self.send_error(400, "Missing 'prompt' in JSON request body.")
+                return
+
+            mode = data.get("mode", "wallpaper" if path == "/wallpaper" else "generate")
+            ratio = data.get("ratio", "9:16")
+            steps = str(data.get("steps", 4))
+
+            self.handle_generation(prompt=prompt, mode=mode, ratio=ratio, steps=steps)
+            return
+
+        elif path == "/edit":
+            # Image editing endpoint with base64 input
+            content_len = int(self.headers.get("Content-Length", 0))
+            body = self.rfile.read(content_len)
+            try:
+                data = json.loads(body.decode("utf-8"))
+            except Exception:
+                data = {}
+
+            prompt = data.get("prompt")
+            img_b64 = data.get("image")
+            if not prompt or not img_b64:
+                self.send_error(400, "Missing 'prompt' or 'image' (base64) in request body.")
+                return
+
+            import base64
+            job_id = uuid.uuid4().hex[:8]
+            job_dir = TEMP_DIR / job_id
+            job_dir.mkdir(parents=True, exist_ok=True)
+            input_file = job_dir / "input.png"
+
+            try:
+                if "," in img_b64:
+                    img_b64 = img_b64.split(",", 1)[1]
+                input_file.write_bytes(base64.b64decode(img_b64))
+
+                output_file = job_dir / "edited.png"
+                self.run_ps_vibe(mode="edit", prompt=prompt, output=output_file, ratio="1:1", steps="4", input_path=input_file)
+
+                if output_file.exists():
+                    self.send_file(output_file, "image/png")
+                else:
+                    self.send_error(500, "Edit pipeline failed to produce image.")
+            finally:
+                shutil.rmtree(job_dir, ignore_errors=True)
+            return
+
+        else:
+            self.send_error(404, "Endpoint not found.")
+
+    def handle_generation(self, prompt, mode, ratio, steps):
+        job_id = uuid.uuid4().hex[:8]
+        job_dir = TEMP_DIR / job_id
+        job_dir.mkdir(parents=True, exist_ok=True)
+        ext = ".ico" if mode == "icon" else ".png"
+        output_file = job_dir / f"output{ext}"
+
+        try:
+            self.run_ps_vibe(mode=mode, prompt=prompt, output=output_file, ratio=ratio, steps=steps)
+            
+            # Icon mode may also produce output.png or output.ico
+            if not output_file.exists():
+                fallback = job_dir / "output.png"
+                if fallback.exists():
+                    output_file = fallback
+
+            if output_file.exists():
+                mime = "image/x-icon" if output_file.suffix == ".ico" else "image/png"
+                self.send_file(output_file, mime)
+            else:
+                self.send_error(500, "vibe-img did not produce output asset.")
+        except Exception as e:
+            self.send_error(500, f"Internal execution error: {str(e)}")
+        finally:
+            shutil.rmtree(job_dir, ignore_errors=True)
+
+    def run_ps_vibe(self, mode, prompt, output, ratio, steps, input_path=None):
+        cmd = [
+            "powershell.exe",
+            "-NoProfile",
+            "-ExecutionPolicy", "Bypass",
+            "-File", str(SCRIPT_PATH),
+            mode,
+            "-Prompt", prompt,
+            "-Output", str(output),
+            "-Ratio", ratio,
+            "-Steps", str(steps)
+        ]
+        if input_path:
+            cmd.extend(["-InputPath", str(input_path)])
+
+        server_log(f"Running: {' '.join(cmd)}")
+
+        res = subprocess.run(cmd, capture_output=True, text=True)
+        if res.returncode != 0:
+            server_log(f"Error: {res.stderr}")
+            raise RuntimeError(f"vibe-img exited with code {res.returncode}: {res.stderr.strip()}")
+
+    def send_file(self, file_path: Path, content_type: str):
+        content = file_path.read_bytes()
+        self.send_response(200)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(content)))
+        self.send_header("Content-Disposition", f'inline; filename="{file_path.name}"')
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.end_headers()
+        self.wfile.write(content)
+
+def main():
+    server = ThreadingHTTPServer(("0.0.0.0", PORT), VibeImgServer)
+    server_log(f"============================================================")
+    server_log(f"vibe-img Mobile Gateway running on http://0.0.0.0:{PORT}")
+    server_log(f"Tailscale address: http://100.92.178.17:{PORT}")
+    server_log(f"iOS Shortcut endpoint: http://100.92.178.17:{PORT}/generate?prompt=...&ratio=9:16")
+    server_log(f"============================================================")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        server_log("Shutting down vibe-img server...")
+        server.shutdown()
+
+if __name__ == "__main__":
+    main()

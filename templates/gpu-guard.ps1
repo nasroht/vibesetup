@@ -70,6 +70,19 @@ function Get-FreeVRAM {
     return 0
 }
 
+function Ensure-VibeServer {
+    $vibeProc = Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -like "*vibe-server.py*" }
+    if (-not $vibeProc) {
+        $serverScript = "C:\Scripts\vibe-server.py"
+        if (Test-Path $serverScript) {
+            $py = (Get-Command python.exe -ErrorAction SilentlyContinue).Source
+            if (-not $py) { $py = "python.exe" }
+            Start-Process -FilePath $py -ArgumentList "`"$serverScript`"" -WindowStyle Hidden
+            Log-Msg "vibe-img mobile gateway auto-started in background."
+        }
+    }
+}
+
 function Test-GameOrExclusiveWorkload {
     # 1. Check known process names (Games + Image Generation Pipelines)
     if ($cfg.target_games) {
@@ -111,10 +124,20 @@ $ServerActive = [bool]((& lms ps 2>$null) -match $cfg.model_identifier)
 $initialFree = Get-FreeVRAM
 $LastBusyTime = $null
 $LastCooldownLogged = $null
+$LastVibeCheck = $null
+
+# Ensure vibe-img mobile server is running hands-off on boot
+Ensure-VibeServer
+$LastVibeCheck = Get-Date
 
 Log-Msg "=== GPU Guard Started (miniwin, PID: $PID, Active: $ServerActive, FreeVRAM: $initialFree MB, Cooldown: $($cfg.resume_after_seconds)s) ==="
 
 while ($true) {
+    if (-not $LastVibeCheck -or ((Get-Date) - $LastVibeCheck).TotalSeconds -ge 60) {
+        Ensure-VibeServer
+        $LastVibeCheck = Get-Date
+    }
+
     $busyReason = Test-GameOrExclusiveWorkload
     $freeVram = Get-FreeVRAM
 

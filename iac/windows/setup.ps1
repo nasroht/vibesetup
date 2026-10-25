@@ -66,6 +66,15 @@ $principal = New-ScheduledTaskPrincipal -UserId "SYSTEM" -LogonType ServiceAccou
 Register-ScheduledTask -TaskName "VibeSetup-VRAMGuard-Boot" -Action $taskAction -Trigger @($triggerBoot, $triggerLogon) -Settings $taskSettings -Principal $principal -Force | Out-Null
 Write-Host "VRAM Guard scheduled task registered successfully." -ForegroundColor Green
 
+# 4b. Install vibe-img Mobile Gateway & Register Scheduled Task
+Write-Host "--> Installing vibe-img Mobile Gateway..." -ForegroundColor Yellow
+Copy-Item -Path "$RepoRoot\templates\vibe-server.py" -Destination "$scriptsDir\vibe-server.py" -Force
+$pyPath = (Get-Command python.exe -ErrorAction SilentlyContinue).Source
+if (-not $pyPath) { $pyPath = "python.exe" }
+$vibeAction = New-ScheduledTaskAction -Execute $pyPath -Argument "C:\Scripts\vibe-server.py"
+Register-ScheduledTask -TaskName "VibeSetup-VibeServer-Boot" -Action $vibeAction -Trigger @($triggerBoot, $triggerLogon) -Settings $taskSettings -Principal $principal -Force | Out-Null
+Write-Host "vibe-img Mobile Gateway scheduled task registered successfully." -ForegroundColor Green
+
 # 5. Terminal & Shell Profiles
 Write-Host "--> Linking PowerShell 7 & Clink profiles..." -ForegroundColor Yellow
 $pwshProfileDir = "$HOME\Documents\PowerShell"

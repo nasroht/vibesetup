@@ -27,6 +27,7 @@ Methodological Standards:
 """
 
 import argparse
+import concurrent.futures
 import json
 import math
 import os
@@ -36,6 +37,7 @@ import statistics
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -49,6 +51,9 @@ NEGATIVE_DIR = os.path.join(EVAL_DIR, "negative")
 RUNS_DIR = os.path.join(EVAL_DIR, "runs")
 RESULTS_FILE = os.path.join(EVAL_DIR, "results.md")
 TASKS_FILE = os.path.join(EVAL_DIR, "tasks.json")
+
+log_lock = threading.Lock()
+print_lock = threading.Lock()
 
 GATEWAY_URL = os.environ.get("GATEWAY_URL", "http://100.105.134.125:4000/v1/chat/completions")
 API_KEY = os.environ.get("GATEWAY_KEY", "litellm-local")
@@ -453,25 +458,24 @@ def run_task_multi_turn(model_id: str, task: Dict, max_retries: int = 2,
                 task_result["pass_at_1"] = True
 
         if run_log_file:
-            with open(run_log_file, "a", encoding="utf-8") as f:
-                f.write(json.dumps({
-                    "model": model_id,
-                    "task_id": t_id,
-                    "turn": turn_idx + 1,
-                    "messages": messages,
-                    "response": q_res["content"],
-                    "verification": ver
-                }) + "\n")
+            with log_lock:
+                with open(run_log_file, "a", encoding="utf-8") as f:
+                    f.write(json.dumps({
+                        "model": model_id,
+                        "task_id": t_id,
+                        "turn": turn_idx + 1,
+                        "messages": messages,
+                        "response": q_res["content"],
+                        "verification": ver
+                    }) + "\n")
 
         all_passed = ver["syntax"] and ver["vet"] and ver["behavior"]
 
         if all_passed:
             task_result["pass_within_3"] = True
             task_result["turns_to_pass"] = turn_idx + 1
-            print(f" [PASS on Turn {turn_idx+1}]", end="", flush=True)
             break
         else:
-            print(f" [Turn {turn_idx+1} Failed: {ver['tier_failed']}]", end="", flush=True)
             if turn_idx < max_retries:
                 # Feedback: feed the failure TAIL back
                 feedback = (
@@ -483,6 +487,43 @@ def run_task_multi_turn(model_id: str, task: Dict, max_retries: int = 2,
                 messages.append({"role": "user", "content": feedback})
 
     return task_result
+
+def evaluate_model_pipeline(model_tuple: Tuple[str, str], tasks: List[Dict],
+                            iterations: int, run_log_file: str) -> Tuple[str, List[Dict]]:
+    """Evaluates an entire model pipeline on its dedicated physical machine or cloud thread."""
+    model_id, model_desc = model_tuple
+    is_cloud = "cloud" in model_id
+
+    with print_lock:
+        print(f"▶ [{model_id}] Initializing pipeline on dedicated target ({model_desc})...")
+
+    warm_up_model(model_id)
+    runs = []
+
+    for task in tasks:
+        t_id = task["id"]
+        with print_lock:
+            print(f"▶ [{model_id}] Starting task: {t_id} ({iterations} iterations)")
+
+        for i in range(iterations):
+            res = run_task_multi_turn(model_id, task, max_retries=2, is_cloud=is_cloud, run_log_file=run_log_file)
+            runs.append(res)
+
+            status_str = "PASS" if res["pass_within_3"] else "FAIL"
+            turns_str = f"Turn {res['turns_to_pass']}" if res["turns_to_pass"] else "Exhausted (3 turns)"
+            ttft_val = res["ttft_turn1"]
+            spd_val = res["tok_s_turn1"]
+
+            with print_lock:
+                print(f"  [{model_id}] {t_id} #{i+1:02d}/{iterations:02d}: {status_str:<4} ({turns_str:<19} | TTFT: {ttft_val:4.2f}s | Decode: {spd_val:4.1f} tok/s)")
+
+            if is_cloud:
+                time.sleep(4.5)
+
+    with print_lock:
+        print(f"✔ [{model_id}] All {len(tasks) * iterations} iterations completed.")
+
+    return model_id, runs
 
 def run_eval(tasks_to_run: Optional[List[str]] = None, iterations: int = 10,
              models_to_run: Optional[List[str]] = None, include_cloud: bool = False):
@@ -518,32 +559,24 @@ def run_eval(tasks_to_run: Optional[List[str]] = None, iterations: int = 10,
     run_log_file = os.path.join(RUNS_DIR, f"eval_run_{timestamp}.jsonl")
 
     print("====================================================================")
-    print(f"🚀 Sovereign AI Gateway Evaluation Runner (v3 - Adversarial)")
+    print(f"🚀 Sovereign AI Gateway Evaluation Runner (v3 - Multi-Turn)")
     print(f"Tasks: {[t['id'] for t in tasks]}")
     print(f"Models: {[m[0] for m in models]} | Iterations per task: {iterations}")
+    print(f"Execution Mode: PARALLEL ACROSS PHYSICAL NODES (1 worker thread per machine)")
     print(f"Raw Run Log: {run_log_file}")
     print("====================================================================\n")
 
-    # Warm-up each model
-    for model_id, _ in models:
-        warm_up_model(model_id)
-
     results_by_model: Dict[str, List[Dict]] = {m[0]: [] for m in models}
 
-    for model_id, model_desc in models:
-        is_cloud = "cloud" in model_id
-        print(f"\n▶ Evaluating Model: {model_id} ({model_desc})")
-
-        for task in tasks:
-            print(f"  --> Task {task['id']}: ", end="", flush=True)
-            for i in range(iterations):
-                print(f"[{i+1}/{iterations}", end="", flush=True)
-                res = run_task_multi_turn(model_id, task, max_retries=2, is_cloud=is_cloud, run_log_file=run_log_file)
-                results_by_model[model_id].append(res)
-                print("]", end=" ", flush=True)
-                if is_cloud:
-                    time.sleep(4.5)
-            print()
+    # Execute all model pipelines concurrently in parallel across physical nodes
+    with concurrent.futures.ThreadPoolExecutor(max_workers=len(models)) as executor:
+        future_to_model = {
+            executor.submit(evaluate_model_pipeline, m, tasks, iterations, run_log_file): m[0]
+            for m in models
+        }
+        for future in concurrent.futures.as_completed(future_to_model):
+            m_id, runs = future.result()
+            results_by_model[m_id] = runs
 
     write_report(tasks, models, results_by_model, iterations)
 

@@ -372,7 +372,7 @@ context:
     print(f"Rendered: {out_path} (Gateway: {gateway_ip}:4000)")
 
 def render_opencode_config(nodes):
-    """Renders opencode.json for OpenCode CLI / IDE agent."""
+    """Renders opencode.json with auto-compaction and LiteLLM gateway."""
     mac_node = nodes.get("mac-llm", {})
     gateway_ip = mac_node.get("tailscale_ip", "100.105.134.125")
 
@@ -404,6 +404,18 @@ def render_opencode_config(nodes):
         },
         "model": "litellm/vibe-deep",
         "small_model": "litellm/vibe-fast",
+        "compaction": {
+            "auto": True,
+            "keep": {
+                "tokens": 12000
+            },
+            "buffer": 4000
+        },
+        "agents": {
+            "compaction": {
+                "model": "litellm/vibe-fast"
+            }
+        },
         "mcp": {
             "litellm-gateway": {
                 "type": "local",
@@ -422,22 +434,66 @@ def render_opencode_config(nodes):
                 "command": [os.path.expanduser("~/.local/bin/mcp-server-sqlite"), "--db-path", "./db/development.sqlite3"]
             }
         }
+            }
+        }
     }
 
     out_path = os.path.join(TEMPLATES_DIR, "opencode.json")
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(cfg, f, indent=2)
         f.write("\n")
-    print(f"Rendered: {out_path} (Gateway: {gateway_ip}:4000)")
+    print(f"Rendered: {out_path} (Gateway: {gateway_ip}:4000, Auto-Compaction: Enabled)")
+
+def render_aichat_config(nodes):
+    """Renders aichat-config.yaml with automatic session summarization / pruning."""
+    mac_node = nodes.get("mac-llm", {})
+    gateway_ip = mac_node.get("tailscale_ip", "100.105.134.125")
+    deep_ctx = mac_node.get("models", {}).get("primary", {}).get("context_length", 49152)
+    win_node = nodes.get("miniwin", {})
+    fast_ctx = win_node.get("models", {}).get("primary", {}).get("context_length", 16384)
+
+    content = f"""# ==============================================================================
+# AIChat Sovereign Mesh Configuration
+# Automatically rendered by scripts/render_configs.py
+# ==============================================================================
+
+model: litellm:vibe-fast
+
+clients:
+  - type: openai-compatible
+    name: litellm
+    api_base: http://{gateway_ip}:4000/v1
+    api_key: litellm-local
+    models:
+      - name: vibe-fast
+        max_input_tokens: {fast_ctx}
+      - name: vibe-deep
+        max_input_tokens: {deep_ctx}
+      - name: cloud-gemini-flash
+        max_input_tokens: 1000000
+
+# ---- Session Management & Context Window Pruning ----
+# Automatically saves sessions and compresses/summarizes when approaching ceilings
+save_session: true
+compress_threshold: 12000
+summarize_prompt: 'Summarize the discussion concisely in 200 words or less to preserve key decisions, context, and code state for future turns.'
+summary_prompt: 'This is a summary of earlier conversation history: '
+"""
+    out_path = os.path.join(TEMPLATES_DIR, "aichat-config.yaml")
+    with open(out_path, "w", encoding="utf-8") as f:
+        f.write(content)
+    print(f"Rendered: {out_path} (Compress Threshold: 12,000 tokens)")
 
 def deploy_configs():
     """Applies rendered templates directly to the current user's environment."""
     home = os.path.expanduser("~")
     continue_dir = os.path.join(home, ".continue")
     opencode_dir = os.path.join(home, ".config", "opencode")
+    aichat_dir = os.path.join(home, ".config", "aichat")
     
     os.makedirs(continue_dir, exist_ok=True)
     os.makedirs(opencode_dir, exist_ok=True)
+    os.makedirs(aichat_dir, exist_ok=True)
     
     src_continue = os.path.join(TEMPLATES_DIR, "continue-config.yaml")
     dst_continue = os.path.join(continue_dir, "config.yaml")
@@ -449,6 +505,11 @@ def deploy_configs():
     shutil.copy2(src_opencode, dst_opencode)
     print(f"Deployed -> {dst_opencode}")
 
+    src_aichat = os.path.join(TEMPLATES_DIR, "aichat-config.yaml")
+    dst_aichat = os.path.join(aichat_dir, "config.yaml")
+    shutil.copy2(src_aichat, dst_aichat)
+    print(f"Deployed -> {dst_aichat}")
+
 def main():
     print("=== Sovereign AI Mesh Config Renderer ===")
     nodes = load_inventory()
@@ -457,6 +518,7 @@ def main():
     render_mac_litellm_config(nodes)
     render_continue_config(nodes)
     render_opencode_config(nodes)
+    render_aichat_config(nodes)
     
     for name, node in nodes.items():
         if node.get("features", {}).get("vram_guard"):

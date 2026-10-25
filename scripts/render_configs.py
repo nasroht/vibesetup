@@ -419,19 +419,19 @@ def render_opencode_config(nodes):
         "mcp": {
             "litellm-gateway": {
                 "type": "local",
-                "command": ["/usr/bin/python3", os.path.expanduser("~/.local/bin/litellm-mcp.py")]
+                "command": ["/usr/bin/python3", "/Users/nasroht/.local/bin/litellm-mcp.py"]
             },
             "git": {
                 "type": "local",
-                "command": [os.path.expanduser("~/.local/bin/mcp-server-git")]
+                "command": ["/Users/nasroht/.local/bin/mcp-server-git"]
             },
             "fetch": {
                 "type": "local",
-                "command": [os.path.expanduser("~/.local/bin/mcp-server-fetch")]
+                "command": ["/Users/nasroht/.local/bin/mcp-server-fetch"]
             },
             "sqlite": {
                 "type": "local",
-                "command": [os.path.expanduser("~/.local/bin/mcp-server-sqlite"), "--db-path", "./db/development.sqlite3"]
+                "command": ["/Users/nasroht/.local/bin/mcp-server-sqlite", "--db-path", "./db/development.sqlite3"]
             }
         }
     }

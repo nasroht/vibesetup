@@ -16,7 +16,8 @@
       },
       "opacity": 85,
       "padding": "14, 14, 14, 14",
-      "useAcrylic": true
+      "useAcrylic": true,
+      "suppressApplicationTitle": false
     },
     "list": [
       {

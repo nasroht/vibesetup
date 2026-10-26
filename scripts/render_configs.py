@@ -671,6 +671,14 @@ def deploy_configs():
             shutil.copy2(wt_src, os.path.join(wt_dir, "settings.json"))
             print(f"Deployed Windows Terminal settings -> {os.path.join(wt_dir, 'settings.json')}")
 
+        # Deploy PowerShell 7 profile with dynamic tab titles
+        pwsh_prof_dir = os.path.join(home, "Documents", "PowerShell")
+        os.makedirs(pwsh_prof_dir, exist_ok=True)
+        pwsh_prof_src = os.path.join(TEMPLATES_DIR, "Microsoft.PowerShell_profile.ps1")
+        if os.path.exists(pwsh_prof_src):
+            shutil.copy2(pwsh_prof_src, os.path.join(pwsh_prof_dir, "Microsoft.PowerShell_profile.ps1"))
+            print(f"Deployed PowerShell profile -> {os.path.join(pwsh_prof_dir, 'Microsoft.PowerShell_profile.ps1')}")
+
     # On macOS, deploy gateway script, litellm config, and idle-app-guard LaunchAgent
     if sys.platform == "darwin":
         litellm_dir = os.path.join(home, ".config", "litellm")

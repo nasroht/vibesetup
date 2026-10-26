@@ -1,4 +1,4 @@
-# PowerShell Profile ($PROFILE) - Catppuccin Mocha + Starship + Autosuggestions + eza
+# PowerShell Profile ($PROFILE) - Catppuccin Mocha + Starship + Autosuggestions + eza + Dynamic Tab Title
 
 # 0. Force UTF-8 Encoding so Starship Powerline Nerd Font glyphs render without mojibake
 chcp 65001 | Out-Null
@@ -32,6 +32,34 @@ if ($PSVersionTable.PSVersion.Major -ge 7) {
     }
 }
 
+# 2b. Dynamic Windows Terminal Tab Title
+# Intercepts Enter to dynamically set tab title to the active running command,
+# then restores tab title to the current folder when returning to the prompt.
+Set-PSReadLineKeyHandler -Chord Enter -ScriptBlock {
+    $line = $null
+    $cursor = $null
+    [Microsoft.PowerShell.PSConsoleReadLine]::GetBufferState([ref]$line, [ref]$cursor)
+    if ($line -and $line.Trim()) {
+        $firstWord = ($line.Trim() -split '\s+')[0]
+        $cmdName = [System.IO.Path]::GetFileNameWithoutExtension($firstWord)
+        if ($cmdName) {
+            $host.UI.RawUI.WindowTitle = "$cmdName"
+        }
+    }
+    [Microsoft.PowerShell.PSConsoleReadLine]::AcceptLine()
+}
+
+# Hook prompt function to reset tab title when idle at prompt
+if (Test-Path function:prompt) {
+    $__origPrompt = $function:prompt
+    function prompt {
+        $folder = Split-Path -Leaf (Get-Location)
+        if (-not $folder) { $folder = (Get-Location).Path }
+        $host.UI.RawUI.WindowTitle = "pwsh: $folder"
+        & $__origPrompt
+    }
+}
+
 # 3. Modern ls alias (eza)
 if (Get-Command eza -ErrorAction SilentlyContinue) {
     Remove-Item Alias:ls -Force -ErrorAction SilentlyContinue
@@ -44,4 +72,3 @@ if (-not ($env:PATH -split ';').Contains("C:\Scripts")) {
     $env:PATH = "$env:PATH;C:\Scripts"
 }
 function vibe-search { & "C:\Scripts\vibe-search.ps1" @args }
-

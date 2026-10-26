@@ -31,3 +31,5 @@ features:
   gpu_guard: true
   gpu_guard_config: "C:\\Scripts\\guard.miniwin.json"
   gpu_guard_log: "C:\\Scripts\\gpu-guard.log"
+  open_webui: true
+  open_webui_port: 8080

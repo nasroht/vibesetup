@@ -4,20 +4,41 @@
 
 This setup links your macOS, Windows, Linux, and iOS devices over a private Tailscale mesh network (`tailnet`). Your MacBook Pro (M2 Pro, 32GB RAM) serves as the always-on central LiteLLM gateway and deep 30B MoE reasoning node, while your Windows desktop (RTX 5080, 16GB VRAM) serves as the high speed 14B inference node when you are not gaming. When local models stall, run out of context, or fail compiler checks, LiteLLM automatically fails over to Google Gemini cloud APIs (`gemini-3.8-flash` -> `3.7-flash` -> `3.6-flash` -> `3.5-flash` Free Tier pools, plus `gemini-4-argon`).
 
-* **Gateway Address:** `http://mac-llm:4000/v1`  
-* **Tier 1 Virtual Model (`vibe-fast` / `gpt-4o` alias):** Runs `Qwen2.5-Coder-14B-Instruct` (`Q5_K_M` quant, 16k context, defined in [`inventory/miniwin.yaml`](file:///Users/nasroht/Projects/vibesetup/inventory/miniwin.yaml)) on Windows RTX 5080 (~61 tok/s, 1.0s TTFT), verified 100% VRAM resident without PCIe system memory spill. When gaming, port 1234 refuses connections immediately (<5ms); if Windows is offline or hung, LiteLLM waits for `stream_timeout: 15s` (or `timeout: 45s`) before failing over down the chain to MacBook 30B MoE, then cascading across Gemini Flash cloud pools.  
-* **Tier 2 Virtual Model (`vibe-deep`):** Runs `Qwen3-Coder-30B-A3B-Instruct-MLX` (30.5B total, 3.3B active per token, ~16 GiB RAM, 32,768 / 32k context, defined in [`inventory/mac-llm.yaml`](file:///Users/nasroht/Projects/vibesetup/inventory/mac-llm.yaml)) on MacBook Pro 32GB, falling back to Gemini Flash cloud pools on timeout or context overflow (>32k).  
-* **Tier 2b Virtual Model (`vibe-research`):** Runs `BigBang-v1` (21 GB Q4) on Mac via an automated JIT model dispatcher (`mac-model-dispatcher.py`), swapping on-demand with `vibe-deep` in unified memory and backed by multi-pool Google Gemini Flash cloud fallbacks.  
-* **Tier 1b Image Generation (`vibe-image`):** Runs `FLUX.2 Klein` (4B) on Windows RTX 5080 via an automated VRAM preemption pipeline (`vibe-image.ps1`), temporarily evicting Qwen 14B to dedicate 100% GDDR7 to diffusion, with 60-second lazy recovery.  
+* **Primary Gateway Address:** `http://mac-llm:4000/v1` (with automatic standby failover to Windows `http://miniwin:4000/v1`)
+* **Tier 1 Virtual Model (`vibe-fast` / `gpt-4o` alias):** Runs `Qwen2.5-Coder-14B-Instruct` (`Q5_K_M` quant, 16k context, defined in [`inventory/miniwin.yaml`](inventory/miniwin.yaml)) on Windows RTX 5080 (~61 tok/s, 1.0s TTFT), verified 100% VRAM resident without PCIe system memory spill. When gaming, port 1234 refuses connections immediately (<5ms); if Windows is offline or hung, LiteLLM waits for `stream_timeout: 15s` (or `timeout: 45s`) before failing over down the chain to MacBook 30B MoE, then cascading across Gemini Flash cloud pools.
+* **Tier 2 Virtual Model (`vibe-deep`):** Runs `Qwen3-Coder-30B-A3B-Instruct-MLX` (30.5B total, 3.3B active per token, ~16 GiB RAM, 32,768 / 32k context, defined in [`inventory/mac-llm.yaml`](inventory/mac-llm.yaml)) on MacBook Pro 32GB, falling back to Gemini Flash cloud pools on timeout or context overflow (>32k).
+* **Tier 2b Virtual Model (`vibe-research`):** Runs `BigBang-v1` (21 GB Q4) on Mac via an automated JIT model dispatcher (`mac-model-dispatcher.py`), swapping on-demand with `vibe-deep` in unified memory and backed by multi-pool Google Gemini Flash cloud fallbacks. Features a 1-hour wall-clock timeout and 75-second inter-token stall watchdog.
+* **Tier 1b Image Generation & Diffusion (`vibe-image` / `vibe-img`):** Runs `FLUX.2 Klein` (4B) on Windows RTX 5080 via an automated VRAM preemption pipeline (`vibe-image.ps1`), temporarily evicting Qwen 14B to dedicate 100% GDDR7 to diffusion, with 60-second lazy recovery. Features 4 unified CLI modes (`wallpaper`, `icon`, `generate`, `edit`), tiled Real-ESRGAN x4 neural super-resolution to 6K/8K, and an OpenAI-compatible HTTP daemon (`http://miniwin:8800/v1/images/generations`).
+* **Embeddings Model (`vibe-embed`):** Runs `text-embedding-nomic-embed-text-v1.5` locally on port 1234 for 768-dimensional semantic retrieval and codebase RAG.
+* **Private Web AI Studio (Open WebUI):** Hosted on Windows (`http://miniwin:8080`), running as an always-on machine boot service (`VibeSetup-OpenWebUI-Boot`). Backed by LiteLLM gateway, integrated Tavily web search RAG, and local FLUX.2 Klein diffusion image generation with zero external cloud subscriptions required.
+* **Model Context Protocol (MCP) Server (`litellm-mcp.py`):** Standard stdio MCP protocol connecting OpenCode and Antigravity IDE directly to sovereign LiteLLM models (`vibe-fast`, `vibe-deep`), semantic embeddings (`vibe-embed`), and live web research (`tavily_search`).
+* **Live Grounded Web Research (`vibe-search`):** Unified CLI tool for Windows (`vibe-search.ps1`), macOS and Linux (`vibe-search.sh`) powered by Tavily Search API. Returns structured executive summaries, cited source URLs, and relevant content snippets with zero plaintext API keys (secured via DPAPI and macOS Keychain).
+* **Cross-Device Mesh Synchronization (`vibe-sync`):** Single-command synchronization (`vibe-sync` / `vibe-sync --sync-mesh`) paired with Git `post-merge` hooks to automatically render templates, deploy configs, and refresh Scoop shims and shell profiles across the entire mesh upon pulling updates.
+* **Interactive Cheatsheet System & Floating HUD:** Catppuccin Mocha terminal dashboard (`cheatsheet` CLI) and instant floating HTML HUD overlay (`Alt + <` on Windows, Raycast / hotkey on macOS) for workspace shortcuts, model routing, and CLI tool usage.
 * **Planning Engine:** ChatGPT Plus on iOS for voice and text brainstorming that outputs a structured `plan.md` directly to your GitHub repositories.
+
+### **Mesh Service & Port Directory**
+
+| Service | Host | Port | Protocol | Purpose & Endpoint |
+| :--- | :--- | :--- | :--- | :--- |
+| **LiteLLM Gateway (Primary)** | `mac-llm` | `4000` | HTTP / SSE | Central sovereign router: `http://mac-llm:4000/v1/chat/completions` |
+| **LiteLLM Gateway (Standby)** | `miniwin` | `4000` | HTTP / SSE | Mirror standby router: `http://miniwin:4000/v1/chat/completions` |
+| **LM Studio (Windows)** | `miniwin` | `1234` | HTTP / OpenAI | `vibe-fast` (14B Q5_K_M) + CUDA offload |
+| **LM Studio (macOS)** | `mac-llm` | `1234` | HTTP / OpenAI | Apple Silicon MLX engine (local backend for JIT dispatcher) |
+| **JIT Model Dispatcher** | `mac-llm` | `1235` | HTTP / SSE | Swaps `vibe-deep` (30B MoE) & `vibe-research` (`BigBang-v1`) in unified RAM |
+| **Open WebUI** | `miniwin` | `8080` | HTTP / Web | Sovereign multi-device AI chat, Tavily web RAG, and FLUX.2 Klein image studio |
+| **`vibe-server` (Diffusion)** | `miniwin` | `8800` | HTTP / OpenAI | FLUX.2 Klein Web UI, REST API & `/v1/images/generations` (`b64_json`) |
+| **LiteLLM MCP Server** | Local | `stdio` | JSON-RPC | Bridges OpenCode / Antigravity to `litellm_ask`, `litellm_embed`, `tavily_search` |
+| **Sunshine Host** | `miniwin` | `47990` | HTTPS | Hardware NVENC AV1/HEVC 120Hz remote desktop & gaming streaming |
+| **PostgreSQL Database** | `mac-llm` | `5432` | TCP | LiteLLM token usage, cost logging, and audit spend tracking |
 
 # **Declarative Infrastructure as Code (IaC) Onboarding**
 
 The repository is fully declarative. Each machine in your mesh is defined as a node manifest under [`inventory/`](file:///Users/nasroht/Projects/vibesetup/inventory/). Mesh gateway routes, VRAM guard thresholds, and launch daemons are automatically rendered from these manifests:
 
 * **Node Manifests (`inventory/*.yaml`):**
-  * [`mac-llm.yaml`](file:///Users/nasroht/Projects/vibesetup/inventory/mac-llm.yaml): MacBook Pro M2 Pro 32GB (Always-on Brain + Gateway, 32k context, JIT Dispatcher for `vibe-deep` & `vibe-research`)
-  * [`miniwin.yaml`](file:///Users/nasroht/Projects/vibesetup/inventory/miniwin.yaml): Windows RTX 5080 16GB (Speed Node, 14B Q5_K_M, Declarative GPU Guard & `vibe-image` Preemption)
+  * [`mac-llm.yaml`](inventory/mac-llm.yaml): MacBook Pro M2 Pro 32GB (Always-on Brain + Gateway, 32k context, JIT Dispatcher for `vibe-deep` & `vibe-research`, 28GB wired memory daemon, `idle-app-guard`, 80% battery cap)
+  * [`miniwin.yaml`](inventory/miniwin.yaml): Windows RTX 5080 16GB (Speed Node, 14B Q5_K_M, Declarative GPU Guard, `vibe-image` Preemption, Open WebUI on port 8080, `vibe-server` on port 8800)
 
 ### **Single-Command Onboarding**
 
@@ -36,6 +57,25 @@ The repository is fully declarative. Each machine in your mesh is defined as a n
   .\bootstrap.ps1 -Node win-aux
   ```
   *(Applies WinGet DSC, Scoop developer packages, node-tuned VRAM Guard scheduled tasks, and shell profiles).*
+
+* **Automated Config Rendering & Global Mesh Synchronization (`vibe-sync`):**
+  ```powershell
+  # Deploy locally on active node
+  vibe-sync -LocalOnly
+  # or
+  python scripts/render_configs.py --deploy
+
+  # Synchronize across the entire mesh (Windows + Mac over SSH)
+  vibe-sync
+  # or
+  python scripts/render_configs.py --deploy --sync-mesh
+  ```
+  * **What it automates:**
+    1. Renders `litellm-config.yaml`, `continue-config.yaml`, `opencode.json`, `aichat-config.yaml`, and `mods.yml`.
+    2. Deploys scripts to `C:\Scripts\` on Windows and `~/.local/bin/` on macOS.
+    3. Configures global Scoop shims for `vibe-img`, `cheatsheet`, `vibe-sync`, and `vibe-search`.
+    4. Injects the LiteLLM Model Context Protocol (MCP) server directly into `opencode.json`.
+    5. Installs automated Git `post-merge` hooks (`.git/hooks/post-merge`) so running `git pull` on any node automatically triggers local template deployment.
 
 * **Multi-Node Pooling (`vibe-fast`):**
   When multiple Windows nodes are defined in `inventory/`, `scripts/render_configs.py` automatically pools both `miniwin` and `win-aux` under `vibe-fast`. If one machine enters a game, LiteLLM routes seamlessly to the other GPU before touching the Mac!
@@ -536,6 +576,46 @@ chmod +x templates/configure-macos-keyboard.sh
   * **Full Keyboard Access (`AppleKeyboardUIMode = 2`):** Enables Windows-style `Tab` key navigation across all buttons in modal dialogs and alerts.
 * **Important Note:** You must **log out and log back in** (or restart your Mac) for active applications to pick up the new key repeat speed.
 
+# **macOS Sovereign Mesh CLI Tools (`vibe-img`, `vibe-search`, `vibe-sync`, `cheatsheet`)**
+
+Your MacBook Pro has full client-side access to all speed node and mesh capabilities via dedicated CLI binaries deployed to `~/.local/bin/`:
+
+* **`vibe-img` (Cross-Device Diffusion & Super-Resolution via RTX 5080):**
+  Dispatches image generation tasks from your Mac terminal to the Windows RTX 5080 speed node over Tailscale SSH (`~/.local/bin/vibe-img`). It base64-encodes PowerShell commands to guarantee zero quoting bugs, handles local-to-remote image uploads for edits, streams execution logs in real time, and automatically downloads the resulting asset via `scp` directly into your **active Mac working directory**:
+  ```bash
+  # 1. 16:9 Wallpaper + Real-ESRGAN x4 Neural Upscaling to 6K/8K:
+  vibe-img wallpaper -Prompt "cyberpunk neon skyscrapers in rain at dusk"
+
+  # 2. 1024x1024 App Icon with rembg AI Background Removal & Multi-Res .ico:
+  vibe-img icon -Prompt "shield gaming badge neon crest" -Output badge
+
+  # 3. Custom Aspect Ratio Generation (1:1, 16:9, 9:16, 4:3, 21:9):
+  vibe-img generate -Prompt "retro synthwave sunset grid" -Aspect 16:9
+
+  # 4. Image-to-Image Condition Editing (Auto-uploads photo.png to RTX 5080):
+  vibe-img edit -Input photo.png -Prompt "add cyberpunk neon visor and wet reflections"
+  ```
+  *(Triggers a native macOS notification chime (`Glass.aiff`) upon completion).*
+
+* **`vibe-search` (CLI Live Grounded Web Research):**
+  Performs real-time web research from your Mac terminal using the Tavily Search API (`~/.local/bin/vibe-search`). Loads `TAVILY_API_KEY` securely from macOS Keychain or `~/.config/vibesetup/secrets.env`:
+  ```bash
+  vibe-search "Swift 6 strict concurrency migration guide"
+  ```
+  Outputs an executive research summary followed by ranked sources, URLs, and contextual code snippets.
+
+* **`vibe-sync` (Full-Mesh Configuration Synchronization):**
+  Renders all templates and updates local macOS configs, then connects to the Windows speed node (`ssh win`) to trigger automated `git pull` and config compilation:
+  ```bash
+  vibe-sync
+  # Or deploy locally only without syncing remote nodes:
+  vibe-sync --local-only
+  ```
+
+* **Cheatsheet CLI & Raycast Integration:**
+  * Run `cheatsheet` in terminal to display an interactive Catppuccin Mocha dashboard.
+  * Access the floating cheatsheet HUD via Raycast (`~/.config/raycast/commands/cheatsheet.sh`) or open `~/.local/share/vibesetup/cheatsheet.html` in any browser.
+
 # **Part Two: Windows Setup (The Speed Node & Gaming Rig)**
 
 Your Windows machine serves as your primary desktop workspace and high refresh rate gaming station. When you are coding, its RTX 5080 (16GB VRAM) powers `vibe-fast` at over 60 tokens per second with full 16,384 context length resident in dedicated GDDR7 memory. When you launch a game, it automatically frees 100% of your VRAM and lets the MacBook take over silently.
@@ -703,6 +783,73 @@ To guarantee zero downtime if `mac-llm` reboots or undergoes maintenance, config
   ```
 * **Client Redundancy:** In `opencode.json` and `continue-config.yaml`, add `http://miniwin:4000/v1` as standby fallback.
 
+# **Open WebUI: Private Multi-Device Web AI Workspace (Port 8080)**
+
+For day-to-day conversational coding, document synthesis, and multi-modal exploration across desktop browsers, iPads, and iPhones, **Open WebUI** is deployed on the Windows speed node as a zero-touch, persistent background service:
+
+* **Central Mesh Access:** Reachable from any browser on your Tailscale mesh at `http://miniwin:8080` (or `http://localhost:8080`).
+* **Zero-Touch Machine Boot Service (`VibeSetup-OpenWebUI-Boot`):**
+  Registered as a Windows Scheduled Task executing under the `SYSTEM` service account at system startup (`templates/register-open-webui-task.ps1`):
+  * Runner script: `C:\Scripts\run-open-webui.ps1`
+  * Python virtual environment: `D:\AI-Models\open-webui-env\Scripts\open-webui.exe`
+  * Persistent database & assets: `D:\AI-Models\open-webui-data`
+  * Secret key persistence: Stored in `D:\AI-Models\open-webui-data\webui_secret_key.txt` so browser sessions and configurations survive reboots.
+* **Declarative Configuration & Mesh Integration:**
+  * **Zero-Friction Authentication:** `WEBUI_AUTH = "False"` gives instant access across your private Tailnet without login screens.
+  * **Bypasses Ollama:** `ENABLE_OLLAMA_API = "False"` ensures zero resource conflicts with LM Studio.
+  * **LiteLLM Gateway Backend:** `OPENAI_API_BASE_URL = "http://mac-llm:4000/v1"` with `OPENAI_API_KEY = "litellm-local"` routes turns through `vibe-fast`, `vibe-deep`, and Gemini cloud parachutes.
+  * **Live Grounded Web Search RAG (Tavily):**
+    `ENABLE_RAG_WEB_SEARCH = "True"` with `RAG_WEB_SEARCH_ENGINE = "tavily"` dynamically retrieves real-time documentation and facts, automatically reading `TAVILY_API_KEY` from `~/.config/vibesetup/secrets.env`.
+  * **Local FLUX.2 Klein Image Generation:**
+    `ENABLE_IMAGE_GENERATION = "True"` pointed to `http://localhost:8800/v1` enables one-click image synthesis directly inside the chat interface using your local RTX 5080.
+* **Interactive Chat Action Buttons (`templates/openwebui-action-*.py`):**
+  Custom Open WebUI Actions allow one-click terminal execution directly from assistant responses:
+  * **Run on Windows (`templates/openwebui-action-run-windows.py`):** Parses PowerShell or CMD code blocks from chat turns, executes them locally on `miniwin`, and renders the output directly into the conversation.
+  * **Run on Mac (`templates/openwebui-action-run-mac.py`):** Parses bash/zsh blocks and executes them on the MacBook Pro (`mac-llm`) gateway over Tailscale SSH (`ssh mac "<command>"`).
+  * **Built-in Command Guardrails:** Both actions inspect commands before execution, rejecting destructive patterns (root filesystem deletion, drive formatting, fork bombs, or unauthorized private key reads).
+* **Service Management Commands:**
+  ```powershell
+  # Register machine boot task (Administrator PowerShell):
+  powershell -ExecutionPolicy Bypass -File templates/register-open-webui-task.ps1
+
+  # Stop running Open WebUI background process:
+  .\templates\start-open-webui.ps1 -Stop
+
+  # Start decoupled in background:
+  .\templates\start-open-webui.ps1
+
+  # Create a user logon startup shortcut:
+  .\templates\start-open-webui.ps1 -AutoStart
+  ```
+
+# **Unified FLUX.2 Klein Imaging Suite (`vibe-img` CLI & `vibe-server` Port 8800)**
+
+Rather than running heavy web UIs (ComfyUI, Automatic1111) that hold VRAM hostage 24/7, image generation is unified under **`vibe-img`** and **`vibe-server`** with automated VRAM preemption:
+
+* **Architecture & VRAM Preemption (`vibe-image.ps1`):**
+  When diffusion is requested, the preemption pipeline gracefully evicts Qwen 14B from LM Studio, dedicating 100% of the RTX 5080's 16GB GDDR7 to `FLUX.2 Klein` (4B FP8) and tiled Real-ESRGAN super-resolution. A 60-second recovery timer automatically reloads Qwen 14B once imaging completes.
+* **Background HTTP & OpenAI Image Gateway (`vibe-server.py` on Port 8800):**
+  Starts at Windows boot via Scheduled Task `VibeSetup-VibeServer-Boot`:
+  * **Mobile & Desktop Web UI:** Accessible at `http://miniwin:8800` (features responsive mobile layout, prompt presets, gallery, and live VRAM stats).
+  * **OpenAI-Compatible Image Endpoint (`/v1/images/generations`):**
+    Accepts standard OpenAI image generation requests with automatic 6K wallpaper detection from prompt keywords or model name, returning base64 images (`b64_json`). This powers Open WebUI's image generator and Antigravity plugins.
+* **Unified 4-Mode CLI (`vibe-img`):**
+  Available in PowerShell, CMD, or bash via Scoop shim (`vibe-img`):
+  ```powershell
+  # 1. 16:9 Wallpaper + Real-ESRGAN x4 Neural Upscaling to 6K/8K (7680x4288):
+  vibe-img wallpaper -Prompt "cyberpunk neon skyscrapers in rain at dusk"
+
+  # 2. 1024x1024 App Icon with rembg AI Background Removal & Multi-Res .ico:
+  vibe-img icon -Prompt "shield gaming badge neon crest" -Output badge
+
+  # 3. Custom Aspect Ratio Generation (1:1, 16:9, 9:16, 4:3, 21:9):
+  vibe-img generate -Prompt "retro synthwave sunset grid" -Aspect 16:9 -Steps 4
+
+  # 4. Image-to-Image Condition Editing:
+  vibe-img edit -Input "photo.png" -Prompt "add cyberpunk neon visor and wet reflections"
+  ```
+  *(Generated assets automatically save to your current working directory).*
+
 # **Windows Environment Strategy: Native PowerShell 7 vs. WSL2**
 
 Use a **Native-First Hybrid Approach** on Windows so your RTX 5080 and system RAM stay dedicated to local LLMs and gaming:
@@ -823,9 +970,53 @@ opencode models
 # Output lists: litellm/vibe-fast, litellm/vibe-deep, litellm/cloud-gemini-flash
 ```
 
+* **Model Context Protocol (MCP) Server for OpenCode & Antigravity (`litellm-mcp.py`):**
+  A standard stdio MCP server (`C:\Scripts\litellm-mcp.py`) is deployed and automatically injected into `~/.config/opencode/opencode.json` by `render_configs.py`:
+  ```json
+  "mcp": {
+    "litellm-gateway": {
+      "type": "local",
+      "command": ["python", "C:\\Scripts\\litellm-mcp.py"]
+    }
+  }
+  ```
+  * **MCP Tools Exposed:**
+    1. **`litellm_ask`:** Send queries directly to sovereign models (`vibe-fast`, `vibe-deep`, `cloud-gemini-flash`).
+    2. **`litellm_embed`:** Generate 768-dimensional local semantic embeddings via `vibe-embed` (`nomic-embed-text-v1.5`).
+    3. **`tavily_search`:** Real-time web research with synthesized answers, source URLs, and relevant text snippets.
+  * **Zero Hardcoded Secrets:** Reads `TAVILY_API_KEY` dynamically from Windows Credential Manager (DPAPI), macOS Keychain, or untracked `secrets.env`.
+
+* **CLI Grounded Web Research (`vibe-search`):**
+  Perform fast web research directly from PowerShell, Windows Terminal, or CMD using `vibe-search` (`C:\Scripts\vibe-search.ps1` with Scoop shim):
+  ```powershell
+  vibe-search "Swift 6 strict concurrency migration guide"
+  vibe-search "Fastest local LLM inference engine RTX 5080 vs M2 Pro"
+  ```
+  * Securely loads `TAVILY_API_KEY` via Windows DPAPI Credential Manager without exposing keys in console history.
+  * Outputs an executive answer followed by colorized markdown links and source snippets.
+
+* **Terminal Cheatsheet CLI & Floating HUD Dashboard (`cheatsheet`):**
+  * **Terminal View:** Run `cheatsheet` in any terminal to render a Catppuccin Mocha TrueColor dashboard with shortcuts, model tiers, and CLI tools.
+  * **Floating Web HUD:** Run `cheatsheet -Gui` or press **`Alt + <`** (or **`Alt + F1`**) from anywhere in Windows to display the instant floating HTML overlay ([`templates/cheatsheet.html`](templates/cheatsheet.html)).
+  * **JSON API:** Run `cheatsheet -Json` for programmatic integration into custom scripts or status bars.
+
+* **Secure Secret Storage for APIs (`manage-secrets.ps1`):**
+  Store all API keys securely in Windows Credential Manager (DPAPI) under your user account:
+  ```powershell
+  # Store Gemini API Key
+  .\templates\manage-secrets.ps1 -Set GEMINI_API_KEY
+
+  # Store Tavily Search API Key
+  .\templates\manage-secrets.ps1 -Set TAVILY_API_KEY
+
+  # List registered secrets (values masked)
+  .\templates\manage-secrets.ps1 -List
+  ```
+
 * **Local Language Verifiers & Secret Scanner (`gitleaks`):**
   * **Go:** Ensure `go` is installed (`go vet ./...`, `gofmt -s -w .`, `go test ./...`)  
   * **Lua Addons & Secret Scanner:** Installed via Scoop (`scoop install luacheck gitleaks`)  
+  * **Ruby on Rails:** Inside WSL2, ensure `rubocop` is installed in your bundle  
   * **Ruby on Rails:** Inside WSL2, ensure `rubocop` is installed in your bundle  
 
 * **Activate Machine-Wide Git Secret Protection & Local AI Commit Generator:**
@@ -895,6 +1086,31 @@ Host miniwin win
   # or
   ssh win "<command>"
   ```
+
+# **Cross-Device Mesh Synchronization (`vibe-sync`) & Automated Git Hooks**
+
+To eliminate manual configuration copying and prevent configuration drift between machines, the mesh utilizes **`vibe-sync`** paired with automated Git lifecycle hooks:
+
+* **Single-Command Mesh Synchronization (`vibe-sync`):**
+  Running `vibe-sync` on either Windows or macOS triggers an end-to-end sync across the entire mesh:
+  ```powershell
+  # On Windows (PowerShell or CMD via Scoop shim):
+  vibe-sync
+
+  # On macOS (Terminal via ~/.local/bin/vibe-sync):
+  vibe-sync
+  ```
+  * **Execution Pipeline:**
+    1. Executes `python scripts/render_configs.py --deploy` locally.
+    2. Compiles gateway configs, terminal profiles, and MCP configurations.
+    3. Deploys CLI shims for `vibe-img`, `cheatsheet`, `vibe-sync`, and `vibe-search`.
+    4. Connects via SSH (`ssh mac` or `ssh win`) to the peer device and runs `git pull` + `render_configs.py --deploy`.
+    5. Leaves both machines 100% in sync with zero dirty working copies.
+
+* **Automated Git Post-Merge Auto-Deployment Hook:**
+  `render_configs.py` automatically configures a native Git `post-merge` hook (`.git/hooks/post-merge`) on both machines:
+  * Whenever you run `git pull` inside the `vibesetup` repository, Git automatically executes `render_configs.py --deploy`.
+  * New model keys, timeout adjustments, Scoop shims, or tool scripts are compiled and applied to your running system the instant the merge completes.
 
 # **Request Queuing ("Coffee Mode") & Native Desktop Notifications**
 
@@ -1207,9 +1423,9 @@ MoE 30B on M2 Pro:      Activates ONLY 3,300,000,000 parameters per token.
 
 Drop these configuration templates into the root of your GitHub repositories (or your global OpenCode config directory) so your local coding tools automatically route routine work to `vibe-fast`, complex `plan.md` milestones to `vibe-deep`, and run language verifiers after every file change.
 
-## **Global OpenCode Configuration (`~/.config/opencode/config.json`)**
+## **Global OpenCode Configuration (`~/.config/opencode/opencode.json`)**
 
-Configure OpenCode on your Windows, macOS, and Linux machines to talk directly to your MacBook's LiteLLM proxy over Tailscale:
+Configure OpenCode on your Windows, macOS, and Linux machines to talk directly to your MacBook's LiteLLM proxy over Tailscale and connect to the local MCP gateway:
 
 ```json
 {
@@ -1219,9 +1435,16 @@ Configure OpenCode on your Windows, macOS, and Linux machines to talk directly t
   "models": {
     "fast": "vibe-fast",
     "deep": "vibe-deep",
+    "research": "vibe-research",
     "fallback": "cloud-gemini-flash"
   },
-  "defaultModel": "vibe-deep"
+  "defaultModel": "vibe-deep",
+  "mcp": {
+    "litellm-gateway": {
+      "type": "local",
+      "command": ["python", "C:\\Scripts\\litellm-mcp.py"]
+    }
+  }
 }
 ```
 
@@ -1239,7 +1462,7 @@ Save the following file as `agents.md` in the root of your Go, Lua addon, Ruby o
   2. `vibe-deep` fails the same compiler/test verification check twice consecutively (escalate for 1 turn to unblock, then return to local immediately).
   3. High-level mobile voice brainstorming on iOS before locking the blueprint in `plan.md`.
 
-## Model Selection Strategy (Benchmark-Tuned)
+## Model & Tool Selection Strategy (Benchmark-Tuned)
 * **Use `vibe-fast` (`mac-llm:4000/v1` or local `miniwin:1234/v1`) for:**
   * Sub-second reactive tasks (1.01s TTFT on RTX 5080)
   * Autocomplete, inline edits, single-function modifications
@@ -1253,6 +1476,17 @@ Save the following file as `agents.md` in the root of your Go, Lua addon, Ruby o
   * Deep context tasks utilizing the full 32k context window (32,768 tokens)
   * Ruby on Rails model associations, controllers, and migrations
   * SwiftUI view hierarchies and `@Observable` state architecture
+* **Use `vibe-research` (`mac-llm:4000/v1`) for:**
+  * Extended architectural syntheses, multi-hour deep analysis, and literature reviews (`BigBang-v1` via Mac JIT dispatcher)
+  * Streams with 1-hour wall-clock timeout and 75-second stall watchdog
+* **Use `vibe-img` (RTX 5080 speed node) for:**
+  * 6K/8K desktop wallpapers (`vibe-img wallpaper -Prompt "..."`)
+  * Transparent application and game icons (`vibe-img icon -Prompt "..."`)
+  * Custom aspect-ratio diffusion and image editing (`vibe-img generate`, `vibe-img edit`)
+* **Use `vibe-search` (Tavily AI) for:**
+  * Grounded live web research and current documentation lookups from terminal (`vibe-search "<query>"`)
+* **Use `vibe-sync` for:**
+  * Automated cross-device mesh configuration synchronization and Scoop shim deployment (`vibe-sync`)
 
 ## Execution Loop for `plan.md`
 * Read `plan.md` before modifying any files and execute only one milestone at a time.

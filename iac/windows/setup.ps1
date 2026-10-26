@@ -75,6 +75,13 @@ $vibeAction = New-ScheduledTaskAction -Execute $pyPath -Argument "C:\Scripts\vib
 Register-ScheduledTask -TaskName "VibeSetup-VibeServer-Boot" -Action $vibeAction -Trigger @($triggerBoot, $triggerLogon) -Settings $taskSettings -Principal $principal -Force | Out-Null
 Write-Host "vibe-img Mobile Gateway scheduled task registered successfully." -ForegroundColor Green
 
+# 4c. Install Open WebUI & Register Scheduled Task (Runs at machine BOOT)
+Write-Host "--> Installing Open WebUI Boot Service..." -ForegroundColor Yellow
+Copy-Item -Path "$RepoRoot\templates\run-open-webui.ps1" -Destination "$scriptsDir\run-open-webui.ps1" -Force
+$webuiAction = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-WindowStyle Hidden -ExecutionPolicy Bypass -File C:\Scripts\run-open-webui.ps1"
+Register-ScheduledTask -TaskName "VibeSetup-OpenWebUI-Boot" -Action $webuiAction -Trigger @($triggerBoot) -Settings $taskSettings -Principal $principal -Force | Out-Null
+Write-Host "Open WebUI scheduled task registered successfully." -ForegroundColor Green
+
 # 5. Terminal & Shell Profiles
 Write-Host "--> Linking PowerShell 7 & Clink profiles..." -ForegroundColor Yellow
 $pwshProfileDir = "$HOME\Documents\PowerShell"

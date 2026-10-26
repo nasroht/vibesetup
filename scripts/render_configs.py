@@ -209,6 +209,8 @@ def render_mac_litellm_config(nodes):
         "    gpt-4o: vibe-fast",
         "    gpt-4o-mini: vibe-fast",
         "  fallbacks:",
+        "    - gpt-4o: [\"vibe-deep\", \"cloud-gemini-flash\", \"cloud-gemini-flash-37\", \"cloud-gemini-flash-36\", \"cloud-gemini-flash-35\"]",
+        "    - gpt-4o-mini: [\"vibe-deep\", \"cloud-gemini-flash\", \"cloud-gemini-flash-37\", \"cloud-gemini-flash-36\", \"cloud-gemini-flash-35\"]",
         "    - vibe-fast: [\"vibe-deep\", \"cloud-gemini-flash\", \"cloud-gemini-flash-37\", \"cloud-gemini-flash-36\", \"cloud-gemini-flash-35\"]",
         "    - vibe-deep: [\"cloud-gemini-flash\", \"cloud-gemini-flash-37\", \"cloud-gemini-flash-36\", \"cloud-gemini-flash-35\"]",
         "    - vibe-research: [\"cloud-gemini-flash\", \"cloud-gemini-flash-37\", \"cloud-gemini-flash-36\", \"cloud-gemini-flash-35\"]",
@@ -568,8 +570,25 @@ def deploy_configs():
 
     src_opencode = os.path.join(TEMPLATES_DIR, "opencode.json")
     dst_opencode = os.path.join(opencode_dir, "opencode.json")
-    shutil.copy2(src_opencode, dst_opencode)
-    print(f"Deployed -> {dst_opencode}")
+    if sys.platform == "win32":
+        try:
+            with open(src_opencode, "r", encoding="utf-8") as f:
+                oc_cfg = json.load(f)
+            oc_cfg["mcp"] = {
+                "litellm-gateway": {
+                    "type": "local",
+                    "command": ["python", "C:\\Scripts\\litellm-mcp.py"]
+                }
+            }
+            with open(dst_opencode, "w", encoding="utf-8") as f:
+                json.dump(oc_cfg, f, indent=2)
+            print(f"Deployed (Windows adapted) -> {dst_opencode}")
+        except Exception as e:
+            shutil.copy2(src_opencode, dst_opencode)
+            print(f"Deployed -> {dst_opencode}")
+    else:
+        shutil.copy2(src_opencode, dst_opencode)
+        print(f"Deployed -> {dst_opencode}")
 
     src_aichat = os.path.join(TEMPLATES_DIR, "aichat-config.yaml")
     dst_aichat = os.path.join(aichat_dir, "config.yaml")
@@ -593,7 +612,8 @@ def deploy_configs():
                 "gpu-guard.ps1", "guard.miniwin.json", "vibe-image.ps1", "vibe-notify.ps1",
                 "vibe-img.ps1", "flux_runner.py", "cheatsheet.ps1", "cheatsheet.json",
                 "cheatsheet.html", "hyprland-workspaces.ahk", "vibe-sync.ps1",
-                "vibe-server.py", "start-vibe-server.ps1"
+                "vibe-server.py", "start-vibe-server.ps1", "litellm-mcp.py", "run-open-webui.ps1", "register-open-webui-task.ps1",
+                "vibe-search.ps1", "vibe-search.cmd", "openwebui-action-run-windows.py", "openwebui-action-run-mac.py"
             ]
             for f in win_files:
                 s = os.path.join(TEMPLATES_DIR, f)
@@ -616,7 +636,11 @@ def deploy_configs():
                     f.write('@powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\\Scripts\\vibe-sync.ps1" %*\n')
                 with open(os.path.join(scoop_shims, "vibe-sync.ps1"), "w", encoding="utf-8") as f:
                     f.write('& "C:\\Scripts\\vibe-sync.ps1" @args\n')
-                print(f"Deployed Scoop shims -> {scoop_shims} (vibe-img, cheatsheet, vibe-sync)")
+                with open(os.path.join(scoop_shims, "vibe-search.cmd"), "w", encoding="utf-8") as f:
+                    f.write('@powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\\Scripts\\vibe-search.ps1" %*\n')
+                with open(os.path.join(scoop_shims, "vibe-search.ps1"), "w", encoding="utf-8") as f:
+                    f.write('& "C:\\Scripts\\vibe-search.ps1" @args\n')
+                print(f"Deployed Scoop shims -> {scoop_shims} (vibe-img, cheatsheet, vibe-sync, vibe-search)")
         except Exception as e:
             print(f"Notice: C:\\Scripts deployment skipped ({e})")
 
@@ -698,6 +722,12 @@ def deploy_configs():
             shutil.copy2(os.path.join(TEMPLATES_DIR, "vibe-sync.sh"), d)
             os.chmod(d, 0o755)
             print(f"Deployed -> {d}")
+
+        if os.path.exists(os.path.join(TEMPLATES_DIR, "vibe-search.sh")):
+            d = os.path.join(local_bin, "vibe-search")
+            shutil.copy2(os.path.join(TEMPLATES_DIR, "vibe-search.sh"), d)
+            os.chmod(d, 0o755)
+            print(f"Deployed -> {d}")
 
         # Deploy cheatsheet assets to ~/.local/share/vibesetup
         share_dir = os.path.join(home, ".local", "share", "vibesetup")

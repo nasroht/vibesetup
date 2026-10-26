@@ -1,4 +1,4 @@
-﻿# PowerShell Profile ($PROFILE) - Catppuccin Mocha + Starship + Autosuggestions + eza
+# PowerShell Profile ($PROFILE) - Catppuccin Mocha + Starship + Autosuggestions + eza
 
 # 0. Force UTF-8 Encoding so Starship Powerline Nerd Font glyphs render without mojibake
 chcp 65001 | Out-Null
@@ -38,4 +38,10 @@ if (Get-Command eza -ErrorAction SilentlyContinue) {
     function ll { eza --long --header --group --git --icons @args }
     function ls { eza --icons @args }
 }
+
+# 4. Sovereign AI Mesh CLI Helpers
+if (-not ($env:PATH -split ';').Contains("C:\Scripts")) {
+    $env:PATH = "$env:PATH;C:\Scripts"
+}
+function vibe-search { & "C:\Scripts\vibe-search.ps1" @args }
 

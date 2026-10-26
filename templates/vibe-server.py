@@ -368,6 +368,13 @@ class VibeImgServer(BaseHTTPRequestHandler):
     def log_message(self, format, *args):
         server_log(format % args)
 
+    def do_OPTIONS(self):
+        self.send_response(200)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "*")
+        self.end_headers()
+
     def do_GET(self):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
@@ -383,6 +390,7 @@ class VibeImgServer(BaseHTTPRequestHandler):
         elif path == "/health" or path == "/status":
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
+            self.send_header("Access-Control-Allow-Origin", "*")
             self.end_headers()
             gpu_info = "RTX 5080 (16GB GDDR7)"
             data = {
@@ -394,6 +402,31 @@ class VibeImgServer(BaseHTTPRequestHandler):
                 "supported_modes": ["wallpaper", "generate", "icon", "edit"]
             }
             self.wfile.write(json.dumps(data, indent=2).encode("utf-8"))
+            return
+
+        elif path == "/v1/models":
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            data = {
+                "object": "list",
+                "data": [
+                    {
+                        "id": "FLUX.2-Klein-4B",
+                        "object": "model",
+                        "created": int(time.time()),
+                        "owned_by": "vibe-image"
+                    },
+                    {
+                        "id": "FLUX.2-Klein-Wallpaper-6K",
+                        "object": "model",
+                        "created": int(time.time()),
+                        "owned_by": "vibe-image"
+                    }
+                ]
+            }
+            self.wfile.write(json.dumps(data).encode("utf-8"))
             return
 
         elif path == "/generate" or path == "/wallpaper":
@@ -434,6 +467,45 @@ class VibeImgServer(BaseHTTPRequestHandler):
             steps = str(data.get("steps", 4))
 
             self.handle_generation(prompt=prompt, mode=mode, ratio=ratio, steps=steps)
+            return
+
+        elif path == "/v1/images/generations":
+            content_len = int(self.headers.get("Content-Length", 0))
+            body = self.rfile.read(content_len)
+            try:
+                data = json.loads(body.decode("utf-8"))
+            except Exception:
+                data = {}
+
+            prompt = data.get("prompt", "")
+            if not prompt:
+                self.send_error(400, "Missing 'prompt' in JSON request body.")
+                return
+
+            model = str(data.get("model", "")).lower()
+            prompt_lower = prompt.lower()
+
+            # Automatic 6K wallpaper detection: model choice or keywords in prompt
+            is_wallpaper = "wallpaper" in model or "6k" in model or "wallpaper" in prompt_lower or "6k" in prompt_lower
+            mode = "wallpaper" if is_wallpaper else "generate"
+
+            size = data.get("size", "1024x1024")
+            ratio = "16:9" if is_wallpaper else "1:1"
+            if "x" in size and not is_wallpaper:
+                try:
+                    w, h = map(int, size.split("x"))
+                    if w >= h * 1.5:
+                        ratio = "16:9"
+                    elif h >= w * 1.5:
+                        ratio = "9:16"
+                    elif w > h:
+                        ratio = "4:3"
+                    elif h > w:
+                        ratio = "3:4"
+                except Exception:
+                    pass
+
+            self.handle_openai_generation(prompt=prompt, mode=mode, ratio=ratio)
             return
 
         elif path == "/edit":
@@ -502,6 +574,40 @@ class VibeImgServer(BaseHTTPRequestHandler):
         finally:
             shutil.rmtree(job_dir, ignore_errors=True)
 
+    def handle_openai_generation(self, prompt, mode="generate", ratio="1:1"):
+        import base64
+        job_id = uuid.uuid4().hex[:8]
+        job_dir = TEMP_DIR / job_id
+        job_dir.mkdir(parents=True, exist_ok=True)
+        output_file = job_dir / "output.png"
+
+        try:
+            self.run_ps_vibe(mode=mode, prompt=prompt, output=output_file, ratio=ratio, steps="4")
+            if not output_file.exists():
+                self.send_error(500, "vibe-img did not produce output asset.")
+                return
+
+            b64_data = base64.b64encode(output_file.read_bytes()).decode("utf-8")
+            resp = {
+                "created": int(time.time()),
+                "data": [
+                    {
+                        "b64_json": b64_data
+                    }
+                ]
+            }
+            resp_bytes = json.dumps(resp).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(resp_bytes)))
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            self.wfile.write(resp_bytes)
+        except Exception as e:
+            self.send_error(500, f"Internal execution error: {str(e)}")
+        finally:
+            shutil.rmtree(job_dir, ignore_errors=True)
+
     def run_ps_vibe(self, mode, prompt, output, ratio, steps, input_path=None):
         cmd = [
             "powershell.exe",
@@ -535,9 +641,20 @@ class VibeImgServer(BaseHTTPRequestHandler):
         self.wfile.write(content)
 
 def main():
-    server = ThreadingHTTPServer(("0.0.0.0", PORT), VibeImgServer)
+    port = PORT
+    if len(sys.argv) > 1:
+        for i, arg in enumerate(sys.argv):
+            if arg in ("--port", "-p") and i + 1 < len(sys.argv):
+                try:
+                    port = int(sys.argv[i + 1])
+                except ValueError:
+                    pass
+            elif arg.isdigit():
+                port = int(arg)
+
+    server = ThreadingHTTPServer(("0.0.0.0", port), VibeImgServer)
     server_log(f"============================================================")
-    server_log(f"vibe-img Mobile Gateway running on http://0.0.0.0:{PORT}")
+    server_log(f"vibe-img Mobile Gateway running on http://0.0.0.0:{port}")
     server_log(f"Tailscale address: http://100.92.178.17:{PORT}")
     server_log(f"iOS Shortcut endpoint: http://100.92.178.17:{PORT}/generate?prompt=...&ratio=9:16")
     server_log(f"============================================================")

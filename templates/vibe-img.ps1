@@ -136,6 +136,20 @@ if ($DryRun) {
 # Phase 3: Cleanup & Lazy Recovery Hand-off
 $actualFile = if (Test-Path $Output) { $Output } else { [System.IO.Path]::ChangeExtension($Output, ".png") }
 $fileSize = if (Test-Path $actualFile) { (Get-Item $actualFile).Length } else { 0 }
+
+# Auto-archive copy to Pictures/Generated
+try {
+    $archiveDir = "C:\Users\tingh\Pictures\Generated"
+    if (-not (Test-Path $archiveDir)) { New-Item -ItemType Directory -Path $archiveDir -Force | Out-Null }
+    $cleanPrompt = ($Prompt -replace '[^a-zA-Z0-9_\- ]', '').Trim()
+    if ($cleanPrompt.Length -gt 40) { $cleanPrompt = $cleanPrompt.Substring(0, 40).Trim() }
+    $slug = $cleanPrompt -replace ' ', '_'
+    $stamp = (Get-Date).ToString("yyyyMMdd_HHmmss")
+    $ext = [System.IO.Path]::GetExtension($actualFile)
+    $archiveName = if ($slug) { "${stamp}_${slug}${ext}" } else { "${stamp}_vibe${ext}" }
+    Copy-Item -Path $actualFile -Destination (Join-Path $archiveDir $archiveName) -Force -ErrorAction SilentlyContinue
+} catch {}
+
 Log-VibeMsg "Phase 3: Generation complete. Output saved to '$actualFile' ($([math]::Round($fileSize/1MB, 2)) MB)."
 Send-MeshNotification "Sovereign AI Mesh ✅" "vibe-img complete ($([System.IO.Path]::GetFileName($actualFile))). Restoring coding model in 60s."
 Log-VibeMsg "Releasing VRAM. gpu-guard.ps1 will perform lazy recovery after 60s cooldown."

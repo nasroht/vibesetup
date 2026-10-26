@@ -78,6 +78,20 @@ if ($DryRun) {
 }
 
 # Phase 3: Cleanup & Lazy Recovery Hand-off
+try {
+    if (Test-Path $OutputPath) {
+        $archiveDir = "C:\Users\tingh\Pictures\Generated"
+        if (-not (Test-Path $archiveDir)) { New-Item -ItemType Directory -Path $archiveDir -Force | Out-Null }
+        $cleanPrompt = ($Prompt -replace '[^a-zA-Z0-9_\- ]', '').Trim()
+        if ($cleanPrompt.Length -gt 40) { $cleanPrompt = $cleanPrompt.Substring(0, 40).Trim() }
+        $slug = $cleanPrompt -replace ' ', '_'
+        $stamp = (Get-Date).ToString("yyyyMMdd_HHmmss")
+        $ext = [System.IO.Path]::GetExtension($OutputPath)
+        $archiveName = if ($slug) { "${stamp}_${slug}${ext}" } else { "${stamp}_vibe${ext}" }
+        Copy-Item -Path $OutputPath -Destination (Join-Path $archiveDir $archiveName) -Force -ErrorAction SilentlyContinue
+    }
+} catch {}
+
 Log-ImageMsg "Phase 3: Image generation complete. Output saved to '$OutputPath'."
 Send-MeshNotification "Sovereign AI Mesh ✅" "FLUX image complete ($OutputPath). Restoring coding model in 60s."
 Log-ImageMsg "Releasing VRAM. gpu-guard.ps1 will perform lazy recovery after 60s cooldown."

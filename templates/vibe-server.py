@@ -10,6 +10,8 @@ import json
 import time
 import uuid
 import shutil
+import re
+from datetime import datetime
 import urllib.parse
 import subprocess
 import threading
@@ -21,6 +23,7 @@ GPU_LOCK = threading.Lock()
 PORT = int(os.environ.get("VIBE_SERVER_PORT", 8800))
 TEMP_DIR = Path("C:/Temp/vibe-server")
 TEMP_DIR.mkdir(parents=True, exist_ok=True)
+ARCHIVE_DIR = Path("C:/Users/tingh/Pictures/Generated")
 LOG_FILE = Path("C:/Scripts/vibe-server.log")
 SCRIPT_PATH = Path("C:/Scripts/vibe-img.ps1")
 if not SCRIPT_PATH.exists():
@@ -40,6 +43,20 @@ def server_log(msg: str):
             f.write(line)
     except Exception:
         pass
+
+def archive_generation(file_path: Path, prompt: str = "", prefix="vibe"):
+    try:
+        ARCHIVE_DIR.mkdir(parents=True, exist_ok=True)
+        clean_prompt = prompt or ""
+        slug = re.sub(r"[^a-zA-Z0-9_\- ]", "", clean_prompt).strip()[:40].replace(" ", "_")
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        ext = file_path.suffix or ".png"
+        name = f"{timestamp}_{slug}{ext}" if slug else f"{timestamp}_{prefix}{ext}"
+        target = ARCHIVE_DIR / name
+        shutil.copy2(file_path, target)
+        server_log(f"Archived generated image to {target}")
+    except Exception as e:
+        server_log(f"Failed to archive image: {e}")
 
 HTML_TEMPLATE = """<!DOCTYPE html>
 <html lang="en">
@@ -556,6 +573,7 @@ class VibeImgServer(BaseHTTPRequestHandler):
                 self.run_ps_vibe(mode="edit", prompt=prompt, output=output_file, ratio="1:1", steps="4", input_path=input_file)
 
                 if output_file.exists():
+                    archive_generation(output_file, prompt, prefix="edit")
                     self.send_file(output_file, "image/png")
                 else:
                     self.send_error(500, "Edit pipeline failed to produce image.")
@@ -583,6 +601,7 @@ class VibeImgServer(BaseHTTPRequestHandler):
                     output_file = fallback
 
             if output_file.exists():
+                archive_generation(output_file, prompt, prefix=mode)
                 mime = "image/x-icon" if output_file.suffix == ".ico" else "image/png"
                 self.send_file(output_file, mime)
             else:
@@ -606,6 +625,7 @@ class VibeImgServer(BaseHTTPRequestHandler):
                 self.send_error(500, "vibe-img did not produce output asset.")
                 return
 
+            archive_generation(output_file, prompt, prefix=mode)
             b64_data = base64.b64encode(output_file.read_bytes()).decode("utf-8")
             resp = {
                 "created": int(time.time()),
@@ -657,6 +677,7 @@ class VibeImgServer(BaseHTTPRequestHandler):
                 self.send_error(500, "sdxl_runner did not produce output asset.")
                 return
 
+            archive_generation(output_file, prompt, prefix="sdxl")
             b64_data = base64.b64encode(output_file.read_bytes()).decode("utf-8")
             resp = {
                 "created": int(time.time()),

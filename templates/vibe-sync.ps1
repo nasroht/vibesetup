@@ -12,7 +12,20 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$repoRoot = "C:\Users\tingh\Documents\antigravity\vibesetup"
+$repoRoot = if (Test-Path "$HOME\Documents\antigravity\vibesetup") {
+    "$HOME\Documents\antigravity\vibesetup"
+} elseif (Test-Path "$env:USERPROFILE\Documents\antigravity\vibesetup") {
+    "$env:USERPROFILE\Documents\antigravity\vibesetup"
+} else {
+    $found = $null
+    foreach ($u in @("nasroht", "tingh")) {
+        if (Test-Path "C:\Users\$u\Documents\antigravity\vibesetup") {
+            $found = "C:\Users\$u\Documents\antigravity\vibesetup"
+            break
+        }
+    }
+    $found
+}
 
 if (-not (Test-Path $repoRoot)) {
     Write-Error "Repository root not found at $repoRoot"

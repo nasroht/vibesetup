@@ -19,8 +19,13 @@ param(
 # Set UTF-8 encoding for box drawing characters
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 
+$repoDir = if (Test-Path "$HOME\Documents\antigravity\vibesetup") { "$HOME\Documents\antigravity\vibesetup" } elseif (Test-Path "$env:USERPROFILE\Documents\antigravity\vibesetup") { "$env:USERPROFILE\Documents\antigravity\vibesetup" } else { "C:\Scripts" }
+
 if ($Json) {
-    $jsonPath = "C:\Users\tingh\Documents\antigravity\vibesetup\templates\cheatsheet.json"
+    $jsonPath = Join-Path $repoDir "templates\cheatsheet.json"
+    if (-not (Test-Path $jsonPath)) {
+        $jsonPath = "C:\Scripts\cheatsheet.json"
+    }
     if (Test-Path $jsonPath) {
         Get-Content $jsonPath -Raw
     }
@@ -30,7 +35,7 @@ if ($Json) {
 if ($Gui) {
     $htmlPath = "C:\Scripts\cheatsheet.html"
     if (-not (Test-Path $htmlPath)) {
-        $htmlPath = "C:\Users\tingh\Documents\antigravity\vibesetup\templates\cheatsheet.html"
+        $htmlPath = Join-Path $repoDir "templates\cheatsheet.html"
     }
     if (Test-Path $htmlPath) {
         Start-Process $htmlPath

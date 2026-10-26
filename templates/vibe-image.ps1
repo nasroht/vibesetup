@@ -80,7 +80,9 @@ if ($DryRun) {
 # Phase 3: Cleanup & Lazy Recovery Hand-off
 try {
     if (Test-Path $OutputPath) {
-        $archiveDir = "C:\Users\tingh\Pictures\Generated"
+        $picturesDir = [Environment]::GetFolderPath("MyPictures")
+        if (-not $picturesDir -or -not (Test-Path $picturesDir)) { $picturesDir = "$HOME\Pictures" }
+        $archiveDir = Join-Path $picturesDir "Generated"
         if (-not (Test-Path $archiveDir)) { New-Item -ItemType Directory -Path $archiveDir -Force | Out-Null }
         $cleanPrompt = ($Prompt -replace '[^a-zA-Z0-9_\- ]', '').Trim()
         if ($cleanPrompt.Length -gt 40) { $cleanPrompt = $cleanPrompt.Substring(0, 40).Trim() }

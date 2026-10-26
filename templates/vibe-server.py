@@ -23,7 +23,14 @@ GPU_LOCK = threading.Lock()
 PORT = int(os.environ.get("VIBE_SERVER_PORT", 8800))
 TEMP_DIR = Path("C:/Temp/vibe-server")
 TEMP_DIR.mkdir(parents=True, exist_ok=True)
-ARCHIVE_DIR = Path("C:/Users/tingh/Pictures/Generated")
+# Generated image archive directory (dynamic user profile)
+ARCHIVE_DIR = Path.home() / "Pictures" / "Generated"
+if not ARCHIVE_DIR.parent.exists():
+    for u in ["nasroht", "tingh"]:
+        cand = Path(f"C:/Users/{u}/Pictures/Generated")
+        if cand.parent.exists():
+            ARCHIVE_DIR = cand
+            break
 LOG_FILE = Path("C:/Scripts/vibe-server.log")
 SCRIPT_PATH = Path("C:/Scripts/vibe-img.ps1")
 if not SCRIPT_PATH.exists():

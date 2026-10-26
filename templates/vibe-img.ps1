@@ -139,7 +139,9 @@ $fileSize = if (Test-Path $actualFile) { (Get-Item $actualFile).Length } else { 
 
 # Auto-archive copy to Pictures/Generated
 try {
-    $archiveDir = "C:\Users\tingh\Pictures\Generated"
+    $picturesDir = [Environment]::GetFolderPath("MyPictures")
+    if (-not $picturesDir -or -not (Test-Path $picturesDir)) { $picturesDir = "$HOME\Pictures" }
+    $archiveDir = Join-Path $picturesDir "Generated"
     if (-not (Test-Path $archiveDir)) { New-Item -ItemType Directory -Path $archiveDir -Force | Out-Null }
     $cleanPrompt = ($Prompt -replace '[^a-zA-Z0-9_\- ]', '').Trim()
     if ($cleanPrompt.Length -gt 40) { $cleanPrompt = $cleanPrompt.Substring(0, 40).Trim() }

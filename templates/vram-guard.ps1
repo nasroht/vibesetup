@@ -7,7 +7,22 @@ if (-not $createdNew) {
 }
 
 # Resolve user paths reliably even when launched at system boot before interactive login
-$TargetUserHome = if ($env:USERNAME -eq "SYSTEM" -or -not (Test-Path "$HOME\.lmstudio")) { "C:\Users\tingh" } else { $HOME }
+$TargetUserHome = if ($env:USERNAME -ne "SYSTEM" -and (Test-Path "$HOME\.lmstudio")) {
+    $HOME
+} else {
+    $resolved = $null
+    foreach ($u in @("nasroht", "tingh")) {
+        if (Test-Path "C:\Users\$u\.lmstudio") {
+            $resolved = "C:\Users\$u"
+            break
+        }
+    }
+    if (-not $resolved) {
+        $candidate = Get-ChildItem -Directory "C:\Users" -ErrorAction SilentlyContinue | Where-Object { Test-Path "$($_.FullName)\.lmstudio" } | Select-Object -First 1
+        $resolved = if ($candidate) { $candidate.FullName } else { "$HOME" }
+    }
+    $resolved
+}
 $TargetLocalAppData = "$TargetUserHome\AppData\Local"
 $env:USERPROFILE = $TargetUserHome
 $env:HOME = $TargetUserHome

@@ -247,7 +247,7 @@ $createdNew = $false
 $mutex = New-Object System.Threading.Mutex($true, $mutexName, [ref]$createdNew)
 if (-not $createdNew) {{ exit 0 }}
 
-$TargetUserHome = if ($env:USERNAME -eq "SYSTEM" -or -not (Test-Path "$HOME\\.lmstudio")) {{ "C:\\Users\\tingh" }} else {{ $HOME }}
+$TargetUserHome = if ($env:USERNAME -ne "SYSTEM" -and (Test-Path "$HOME\\.lmstudio")) {{ $HOME }} else {{ $resolved = $null; foreach ($u in @("nasroht", "tingh")) {{ if (Test-Path "C:\\Users\\$u\\.lmstudio") {{ $resolved = "C:\\Users\\$u"; break }} }}; if (-not $resolved) {{ $c = Get-ChildItem -Directory "C:\\Users" -ErrorAction SilentlyContinue | Where-Object {{ Test-Path "$($_.FullName)\\.lmstudio" }} | Select-Object -First 1; $resolved = if ($c) {{ $c.FullName }} else {{ "$HOME" }} }}; $resolved }}
 $TargetLocalAppData = "$TargetUserHome\\AppData\\Local"
 $env:USERPROFILE = $TargetUserHome
 $env:HOME = $TargetUserHome
@@ -613,7 +613,8 @@ def deploy_configs():
                 "vibe-img.ps1", "flux_runner.py", "cheatsheet.ps1", "cheatsheet.json",
                 "cheatsheet.html", "hyprland-workspaces.ahk", "vibe-sync.ps1",
                 "vibe-server.py", "start-vibe-server.ps1", "litellm-mcp.py", "run-open-webui.ps1", "register-open-webui-task.ps1",
-                "vibe-search.ps1", "vibe-search.cmd", "openwebui-action-run-windows.py", "openwebui-action-run-mac.py"
+                "vibe-search.ps1", "vibe-search.cmd", "openwebui-action-run-windows.py", "openwebui-action-run-mac.py",
+                "run-comfyui.ps1", "start-comfyui.ps1"
             ]
             for f in win_files:
                 s = os.path.join(TEMPLATES_DIR, f)
@@ -640,7 +641,15 @@ def deploy_configs():
                     f.write('@powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\\Scripts\\vibe-search.ps1" %*\n')
                 with open(os.path.join(scoop_shims, "vibe-search.ps1"), "w", encoding="utf-8") as f:
                     f.write('& "C:\\Scripts\\vibe-search.ps1" @args\n')
-                print(f"Deployed Scoop shims -> {scoop_shims} (vibe-img, cheatsheet, vibe-sync, vibe-search)")
+                with open(os.path.join(scoop_shims, "vibe-video.cmd"), "w", encoding="utf-8") as f:
+                    f.write('@powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\\Scripts\\start-comfyui.ps1" %*\n')
+                with open(os.path.join(scoop_shims, "vibe-video.ps1"), "w", encoding="utf-8") as f:
+                    f.write('& "C:\\Scripts\\start-comfyui.ps1" @args\n')
+                with open(os.path.join(scoop_shims, "comfyui.cmd"), "w", encoding="utf-8") as f:
+                    f.write('@powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\\Scripts\\start-comfyui.ps1" %*\n')
+                with open(os.path.join(scoop_shims, "comfyui.ps1"), "w", encoding="utf-8") as f:
+                    f.write('& "C:\\Scripts\\start-comfyui.ps1" @args\n')
+                print(f"Deployed Scoop shims -> {scoop_shims} (vibe-img, cheatsheet, vibe-sync, vibe-search, vibe-video, comfyui)")
         except Exception as e:
             print(f"Notice: C:\\Scripts deployment skipped ({e})")
 
@@ -722,12 +731,18 @@ def deploy_configs():
             shutil.copy2(os.path.join(TEMPLATES_DIR, "vibe-sync.sh"), d)
             os.chmod(d, 0o755)
             print(f"Deployed -> {d}")
-
-        if os.path.exists(os.path.join(TEMPLATES_DIR, "vibe-search.sh")):
-            d = os.path.join(local_bin, "vibe-search")
-            shutil.copy2(os.path.join(TEMPLATES_DIR, "vibe-search.sh"), d)
-            os.chmod(d, 0o755)
-            print(f"Deployed -> {d}")
+
+
+        if os.path.exists(os.path.join(TEMPLATES_DIR, "vibe-search.sh")):
+
+            d = os.path.join(local_bin, "vibe-search")
+
+            shutil.copy2(os.path.join(TEMPLATES_DIR, "vibe-search.sh"), d)
+
+            os.chmod(d, 0o755)
+
+            print(f"Deployed -> {d}")
+
 
         # Deploy cheatsheet assets to ~/.local/share/vibesetup
         share_dir = os.path.join(home, ".local", "share", "vibesetup")
@@ -799,7 +814,7 @@ def main():
             subprocess.run(["ssh", "-o", "BatchMode=yes", "mac", "cd ~/Projects/vibesetup && git pull origin main && python3 scripts/render_configs.py --deploy"], check=False)
         else:
             print("Connecting to Windows speed node (win) to git pull & deploy...")
-            subprocess.run(["ssh", "-o", "BatchMode=yes", "win", "powershell -NoProfile -Command \"cd C:\\Users\\tingh\\Documents\\antigravity\\vibesetup; git pull origin main; python scripts\\render_configs.py --deploy\""], check=False)
+            subprocess.run(["ssh", "-o", "BatchMode=yes", "win", "powershell -NoProfile -Command \"$repo = if (Test-Path $HOME\\Documents\\antigravity\\vibesetup) { $HOME\\Documents\\antigravity\\vibesetup } else { (Get-ChildItem C:\\Users -Directory -Filter vibesetup -Recurse -Depth 4 -ErrorAction SilentlyContinue | Select-Object -First 1).FullName }; cd $repo; git pull origin main; python scripts\\render_configs.py --deploy\""], check=False)
         print("Mesh synchronization complete.")
 
 if __name__ == "__main__":

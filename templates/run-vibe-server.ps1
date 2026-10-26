@@ -3,8 +3,14 @@ $ErrorActionPreference = "Continue"
 
 $port = 8801
 $py = (Get-Command python.exe -ErrorAction SilentlyContinue).Source
-if (-not $py) {
-    $py = "C:\Users\tingh\scoop\apps\python\current\python.exe"
+if (-not $py -or -not (Test-Path $py)) {
+    foreach ($u in @($env:USERNAME, "nasroht", "tingh")) {
+        $candidate = "C:\Users\$u\scoop\apps\python\current\python.exe"
+        if (Test-Path $candidate) {
+            $py = $candidate
+            break
+        }
+    }
 }
 $serverScript = "C:\Scripts\vibe-server.py"
 $logFile = "C:\Scripts\vibe-server.log"

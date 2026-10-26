@@ -144,7 +144,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
                     <Button Name="BtnRefreshAll" Content="🔄 Refresh Status" Style="{StaticResource PrimaryBtn}"/>
                     <Button Name="BtnPreflight" Content="🛡️ Pre-Flight Audit" Style="{StaticResource WarningBtn}"/>
                     <Button Name="BtnMeshSync" Content="⚡ Mesh Sync" Style="{StaticResource MauveBtn}"/>
-                    <Button Name="BtnBootstrapAll" Content="🚀 Full Bootstrap" Style="{StaticResource SuccessBtn}"/>
+                    <Button Name="BtnBootstrapAll" Content="⚠️ Full Bootstrap" Style="{StaticResource DangerBtn}"/>
                     <Button Name="BtnCheatsheet" Content="📋 Cheatsheet" Style="{StaticResource HeaderBtn}"/>
                 </StackPanel>
             </Grid>

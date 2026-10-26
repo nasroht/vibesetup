@@ -10,8 +10,8 @@ model_list:
       model: openai/qwen2.5-coder-14b-instruct
       api_base: "http://miniwin:1234/v1"
       api_key: lm-studio
-      stream_timeout: 15
-      timeout: 45
+      stream_timeout: 45
+      timeout: 120
       max_retries: 0
       max_input_tokens: 16384
 
@@ -21,8 +21,8 @@ model_list:
       model: openai/qwen3-coder-30b-a3b-instruct-mlx
       api_base: "http://127.0.0.1:1235/v1"
       api_key: lm-studio
-      stream_timeout: 75
-      timeout: 180
+      stream_timeout: 180
+      timeout: 300
       max_retries: 1
       max_input_tokens: 32768
 

@@ -16,8 +16,8 @@ models:
     context_length: 32768
     parallel: 1 # Single-user setup: each extra slot costs ~4.8 GB at 48k context
     port: 1234
-    stream_timeout: 75
-    timeout: 180
+    stream_timeout: 180
+    timeout: 300
   research:
     name: vibe-research
     identifier: "endless-frontier_bigbang-v1"

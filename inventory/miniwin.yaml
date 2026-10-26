@@ -15,8 +15,8 @@ models:
     type: dense
     context_length: 16384
     port: 1234
-    stream_timeout: 15
-    timeout: 45
+    stream_timeout: 45
+    timeout: 120
     vram_required_mb: 11000
   image:
     name: vibe-image

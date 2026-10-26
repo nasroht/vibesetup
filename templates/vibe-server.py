@@ -423,6 +423,12 @@ class VibeImgServer(BaseHTTPRequestHandler):
                         "object": "model",
                         "created": int(time.time()),
                         "owned_by": "vibe-image"
+                    },
+                    {
+                        "id": "Pony-Diffusion-V6-XL",
+                        "object": "model",
+                        "created": int(time.time()),
+                        "owned_by": "vibe-image"
                     }
                 ]
             }
@@ -485,13 +491,9 @@ class VibeImgServer(BaseHTTPRequestHandler):
             model = str(data.get("model", "")).lower()
             prompt_lower = prompt.lower()
 
-            # Automatic 6K wallpaper detection: model choice or keywords in prompt
-            is_wallpaper = "wallpaper" in model or "6k" in model or "wallpaper" in prompt_lower or "6k" in prompt_lower
-            mode = "wallpaper" if is_wallpaper else "generate"
-
             size = data.get("size", "1024x1024")
-            ratio = "16:9" if is_wallpaper else "1:1"
-            if "x" in size and not is_wallpaper:
+            ratio = "1:1"
+            if "x" in size:
                 try:
                     w, h = map(int, size.split("x"))
                     if w >= h * 1.5:
@@ -504,6 +506,19 @@ class VibeImgServer(BaseHTTPRequestHandler):
                         ratio = "3:4"
                 except Exception:
                     pass
+
+            # SDXL / Pony routing
+            is_pony = "pony" in model or "sdxl" in model or "pony" in prompt_lower
+            if is_pony:
+                neg_prompt = data.get("negative_prompt")
+                self.handle_sdxl_generation(prompt=prompt, ratio=ratio, negative_prompt=neg_prompt)
+                return
+
+            # Automatic 6K wallpaper detection: model choice or keywords in prompt
+            is_wallpaper = "wallpaper" in model or "6k" in model or "wallpaper" in prompt_lower or "6k" in prompt_lower
+            mode = "wallpaper" if is_wallpaper else "generate"
+            if is_wallpaper:
+                ratio = "16:9"
 
             self.handle_openai_generation(prompt=prompt, mode=mode, ratio=ratio)
             return
@@ -585,6 +600,56 @@ class VibeImgServer(BaseHTTPRequestHandler):
             self.run_ps_vibe(mode=mode, prompt=prompt, output=output_file, ratio=ratio, steps="4")
             if not output_file.exists():
                 self.send_error(500, "vibe-img did not produce output asset.")
+                return
+
+            b64_data = base64.b64encode(output_file.read_bytes()).decode("utf-8")
+            resp = {
+                "created": int(time.time()),
+                "data": [
+                    {
+                        "b64_json": b64_data
+                    }
+                ]
+            }
+            resp_bytes = json.dumps(resp).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(resp_bytes)))
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            self.wfile.write(resp_bytes)
+        except Exception as e:
+            self.send_error(500, f"Internal execution error: {str(e)}")
+        finally:
+            shutil.rmtree(job_dir, ignore_errors=True)
+
+    def handle_sdxl_generation(self, prompt, ratio="1:1", negative_prompt=None):
+        import base64
+        job_id = uuid.uuid4().hex[:8]
+        job_dir = TEMP_DIR / job_id
+        job_dir.mkdir(parents=True, exist_ok=True)
+        output_file = job_dir / "output.png"
+
+        try:
+            cmd = [
+                r"D:\AI-Models\vibe-image-env\Scripts\python.exe",
+                r"C:\Scripts\sdxl_runner.py",
+                "--prompt", prompt,
+                "--output", str(output_file),
+                "--ratio", ratio
+            ]
+            if negative_prompt:
+                cmd.extend(["--negative-prompt", negative_prompt])
+
+            server_log(f"Executing SDXL: {' '.join(cmd)}")
+            res = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
+            if res.returncode != 0:
+                server_log(f"SDXL error: {res.stderr}")
+                self.send_error(500, f"SDXL execution failed: {res.stderr}")
+                return
+
+            if not output_file.exists():
+                self.send_error(500, "sdxl_runner did not produce output asset.")
                 return
 
             b64_data = base64.b64encode(output_file.read_bytes()).decode("utf-8")

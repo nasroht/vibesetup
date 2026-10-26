@@ -9,7 +9,8 @@
 [CmdletBinding()]
 param()
 
-Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Drawing, System.Windows.Forms
+$ProgressPreference = 'SilentlyContinue'
+Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 # Clean XAML definition
 [xml]$xaml = @"
@@ -246,11 +247,25 @@ $btnOpenCheatsheet = $window.FindName("BtnOpenCheatsheet")
 $btnOpenCode       = $window.FindName("BtnOpenCode")
 
 # Helper Functions
+function Test-FastPort([string]$hostName, [int]$port, [int]$timeoutMs = 150) {
+    try {
+        $tcp = New-Object System.Net.Sockets.TcpClient
+        $iar = $tcp.BeginConnect($hostName, $port, $null, $null)
+        if ($iar.AsyncWaitHandle.WaitOne($timeoutMs, $false)) {
+            $tcp.EndConnect($iar)
+            $tcp.Close()
+            return $true
+        }
+        $tcp.Close()
+    } catch {}
+    return $false
+}
+
 function Append-Log([string]$text) {
     $time = (Get-Date).ToString("HH:mm:ss")
     $txtConsole.AppendText("[$time] $text`r`n")
     $txtConsole.ScrollToEnd()
-    [System.Windows.Forms.Application]::DoEvents()
+    [System.Windows.Threading.Dispatcher]::CurrentDispatcher.Invoke([Action]{}, [System.Windows.Threading.DispatcherPriority]::Render)
 }
 
 function Update-DashboardStatus() {
@@ -258,16 +273,7 @@ function Update-DashboardStatus() {
 
     # 1. LM Studio Status
     $lmsProc = Get-Process -Name "*LM Studio*" -ErrorAction SilentlyContinue
-    $lmsPort = $false
-    try {
-        $tcp = New-Object System.Net.Sockets.TcpClient
-        $iar = $tcp.BeginConnect("127.0.0.1", 1234, $null, $null)
-        if ($iar.AsyncWaitHandle.WaitOne(200, $false)) {
-            $tcp.EndConnect($iar)
-            $lmsPort = $true
-            $tcp.Close()
-        }
-    } catch {}
+    $lmsPort = Test-FastPort "127.0.0.1" 1234 150
 
     if ($lmsPort) {
         $txtLmsStatus.Text = "Status: ONLINE (:1234 active & listening)"
@@ -280,21 +286,23 @@ function Update-DashboardStatus() {
         $txtLmsStatus.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString("#F38BA8")
     }
 
-    # 2. Generative Media Ports
-    $fluxOnline = (Test-NetConnection -ComputerName 127.0.0.1 -Port 8800 -WarningAction SilentlyContinue).TcpTestSucceeded
-    $comfyOnline = (Test-NetConnection -ComputerName 127.0.0.1 -Port 8188 -WarningAction SilentlyContinue).TcpTestSucceeded
+    # 2. Generative Media Ports (Fast non-blocking socket test)
+    $fluxOnline = Test-FastPort "127.0.0.1" 8800 150
+    $comfyOnline = Test-FastPort "127.0.0.1" 8188 150
     $txtMediaStatus.Text = "FLUX (:8800): $(if ($fluxOnline) {'ONLINE'} else {'OFFLINE'})  |  ComfyUI (:8188): $(if ($comfyOnline) {'ONLINE'} else {'OFFLINE'})"
     
     # 3. Mesh & Gateway Status
     $gwOnline = $false
-    try {
-        $res = Invoke-RestMethod -Uri "http://mac-llm:4000/health/readiness" -TimeoutSec 1 -ErrorAction SilentlyContinue
-        $gwOnline = $true
-    } catch {}
+    if (Test-FastPort "mac-llm" 4000 200) {
+        try {
+            $res = Invoke-RestMethod -Uri "http://mac-llm:4000/health/readiness" -TimeoutSec 1 -ErrorAction SilentlyContinue
+            $gwOnline = $true
+        } catch {}
+    }
     $txtMeshStatus.Text = "Tailscale: Connected  |  LiteLLM Gateway: $(if ($gwOnline) {'ONLINE (mac-llm:4000)'} else {'Standby / Fallback'})"
 
     # 4. Toolchain Scan
-    $tools = @("go", "python", "uv", "opencode", "gitleaks", "mods", "aichat", "starship")
+    $tools = @("go", "python", "uv", "opencode", "gitleaks", "mods", "aichat", "starship", "pwsh")
     $found = 0
     foreach ($t in $tools) {
         if (Get-Command $t -ErrorAction SilentlyContinue) { $found++ }
@@ -461,9 +469,11 @@ $btnOpenCode.Add_Click({
 })
 
 # Initial Load
-$window.Add_Loaded({
+$window.Add_ContentRendered({
     Append-Log "Control Center initialized. Ready."
-    Update-DashboardStatus
+    [System.Windows.Threading.Dispatcher]::CurrentDispatcher.BeginInvoke([Action]{
+        Update-DashboardStatus
+    }, [System.Windows.Threading.DispatcherPriority]::Background)
 })
 
 # Show Window

@@ -1527,7 +1527,7 @@ function Update-DashboardStatus() {
     } elseif ($openCodeInstalled) {
         Set-ComponentState "opencode" "yellow" "INSTALLED (Config missing at $openCodeConfig)" $true $false
     } else {
-        Set-ComponentState "opencode" "gray" "NOT INSTALLED (scoop install opencode)" $false $false
+        Set-ComponentState "opencode" "gray" "NOT INSTALLED (scoop install versions/opencode2)" $false $false
     }
 
     # 13. LM Studio Desktop
@@ -2004,7 +2004,7 @@ $UIRegistry["cli"].Test.Add_Click({
 })
 $UIRegistry["cli"].Install.Add_Click({
     if (-not (Test-PreflightDependency "cli" "Install")) { return }
-    $cmd = "scoop bucket add extras; scoop bucket add nerd-fonts; scoop install starship eza clink mods aichat opencode go luacheck gitleaks uv"
+    $cmd = "scoop bucket add extras; scoop bucket add nerd-fonts; scoop bucket add versions; scoop install starship eza clink mods aichat versions/opencode2 go luacheck gitleaks uv"
     Launch-TerminalCommand $cmd
 })
 

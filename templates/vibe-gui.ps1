@@ -120,6 +120,12 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
             <Setter Property="BorderBrush" Value="#FAB387"/>
             <Setter Property="Foreground" Value="#FAB387"/>
         </Style>
+        <!-- Accent Red / Danger Button -->
+        <Style x:Key="DangerBtn" TargetType="Button" BasedOn="{StaticResource HeaderBtn}">
+            <Setter Property="Background" Value="#311B22"/>
+            <Setter Property="BorderBrush" Value="#F38BA8"/>
+            <Setter Property="Foreground" Value="#F38BA8"/>
+        </Style>
     </Window.Resources>
 
     <Grid Margin="12">

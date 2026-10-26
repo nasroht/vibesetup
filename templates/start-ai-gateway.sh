@@ -13,10 +13,19 @@ if [ "$(/usr/sbin/sysctl -n iogpu.wired_limit_mb 2>/dev/null)" != "28672" ]; the
 fi
 echo "[$(date '+%Y-%m-%d %H:%M:%S')] iogpu.wired_limit_mb = $(/usr/sbin/sysctl -n iogpu.wired_limit_mb 2>/dev/null)"
 
-# Load GEMINI_API_KEY securely from macOS Keychain
-export GEMINI_API_KEY="$(security find-generic-password -a "$USER" -s "GEMINI_API_KEY" -w 2>/dev/null)"
+# Load GEMINI_API_KEY securely from Keychain or untracked XDG user config file
 if [ -z "$GEMINI_API_KEY" ]; then
-    echo "[$(date '+%Y-%m-%d %H:%M:%S')] WARNING: GEMINI_API_KEY not found in Keychain. Add it via: security add-generic-password -a \"\$USER\" -s \"GEMINI_API_KEY\" -w \"<key>\""
+    export GEMINI_API_KEY="$(security find-generic-password -a "$USER" -s "GEMINI_API_KEY" -w 2>/dev/null)"
+fi
+if [ -z "$GEMINI_API_KEY" ] && [ -f "$HOME/.config/vibesetup/secrets.env" ]; then
+    set -a
+    source "$HOME/.config/vibesetup/secrets.env"
+    set +a
+fi
+if [ -z "$GEMINI_API_KEY" ]; then
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] WARNING: GEMINI_API_KEY not found in Keychain or ~/.config/vibesetup/secrets.env."
+else
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] GEMINI_API_KEY loaded successfully."
 fi
 
 # Ensure LM Studio server is running and the 30B MLX + Nomic Embedding models are loaded

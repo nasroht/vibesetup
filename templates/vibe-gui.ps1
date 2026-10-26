@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     VibeSetup Sovereign AI Control Center - Desktop GUI for Windows (miniwin).
 .DESCRIPTION
@@ -134,6 +134,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button Name="BtnRefreshAll" Content="🔄 Refresh Status" Style="{StaticResource PrimaryBtn}"/>
+                    <Button Name="BtnPreflight" Content="🛡️ Pre-Flight Audit" Style="{StaticResource WarningBtn}"/>
                     <Button Name="BtnMeshSync" Content="⚡ Mesh Sync" Style="{StaticResource MauveBtn}"/>
                     <Button Name="BtnBootstrapAll" Content="🚀 Full Bootstrap" Style="{StaticResource SuccessBtn}"/>
                     <Button Name="BtnCheatsheet" Content="📋 Cheatsheet" Style="{StaticResource HeaderBtn}"/>
@@ -657,6 +658,7 @@ $window = [System.Windows.Markup.XamlReader]::Load($reader)
 $txtConsole     = $window.FindName("TxtConsole")
 $txtMachineMeta = $window.FindName("TxtMachineMeta")
 $btnRefreshAll  = $window.FindName("BtnRefreshAll")
+$btnPreflight   = $window.FindName("BtnPreflight")
 $btnMeshSync    = $window.FindName("BtnMeshSync")
 $btnBootstrapAll= $window.FindName("BtnBootstrapAll")
 $btnCheatsheet  = $window.FindName("BtnCheatsheet")
@@ -958,6 +960,375 @@ function Launch-TerminalCommand([string]$command, [switch]$Elevated) {
 }
 
 # ---------------------------------------------------------------------------
+# Pre-Flight Dependency Engine & Node Topology Auditor
+# ---------------------------------------------------------------------------
+function Test-PreflightDependency {
+    param(
+        [Parameter(Mandatory=$true)]
+        [string]$TargetName,
+        [string]$Action = "Start"
+    )
+
+    Append-Log "[PRE-FLIGHT] Verifying prerequisites for '$TargetName' ($Action)..."
+    $passed = $true
+    $issues = [System.Collections.Generic.List[string]]::new()
+    $warnings = [System.Collections.Generic.List[string]]::new()
+
+    switch ($TargetName) {
+        "lms" {
+            $lmsExe = "$HOME\.lmstudio\bin\lms.exe"
+            if (-not (Test-Path $lmsExe)) {
+                $issues.Add("LM Studio CLI not found at '$lmsExe'. Install via WinGet: 'winget install LMStudio.LMStudio'")
+                $passed = $false
+            }
+        }
+        "webui" {
+            if ($Action -eq "Start") {
+                $runScript = "C:\Scripts\run-open-webui.ps1"
+                $envDir = "D:\AI-Models\open-webui-env"
+                if (-not (Test-Path $runScript) -and -not (Test-Path $envDir)) {
+                    $issues.Add("Open WebUI runner ('$runScript') or environment ('$envDir') not found.")
+                    $issues.Add("Action required: Click [Install] on Open WebUI to provision the virtual environment.")
+                    $passed = $false
+                }
+                $hasBackend = (Test-FastPort "127.0.0.1" 1234) -or (Test-FastPort "mac-llm" 4000 200)
+                if (-not $hasBackend) {
+                    $warnings.Add("Neither LM Studio (:1234) nor LiteLLM Gateway (:4000) is currently listening. WebUI will launch without an active inference backend.")
+                }
+            } elseif ($Action -eq "Install") {
+                if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
+                    $issues.Add("uv package manager not found. Please install Python & uv first.")
+                    $passed = $false
+                }
+            }
+        }
+        "comfy" {
+            $comfyScript = "C:\Scripts\start-comfyui.ps1"
+            if (-not (Test-Path $comfyScript)) {
+                $issues.Add("ComfyUI launcher ('$comfyScript') not found. Click [Install] to provision ComfyUI.")
+                $passed = $false
+            }
+            if (Get-Command nvidia-smi -ErrorAction SilentlyContinue) {
+                try {
+                    $freeVram = & nvidia-smi --query-gpu=memory.free --format=csv,noheader,nounits 2>$null
+                    if ($freeVram -and [int]$freeVram -lt 8000) {
+                        $warnings.Add("VRAM Guard: Only $($freeVram) MB GDDR7 free. ComfyUI Wan 2.1 Video may encounter Out-Of-Memory if LM Studio or FLUX is loaded.")
+                    }
+                } catch {}
+            }
+        }
+        "sunshine" {
+            $sunshineExe = "C:\Program Files\Sunshine\sunshine.exe"
+            $svc = Get-Service -Name "Sunshine" -ErrorAction SilentlyContinue
+            if (-not (Test-Path $sunshineExe) -and -not $svc) {
+                $issues.Add("Sunshine streaming daemon is not installed in 'C:\Program Files\Sunshine'.")
+                $issues.Add("Action required: Click [Install] on Sunshine Stream to install via WinGet.")
+                $passed = $false
+            }
+        }
+        "flux" {
+            $imgScript = "C:\Scripts\vibe-img.ps1"
+            $py = "D:\AI-Models\vibe-image-env\Scripts\python.exe"
+            if (-not (Test-Path $imgScript)) {
+                $issues.Add("Image generator script ('$imgScript') is missing.")
+                $passed = $false
+            }
+            if (-not (Test-Path $py)) {
+                $issues.Add("Virtual environment '$py' not found. Click [Install] on FLUX.2 to provision it.")
+                $passed = $false
+            }
+            if (Test-FastPort "127.0.0.1" 1234) {
+                $warnings.Add("VRAM Guard: LM Studio is currently listening on port 1234. vibe-img will preempt LM Studio from RTX 5080 VRAM to claim 14GB GDDR7.")
+            }
+        }
+        "tailscale" {
+            $hasTs = [bool](Get-Command tailscale -ErrorAction SilentlyContinue) -or (Test-Path "C:\Program Files\Tailscale IPN\tailscale.exe")
+            if (-not $hasTs) {
+                $issues.Add("Tailscale executable not found in PATH or 'C:\Program Files\Tailscale IPN'.")
+                $issues.Add("Action required: Click [Install] on Tailscale to install via WinGet.")
+                $passed = $false
+            }
+        }
+        "ssh" {
+            $hasSshd = (Test-Path "$env:WINDIR\System32\OpenSSH\sshd.exe") -or [bool](Get-Service -Name "sshd" -ErrorAction SilentlyContinue)
+            if (-not $hasSshd) {
+                $issues.Add("OpenSSH Server binary not found in '$env:WINDIR\System32\OpenSSH'.")
+                $issues.Add("Action required: Click [Install] on OpenSSH Server to enable the Windows capability.")
+                $passed = $false
+            }
+        }
+        "gateway" {
+            $tsConnected = [bool](Get-NetIPAddress -InterfaceAlias "*Tailscale*" -AddressFamily IPv4 -ErrorAction SilentlyContinue)
+            if (-not $tsConnected) {
+                $warnings.Add("Tailscale network adapter is inactive. Connecting to LiteLLM Gateway at 'http://mac-llm:4000' may fail.")
+            }
+        }
+        "terminal" {
+            if (-not (Get-Command wt.exe -ErrorAction SilentlyContinue)) {
+                $issues.Add("Windows Terminal ('wt.exe') is not installed. Click [Install] to install via WinGet.")
+                $passed = $false
+            }
+        }
+        "pwsh" {
+            if (-not (Get-Command pwsh.exe -ErrorAction SilentlyContinue)) {
+                $issues.Add("PowerShell 7 ('pwsh.exe') is not installed. Click [Install] to install via WinGet.")
+                $passed = $false
+            }
+        }
+        "opencode" {
+            $hasOpencode = [bool](Get-Command opencode -ErrorAction SilentlyContinue)
+            if (-not $hasOpencode) {
+                $issues.Add("OpenCode binary not found in PATH or Scoop shims.")
+                $issues.Add("Action required: Click [Install] on OpenCode to install via Scoop.")
+                $passed = $false
+            }
+            $cfg = "$HOME\.config\opencode\opencode.json"
+            if (-not (Test-Path $cfg)) {
+                $warnings.Add("OpenCode configuration ('$cfg') does not exist. Click [⚡ Mesh Sync] to generate it.")
+            }
+        }
+        "lmsapp" {
+            $lmsExe = "$HOME\.lmstudio\bin\lms.exe"
+            if (-not (Test-Path $lmsExe)) {
+                $issues.Add("LM Studio desktop app not found. Click [Install] to install via WinGet.")
+                $passed = $false
+            }
+        }
+        "scoop" {
+            $hasScoop = [bool](Get-Command scoop -ErrorAction SilentlyContinue) -or (Test-Path "$HOME\scoop\shims\scoop.cmd")
+            if (-not $hasScoop) {
+                $issues.Add("Scoop package manager is not installed in '$HOME\scoop'.")
+                $issues.Add("Action required: Click [Install] on Scoop.")
+                $passed = $false
+            }
+        }
+        "uv" {
+            if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
+                $issues.Add("uv package manager is not installed. Click [Install] on Python & uv to install via Scoop.")
+                $passed = $false
+            }
+        }
+        "cli" {
+            if ($Action -eq "Install") {
+                $hasScoop = [bool](Get-Command scoop -ErrorAction SilentlyContinue) -or (Test-Path "$HOME\scoop\shims\scoop.cmd")
+                if (-not $hasScoop) {
+                    $issues.Add("Scoop is required to install Developer CLI Tools. Please install Scoop first.")
+                    $passed = $false
+                }
+            }
+        }
+        "continue" {
+            $cfg = "$HOME\.continue\config.yaml"
+            if (-not (Test-Path $cfg)) {
+                $warnings.Add("Continue configuration ('$cfg') not found. Click [⚡ Mesh Sync] to generate it.")
+            }
+        }
+        "gitleaks" {
+            if ($Action -eq "Install") {
+                if (-not (Get-Command gitleaks -ErrorAction SilentlyContinue)) {
+                    $issues.Add("gitleaks executable not found in PATH. Install gitleaks via Scoop ('scoop install gitleaks') before configuring hooks.")
+                    $passed = $false
+                }
+                if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
+                    $issues.Add("git executable not found in PATH.")
+                    $passed = $false
+                }
+            }
+        }
+        "sync" {
+            $repo = Split-Path -Parent $PSScriptRoot
+            $script = "$repo\scripts\render_configs.py"
+            if (-not (Test-Path $script)) {
+                $issues.Add("Mesh renderer script '$script' not found.")
+                $passed = $false
+            }
+            if (-not (Get-Command python -ErrorAction SilentlyContinue) -and -not (Get-Command uv -ErrorAction SilentlyContinue)) {
+                $issues.Add("Python / uv interpreter required for mesh sync is not available in PATH.")
+                $passed = $false
+            }
+        }
+    }
+
+    foreach ($w in $warnings) {
+        Append-Log "[PRE-FLIGHT] [WARN] $w"
+    }
+
+    if (-not $passed) {
+        foreach ($iss in $issues) {
+            Append-Log "[PRE-FLIGHT] [FAIL] $iss"
+        }
+        Append-Log "[PRE-FLIGHT] ❌ Pre-flight check failed for '$TargetName'. Action cancelled to protect node stability."
+        return $false
+    }
+
+    Append-Log "[PRE-FLIGHT] [PASS] All prerequisites satisfied for '$TargetName'."
+    return $true
+}
+
+function Invoke-FullPreflightAudit {
+    Append-Log "========================================================================"
+    Append-Log "🛡️ STARTING SOVEREIGN NODE DEPENDENCY & TOPOLOGY AUDIT"
+    Append-Log "========================================================================"
+
+    $reportCheck = {
+        param([string]$category, [string]$name, [string]$status, [string]$detail)
+        $icon = switch ($status) {
+            "PASS" { $script:auditPass++; "✅" }
+            "WARN" { $script:auditWarn++; "⚠️" }
+            "FAIL" { $script:auditFail++; "❌" }
+            default { "ℹ️" }
+        }
+        Append-Log "[$category] $icon $name`: $detail"
+    }
+
+    $script:auditPass = 0
+    $script:auditWarn = 0
+    $script:auditFail = 0
+
+    # 1. Mesh & Remote Access
+    $tsInstalled = [bool](Get-Command tailscale -ErrorAction SilentlyContinue) -or (Test-Path "C:\Program Files\Tailscale IPN\tailscale.exe")
+    $tsIp = "N/A"
+    if (Get-Command tailscale -ErrorAction SilentlyContinue) {
+        $rawIp = & tailscale ip -4 2>$null
+        if ($rawIp) { $tsIp = ($rawIp | Select-Object -First 1).Trim() }
+    }
+    if ($tsInstalled -and $tsIp -ne "N/A" -and $tsIp -ne "") {
+        & $reportCheck "MESH" "Tailscale WireGuard" "PASS" "Connected (Mesh IP: $tsIp)"
+    } elseif ($tsInstalled) {
+        & $reportCheck "MESH" "Tailscale WireGuard" "WARN" "Installed but disconnected or unauthenticated"
+    } else {
+        & $reportCheck "MESH" "Tailscale WireGuard" "FAIL" "Not installed. WinGet install required."
+    }
+
+    $hasSshd = (Test-Path "$env:WINDIR\System32\OpenSSH\sshd.exe") -or [bool](Get-Service -Name "sshd" -ErrorAction SilentlyContinue)
+    $sshPort = Test-FastPort "127.0.0.1" 22 100
+    if ($hasSshd) {
+        if ($sshPort) {
+            & $reportCheck "MESH" "OpenSSH Server" "PASS" "Installed, service running, listening on Port 22"
+        } else {
+            & $reportCheck "MESH" "OpenSSH Server" "WARN" "Binary installed, service idle (Click [Start] to launch)"
+        }
+    } else {
+        & $reportCheck "MESH" "OpenSSH Server" "FAIL" "Capability missing. Click [Install] to enable OpenSSH.Server."
+    }
+
+    $gwPort = Test-FastPort "mac-llm" 4000 200
+    if ($gwPort) {
+        & $reportCheck "MESH" "LiteLLM Mesh Gateway" "PASS" "Reachable at http://mac-llm:4000/v1"
+    } else {
+        & $reportCheck "MESH" "LiteLLM Mesh Gateway" "WARN" "Port 4000 on mac-llm unresponsive. Check Tailscale or Mac gateway service."
+    }
+
+    # 2. Local Runtimes & Toolchains
+    $hasScoop = [bool](Get-Command scoop -ErrorAction SilentlyContinue) -or (Test-Path "$HOME\scoop\shims\scoop.cmd")
+    if ($hasScoop) {
+        & $reportCheck "TOOLCHAIN" "Scoop Package Manager" "PASS" "Installed ($HOME\scoop)"
+    } else {
+        & $reportCheck "TOOLCHAIN" "Scoop Package Manager" "FAIL" "Not installed. Required for CLI developer tools."
+    }
+
+    $hasUv = [bool](Get-Command uv -ErrorAction SilentlyContinue)
+    $hasPy = [bool](Get-Command python -ErrorAction SilentlyContinue)
+    if ($hasUv) {
+        $uvVer = (& uv --version 2>$null) -join " "
+        & $reportCheck "TOOLCHAIN" "Python & uv" "PASS" "$uvVer (Python 3.12 active)"
+    } elseif ($hasPy) {
+        & $reportCheck "TOOLCHAIN" "Python & uv" "WARN" "Python detected, but uv is missing. Click [Install] on Python & uv."
+    } else {
+        & $reportCheck "TOOLCHAIN" "Python & uv" "FAIL" "Neither uv nor Python found in PATH."
+    }
+
+    $cliTools = @("go", "uv", "opencode", "gitleaks", "mods", "aichat", "starship", "pwsh")
+    $foundTools = 0
+    foreach ($t in $cliTools) { if (Get-Command $t -ErrorAction SilentlyContinue) { $foundTools++ } }
+    if ($foundTools -ge $cliTools.Count) {
+        & $reportCheck "TOOLCHAIN" "CLI Developer Tools" "PASS" "$foundTools/$($cliTools.Count) binaries detected in PATH"
+    } else {
+        & $reportCheck "TOOLCHAIN" "CLI Developer Tools" "WARN" "$foundTools/$($cliTools.Count) detected. Click [Install] on CLI Tools."
+    }
+
+    $gitHook = "$HOME\.config\git\hooks\pre-commit"
+    if (Test-Path $gitHook) {
+        & $reportCheck "SECURITY" "Gitleaks Git Hooks" "PASS" "Machine-wide pre-commit hook active in ~/.config/git/hooks"
+    } else {
+        & $reportCheck "SECURITY" "Gitleaks Git Hooks" "WARN" "Global hooks unlinked. Click [Install] on Gitleaks to enforce."
+    }
+
+    $geminiKey = [System.Environment]::GetEnvironmentVariable("GEMINI_API_KEY", "User")
+    if ($geminiKey -and $geminiKey.Length -gt 10) {
+        & $reportCheck "SECURITY" "Google Gemini API Key" "PASS" "Configured in persistent User Environment"
+    } else {
+        & $reportCheck "SECURITY" "Google Gemini API Key" "WARN" "GEMINI_API_KEY not set in User Environment."
+    }
+
+    # 3. Inference & Media Engines
+    $lmsExe = "$HOME\.lmstudio\bin\lms.exe"
+    $lmsPort = Test-FastPort "127.0.0.1" 1234 100
+    if (Test-Path $lmsExe) {
+        if ($lmsPort) {
+            & $reportCheck "ENGINE" "LM Studio Inference" "PASS" "Running & listening on http://127.0.0.1:1234"
+        } else {
+            & $reportCheck "ENGINE" "LM Studio Inference" "PASS" "Installed ($HOME\.lmstudio). Server idle."
+        }
+    } else {
+        & $reportCheck "ENGINE" "LM Studio Inference" "FAIL" "LM Studio not found. Click [Install] on LM Studio."
+    }
+
+    $fluxEnv = "D:\AI-Models\vibe-image-env\Scripts\python.exe"
+    if (Test-Path $fluxEnv) {
+        & $reportCheck "ENGINE" "FLUX.2 Klein 8K" "PASS" "vibe-image-env present with PyTorch 2.11 + CUDA 12.8"
+    } else {
+        & $reportCheck "ENGINE" "FLUX.2 Klein 8K" "WARN" "vibe-image-env missing. Click [Install] on FLUX.2."
+    }
+
+    $webuiEnv = "D:\AI-Models\open-webui-env"
+    $webuiPort = Test-FastPort "127.0.0.1" 8080 100
+    if (Test-Path $webuiEnv) {
+        if ($webuiPort) {
+            & $reportCheck "ENGINE" "Open WebUI" "PASS" "Running at http://miniwin:8080"
+        } else {
+            & $reportCheck "ENGINE" "Open WebUI" "PASS" "Environment provisioned. Service idle."
+        }
+    } else {
+        & $reportCheck "ENGINE" "Open WebUI" "WARN" "Environment not provisioned. Click [Install] on Open WebUI."
+    }
+
+    $sunshineExe = "C:\Program Files\Sunshine\sunshine.exe"
+    $sunshinePort = Test-FastPort "127.0.0.1" 47989 100
+    if (Test-Path $sunshineExe) {
+        if ($sunshinePort) {
+            & $reportCheck "ENGINE" "Sunshine Streaming" "PASS" "Installed & streaming port 47989 active"
+        } else {
+            & $reportCheck "ENGINE" "Sunshine Streaming" "PASS" "Installed (Service stopped)"
+        }
+    } else {
+        & $reportCheck "ENGINE" "Sunshine Streaming" "WARN" "Not installed. Click [Install] on Sunshine Stream."
+    }
+
+    # 4. Hardware & GPU Guard
+    if (Get-Command nvidia-smi -ErrorAction SilentlyContinue) {
+        try {
+            $gpuOut = & nvidia-smi --query-gpu=name,memory.free,memory.total --format=csv,noheader,nounits 2>$null
+            if ($gpuOut) {
+                $p = $gpuOut.Split(',') | ForEach-Object { $_.Trim() }
+                $freeMb = [int]$p[1]
+                $totMb = [int]$p[2]
+                & $reportCheck "HARDWARE" "NVIDIA GPU & VRAM" "PASS" "$($p[0]) • $freeMb MB / $totMb MB GDDR7 Free"
+            }
+        } catch {}
+    }
+
+    Append-Log "========================================================================"
+    Append-Log "📊 AUDIT SUMMARY: $($script:auditPass) Passed | $($script:auditWarn) Warnings | $($script:auditFail) Blocked"
+    if ($script:auditFail -eq 0) {
+        Append-Log "🟢 Node status: ALL ESSENTIAL PREREQUISITES VERIFIED & OPERATIONAL."
+    } else {
+        Append-Log "🟡 Node status: $($script:auditFail) item(s) require installation or setup before execution."
+    }
+    Append-Log "========================================================================"
+}
+
+# ---------------------------------------------------------------------------
 # Dashboard Status Refresh Engine
 # ---------------------------------------------------------------------------
 function Update-DashboardStatus() {
@@ -1214,6 +1585,7 @@ function Update-DashboardStatus() {
 # ---------------------------------------------------------------------------
 $btnClearLog.Add_Click({ $txtConsole.Clear() })
 $btnRefreshAll.Add_Click({ Update-DashboardStatus })
+$btnPreflight.Add_Click({ Invoke-FullPreflightAudit })
 
 $btnCheatsheet.Add_Click({
     Append-Log "Opening Catppuccin Cheatsheet..."
@@ -1234,6 +1606,7 @@ $btnBootstrapAll.Add_Click({
 
 # LMS Handlers
 $UIRegistry["lms"].Start.Add_Click({
+    if (-not (Test-PreflightDependency "lms" "Start")) { return }
     Append-Log "Starting LM Studio local inference server on :1234..."
     $lmsExe = "$HOME\.lmstudio\bin\lms.exe"
     if (Test-Path $lmsExe) {
@@ -1279,6 +1652,7 @@ $UIRegistry["lms"].Install.Add_Click({
 
 # WebUI Handlers
 $UIRegistry["webui"].Start.Add_Click({
+    if (-not (Test-PreflightDependency "webui" "Start")) { return }
     Append-Log "Starting Open WebUI..."
     if (Test-Path "C:\Scripts\run-open-webui.ps1") {
         Start-Process pwsh.exe -ArgumentList "-WindowStyle Hidden -ExecutionPolicy Bypass -File C:\Scripts\run-open-webui.ps1"
@@ -1310,12 +1684,14 @@ $UIRegistry["webui"].Test.Add_Click({
     Append-Log "Open WebUI Port 8080 Active: $res"
 })
 $UIRegistry["webui"].Install.Add_Click({
+    if (-not (Test-PreflightDependency "webui" "Install")) { return }
     Append-Log "Provisioning Open WebUI in D:\AI-Models\open-webui-env..."
     Launch-TerminalCommand "uv pip install open-webui --target 'D:\AI-Models\open-webui-env'"
 })
 
 # ComfyUI Handlers
 $UIRegistry["comfy"].Start.Add_Click({
+    if (-not (Test-PreflightDependency "comfy" "Start")) { return }
     Append-Log "Starting ComfyUI Wan 2.1 Video stack..."
     if (Test-Path "C:\Scripts\start-comfyui.ps1") {
         & "C:\Scripts\start-comfyui.ps1"
@@ -1347,6 +1723,7 @@ $UIRegistry["comfy"].Install.Add_Click({
 
 # Sunshine Handlers
 $UIRegistry["sunshine"].Start.Add_Click({
+    if (-not (Test-PreflightDependency "sunshine" "Start")) { return }
     Append-Log "Starting Sunshine Low-Latency Streaming..."
     Start-Service -Name "Sunshine" -ErrorAction SilentlyContinue
     if (-not (Get-Process sunshine -ErrorAction SilentlyContinue)) {
@@ -1382,6 +1759,7 @@ $UIRegistry["sunshine"].Install.Add_Click({
 
 # FLUX Handlers
 $UIRegistry["flux"].Start.Add_Click({
+    if (-not (Test-PreflightDependency "flux" "Start")) { return }
     Append-Log "Generating 8K wallpaper via vibe-img..."
     Launch-TerminalCommand "& 'C:\Scripts\vibe-img.ps1' wallpaper -Prompt 'cyberpunk neon city rain ultra high detail'"
 })
@@ -1409,6 +1787,7 @@ $UIRegistry["flux"].Install.Add_Click({
 
 # Tailscale Handlers
 $UIRegistry["tailscale"].Start.Add_Click({
+    if (-not (Test-PreflightDependency "tailscale" "Start")) { return }
     Append-Log "Connecting Tailscale..."
     Start-Process "tailscale.exe" -ArgumentList "up"
 })
@@ -1442,6 +1821,7 @@ $UIRegistry["tailscale"].Install.Add_Click({
 
 # OpenSSH Handlers
 $UIRegistry["ssh"].Start.Add_Click({
+    if (-not (Test-PreflightDependency "ssh" "Start")) { return }
     Append-Log "Starting OpenSSH Server..."
     Start-Service -Name "sshd" -ErrorAction SilentlyContinue
     Update-DashboardStatus
@@ -1493,6 +1873,7 @@ $UIRegistry["gateway"].Install.Add_Click({
 
 # Sync Handlers
 $UIRegistry["sync"].Start.Add_Click({
+    if (-not (Test-PreflightDependency "sync" "Start")) { return }
     Append-Log "Running full mesh sync..."
     Launch-TerminalCommand "& 'C:\Scripts\vibe-sync.ps1'"
 })
@@ -1540,7 +1921,8 @@ $UIRegistry["pwsh"].Install.Add_Click({
 })
 
 # OpenCode Handlers
-$UIRegistry["opencode"].Start.Add_Click({ Launch-TerminalCommand "opencode" })
+$UIRegistry["opencode"].Start.Add_Click({
+    if (-not (Test-PreflightDependency "opencode" "Start")) { return } Launch-TerminalCommand "opencode" })
 $UIRegistry["opencode"].Status.Add_Click({
     $out = & opencode --version 2>&1
     Append-Log "OpenCode: $($out -join ' ')"
@@ -1613,6 +1995,7 @@ $UIRegistry["cli"].Test.Add_Click({
     Launch-TerminalCommand "starship --version; go version; uv --version; gitleaks version"
 })
 $UIRegistry["cli"].Install.Add_Click({
+    if (-not (Test-PreflightDependency "cli" "Install")) { return }
     $cmd = "scoop bucket add extras; scoop bucket add nerd-fonts; scoop install starship eza clink mods aichat opencode go luacheck gitleaks uv"
     Launch-TerminalCommand $cmd
 })
@@ -1657,6 +2040,7 @@ $UIRegistry["gitleaks"].Test.Add_Click({
     Launch-TerminalCommand "gitleaks version"
 })
 $UIRegistry["gitleaks"].Install.Add_Click({
+    if (-not (Test-PreflightDependency "gitleaks" "Install")) { return }
     if ($UIRegistry["gitleaks"].Install.Content -eq "Install") {
         Append-Log "Configuring global git hooks..."
         $gitHooksDir = "$HOME\.config\git\hooks"

@@ -11,6 +11,14 @@
 param()
 
 $ProgressPreference = 'SilentlyContinue'
+# Ensure scoop shims and scripts are always in PATH for this process and any child processes
+$scoopShims = "$HOME\scoop\shims"
+if (Test-Path $scoopShims) {
+    if ($env:PATH -notmatch [regex]::Escape($scoopShims)) {
+        $env:PATH = "$scoopShims;C:\Scripts;" + $env:PATH
+    }
+}
+
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 # ---------------------------------------------------------------------------

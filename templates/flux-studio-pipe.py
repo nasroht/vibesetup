@@ -330,6 +330,20 @@ class Pipe:
                 data = gen_resp.json()
                 b64_json = data["data"][0]["b64_json"]
 
+                # Save image to Open WebUI cache directory so chat database stays tiny (KB instead of 50MB)
+                img_url = f"data:image/png;base64,{b64_json}"
+                try:
+                    import base64
+                    import uuid
+                    from pathlib import Path
+                    cache_dir = Path("D:/AI-Models/open-webui-data/cache/image")
+                    cache_dir.mkdir(parents=True, exist_ok=True)
+                    img_filename = f"{uuid.uuid4().hex[:12]}.png"
+                    (cache_dir / img_filename).write_bytes(base64.b64decode(b64_json))
+                    img_url = f"/cache/image/{img_filename}"
+                except Exception:
+                    pass
+
                 if __event_emitter__:
                     await __event_emitter__({
                         "type": "status",
@@ -339,7 +353,7 @@ class Pipe:
                         },
                     })
 
-                md = f"![{cfg['name']}](data:image/png;base64,{b64_json})\n\n"
+                md = f"![{cfg['name']}]({img_url})\n\n"
                 md += f"### 🎨 Synthesized Prompt ({cfg['name']})\n> {enhanced_prompt}"
                 return md
 

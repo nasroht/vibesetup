@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 class Pipe:
     class Valves(BaseModel):
         vibe_server_url: str = Field(
-            default="http://localhost:8801/v1",
+            default="http://127.0.0.1:8801/v1",
             description="Local Vibe-Server endpoint on Windows Speed Node",
         )
         llm_url: str = Field(

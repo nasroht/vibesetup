@@ -25,6 +25,14 @@ models:
     quant: "fp8"
     vram_required_mb: 8000
     preemption: true
+  video:
+    name: vibe-video
+    identifier: "Wan2_1-I2V-14B-480P"
+    engine: comfyui
+    port: 8188
+    quant: "fp8"
+    vram_required_mb: 15000
+    preemption: true
 features:
   primary_gateway: false
   standby_gateway: true
@@ -33,3 +41,5 @@ features:
   gpu_guard_log: "C:\\Scripts\\gpu-guard.log"
   open_webui: true
   open_webui_port: 8080
+  comfyui: true
+  comfyui_port: 8188

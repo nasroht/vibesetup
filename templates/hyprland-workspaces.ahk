@@ -158,7 +158,13 @@ ToggleCheatSheet() {
 
 ; -----------------------------------------------------------------------------
 ; Hotkeys: Left Alt + 1..9 (Switch Workspace)
+; Guarded by #HotIf !GetKeyState("Ctrl", "P") && !GetKeyState("RAlt", "P")
+; This GUARANTEES that whenever AltGr (Right Alt / Ctrl+Alt) is pressed,
+; NO workspace hotkey can ever fire. AltGr+2 (@), AltGr+4 ($), AltGr+7/8/9 ({, [, ])
+; work 100% natively without interference.
 ; -----------------------------------------------------------------------------
+#HotIf !GetKeyState("Ctrl", "P") && !GetKeyState("RAlt", "P")
+
 !1::SwitchToDesktop(0) ; Desktop 1: Web
 !2::SwitchToDesktop(1) ; Desktop 2: Code
 !3::SwitchToDesktop(2) ; Desktop 3: Term
@@ -177,19 +183,6 @@ ToggleCheatSheet() {
 !Numpad5::SwitchToDesktop(4)
 
 ; -----------------------------------------------------------------------------
-; Hotkeys: Right Alt / AltGr + 1..9 (Norwegian Keyboard AltGr Support)
-; -----------------------------------------------------------------------------
-<^!1::SwitchToDesktop(0)
-<^!2::SwitchToDesktop(1)
-<^!3::SwitchToDesktop(2)
-<^!4::SwitchToDesktop(3)
-<^!5::SwitchToDesktop(4)
-<^!6::SwitchToDesktop(5)
-<^!7::SwitchToDesktop(6)
-<^!8::SwitchToDesktop(7)
-<^!9::SwitchToDesktop(8)
-
-; -----------------------------------------------------------------------------
 ; Hotkeys: Alt + Shift + 1..9 (Move Active Window & Switch)
 ; -----------------------------------------------------------------------------
 !+1::MoveActiveWindowToDesktop(0)
@@ -202,22 +195,16 @@ ToggleCheatSheet() {
 !+8::MoveActiveWindowToDesktop(7)
 !+9::MoveActiveWindowToDesktop(8)
 
-<^!+1::MoveActiveWindowToDesktop(0)
-<^!+2::MoveActiveWindowToDesktop(1)
-<^!+3::MoveActiveWindowToDesktop(2)
-<^!+4::MoveActiveWindowToDesktop(3)
-<^!+5::MoveActiveWindowToDesktop(4)
-
 ; -----------------------------------------------------------------------------
 ; Hotkeys: Cheat Sheet HUD (Norwegian < key: VK 0xE2 / SC 0x056 + Alt+F1)
-; Triggered exclusively by Alt + < (or AltGr + < / Alt + F1).
+; Triggered exclusively by Alt + < (or Alt + F1).
 ; Shift + < (producing >) is intentionally excluded so it will NOT trigger.
 ; -----------------------------------------------------------------------------
 !vkE2::ToggleCheatSheet()
 !sc056::ToggleCheatSheet()
-<^!vkE2::ToggleCheatSheet()
-<^!sc056::ToggleCheatSheet()
 !F1::ToggleCheatSheet()
+
+#HotIf
 
 ; -----------------------------------------------------------------------------
 ; Suppress Unwanted Windows Hotkeys (Language Switcher)

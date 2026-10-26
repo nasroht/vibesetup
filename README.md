@@ -9,12 +9,13 @@ This setup links your macOS, Windows, Linux, and iOS devices over a private Tail
 * **Tier 2 Virtual Model (`vibe-deep`):** Runs `Qwen3-Coder-30B-A3B-Instruct-MLX` (30.5B total, 3.3B active per token, ~16 GiB RAM, 32,768 / 32k context, defined in [`inventory/mac-llm.yaml`](inventory/mac-llm.yaml)) on MacBook Pro 32GB, falling back to Gemini Flash cloud pools on timeout or context overflow (>32k).
 * **Tier 2b Virtual Model (`vibe-research`):** Runs `BigBang-v1` (21 GB Q4) on Mac via an automated JIT model dispatcher (`mac-model-dispatcher.py`), swapping on-demand with `vibe-deep` in unified memory and backed by multi-pool Google Gemini Flash cloud fallbacks. Features a 1-hour wall-clock timeout and 75-second inter-token stall watchdog.
 * **Tier 1b Image Generation & Diffusion (`vibe-image` / `vibe-img`):** Runs `FLUX.2 Klein` (4B) on Windows RTX 5080 via an automated VRAM preemption pipeline (`vibe-image.ps1`), temporarily evicting Qwen 14B to dedicate 100% GDDR7 to diffusion, with 60-second lazy recovery. Features 4 unified CLI modes (`wallpaper`, `icon`, `generate`, `edit`), tiled Real-ESRGAN x4 neural super-resolution to 6K/8K, and an OpenAI-compatible HTTP daemon (`http://miniwin:8800/v1/images/generations`).
+* **Tier 1c Sovereign Video Generation (`vibe-video` / `comfyui`):** Runs `Wan 2.1` (14B) on Windows RTX 5080 via ComfyUI (`http://miniwin:8188`), orchestrated via `scripts/setup_video.ps1` and managed via CLI shims (`comfyui`, `vibe-video`) with `-Status`, `-Stop`, and `-Foreground` modes.
 * **Embeddings Model (`vibe-embed`):** Runs `text-embedding-nomic-embed-text-v1.5` locally on port 1234 for 768-dimensional semantic retrieval and codebase RAG.
 * **Private Web AI Studio (Open WebUI):** Hosted on Windows (`http://miniwin:8080`), running as an always-on machine boot service (`VibeSetup-OpenWebUI-Boot`). Backed by LiteLLM gateway, integrated Tavily web search RAG, and local FLUX.2 Klein diffusion image generation with zero external cloud subscriptions required.
 * **Model Context Protocol (MCP) Server (`litellm-mcp.py`):** Standard stdio MCP protocol connecting OpenCode and Antigravity IDE directly to sovereign LiteLLM models (`vibe-fast`, `vibe-deep`), semantic embeddings (`vibe-embed`), and live web research (`tavily_search`).
 * **Live Grounded Web Research (`vibe-search`):** Unified CLI tool for Windows (`vibe-search.ps1`), macOS and Linux (`vibe-search.sh`) powered by Tavily Search API. Returns structured executive summaries, cited source URLs, and relevant content snippets with zero plaintext API keys (secured via DPAPI and macOS Keychain).
 * **Cross-Device Mesh Synchronization (`vibe-sync`):** Single-command synchronization (`vibe-sync` / `vibe-sync --sync-mesh`) paired with Git `post-merge` hooks to automatically render templates, deploy configs, and refresh Scoop shims and shell profiles across the entire mesh upon pulling updates.
-* **Interactive Cheatsheet System & Floating HUD:** Catppuccin Mocha terminal dashboard (`cheatsheet` CLI) and instant floating HTML HUD overlay (`Alt + <` on Windows, Raycast / hotkey on macOS) for workspace shortcuts, model routing, and CLI tool usage.
+* **Interactive Cheatsheet System:** Catppuccin Mocha terminal dashboard (`cheatsheet` CLI) and floating HTML viewer (`cheatsheet -Gui` on Windows, Raycast on macOS) for workspace shortcuts, model routing, and CLI tool usage.
 * **Planning Engine:** ChatGPT Plus on iOS for voice and text brainstorming that outputs a structured `plan.md` directly to your GitHub repositories.
 
 ### **Mesh Service & Port Directory**
@@ -28,6 +29,7 @@ This setup links your macOS, Windows, Linux, and iOS devices over a private Tail
 | **JIT Model Dispatcher** | `mac-llm` | `1235` | HTTP / SSE | Swaps `vibe-deep` (30B MoE) & `vibe-research` (`BigBang-v1`) in unified RAM |
 | **Open WebUI** | `miniwin` | `8080` | HTTP / Web | Sovereign multi-device AI chat, Tavily web RAG, and FLUX.2 Klein image studio |
 | **`vibe-server` (Diffusion)** | `miniwin` | `8800` | HTTP / OpenAI | FLUX.2 Klein Web UI, REST API & `/v1/images/generations` (`b64_json`) |
+| **ComfyUI (Wan 2.1 Video)** | `miniwin` | `8188` | HTTP / Web | Sovereign Wan 2.1 video generation backend & studio: `http://miniwin:8188` |
 | **LiteLLM MCP Server** | Local | `stdio` | JSON-RPC | Bridges OpenCode / Antigravity to `litellm_ask`, `litellm_embed`, `tavily_search` |
 | **Sunshine Host** | `miniwin` | `47990` | HTTPS | Hardware NVENC AV1/HEVC 120Hz remote desktop & gaming streaming |
 | **PostgreSQL Database** | `mac-llm` | `5432` | TCP | LiteLLM token usage, cost logging, and audit spend tracking |
@@ -851,6 +853,23 @@ Rather than running heavy web UIs (ComfyUI, Automatic1111) that hold VRAM hostag
   ```
   *(Generated assets automatically save to your current working directory).*
 
+# **Tier 1c: Sovereign Video Generation Engine (ComfyUI + Wan 2.1)**
+
+For local generative video workflows, **ComfyUI** paired with **Wan 2.1 (14B)** runs natively on Windows:
+
+* **Automated Provisioning (`scripts/setup_video.ps1`):**
+  Clones ComfyUI, configures the PyTorch CUDA 12.4 virtual environment, links shared models across `D:\AI-Models\`, and installs required video custom nodes (`ComfyUI-Manager`, `ComfyUI-WanVideoWrapper`, `ComfyUI-VideoHelperSuite`, `ComfyUI-Custom-Scripts`, `ComfyUI-StoryboardEditor`).
+* **Model Weights:**
+  Configured for `Wan2_1-I2V-14B-480P_fp8_e4m3fn.safetensors`, `umt5-xxl-enc-fp8_e4m3fn.safetensors`, and `Wan2_1_VAE_bf16.safetensors` via HuggingFace hub.
+* **CLI Lifecycle Management (`comfyui` / `vibe-video`):**
+  Managed on-demand through dedicated CLI commands:
+  ```powershell
+  comfyui                 # Start ComfyUI in the background on http://127.0.0.1:8188
+  comfyui -Status         # Inspect process health and live VRAM availability
+  comfyui -Foreground     # Launch with real-time console logging
+  comfyui -Stop           # Stop any active ComfyUI instance and free VRAM
+  ```
+
 # **Windows Environment Strategy: Native PowerShell 7 vs. WSL2**
 
 Use a **Native-First Hybrid Approach** on Windows so your RTX 5080 and system RAM stay dedicated to local LLMs and gaming:
@@ -864,7 +883,7 @@ Use a **Native-First Hybrid Approach** on Windows so your RTX 5080 and system RA
 
 # **Configure Windows Terminal (Ghostty Equivalent: Catppuccin Mocha + 85% Acrylic Blur) for PowerShell & CMD**
 
-Windows Terminal natively supports every feature from your macOS Ghostty config (`Catppuccin Mocha`, `85%` Acrylic blur, and `JetBrainsMono Nerd Font`) across **PowerShell 7, Windows PowerShell, CMD, and WSL2** simultaneously. Terminal is dedicated to **Desktop 3 (`Term`)**, accessible via **`Alt + 3`** from anywhere.
+Windows Terminal natively supports every feature from your macOS Ghostty config (`Catppuccin Mocha`, `85%` Acrylic blur, and `JetBrainsMono Nerd Font`) across **PowerShell 7, Windows PowerShell, CMD, and WSL2** simultaneously. Terminal is dedicated to **Desktop 3 (`Term`)**, accessible via native **`Ctrl + Win + Left/Right`** or **`Win + Tab`**.
 
 * Install **PowerShell 7**, **Starship**, **`eza`**, **Clink** (for `cmd.exe`), **`mods`**, **`aichat`**, **`opencode`**, **`luacheck`**, and **`gitleaks`** via Winget and Scoop, and install **JetBrainsMono Nerd Font** globally (`-g`) so both modern Windows Terminal and classic Command Prompt GDI renderers have direct access to `C:\Windows\Fonts`:
 
@@ -908,9 +927,9 @@ Copy-Item ".\templates\clink-starship.lua" "$env:LOCALAPPDATA\clink\starship.lua
 clink autorun install
 ```
 
-# **Native Windows 11 Virtual Desktops & Hyprland-Style Workspaces**
+# **Native Windows 11 Virtual Desktops & Multitasking Isolation**
 
-Windows 11 features real native Virtual Desktops built-in. By isolating Alt+Tab and the Taskbar and combining it with AutoHotkey v2 + `VirtualDesktopAccessor.dll`, you get an instant, zero-latency Hyprland/i3 workspace environment on a single monitor:
+Windows 11 features native Virtual Desktops built-in. By isolating Alt+Tab and the Taskbar to the active workspace, each virtual desktop remains clean and dedicated:
 
 * **Step 1: Isolate Alt+Tab & Taskbar to the Active Desktop:**
   Run in PowerShell (or configure in **Settings -> System -> Multitasking -> Desktops**):
@@ -922,21 +941,10 @@ Set-ItemProperty -Path "HKCU:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlo
 Stop-Process -Name explorer -Force
 ```
 
-* **Step 2: Hyprland-Style Instant Hotkeys (`Alt + 1..9`):**
-  Deploy [`templates/hyprland-workspaces.ahk`](templates/hyprland-workspaces.ahk) with AutoHotkey v2 and `VirtualDesktop11.exe` in `C:\Scripts\`. Hotkeys support both standard **Left Alt** and Norwegian **Right Alt / AltGr** (`<^!1..9`), and show a momentary high-speed On-Screen Display (OSD) pill upon switching:
-
-| Shortcut | Hyprland Equivalent | Action |
-| :--- | :--- | :--- |
-| `Alt + 1` *(or `AltGr + 1`)* | `workspace, 1` | Switch to **Desktop 1: Web** (Browsers) |
-| `Alt + 2` *(or `AltGr + 2`)* | `workspace, 2` | Switch to **Desktop 2: Code** (Antigravity / Code) |
-| `Alt + 3` *(or `AltGr + 3`)* | `workspace, 3` | Switch to **Desktop 3: Term** (Windows Terminal) |
-| `Alt + 4` *(or `AltGr + 4`)* | `workspace, 4` | Switch to **Desktop 4: Gaming** (WoW / Steam / Curse) |
-| `Alt + 5` *(or `AltGr + 5`)* | `workspace, 5` | Switch to **Desktop 5: Audio** (Spotify / CLIAMP) |
-| `Alt + 6..9` *(or `AltGr`)* | `workspace, 6..9` | Switch to Desktop 6 through 9 |
-| `Alt + Shift + 1..9` | `movetoworkspace, 1..9` | Move currently active window to Desktop 1..9 & follow |
-| `Alt + <` *(or `Alt+F1`)* | *Help Overlay* | Toggle floating Cheat Sheet HUD overlay (`<` next to Left Shift on Norwegian layout) |
-
-* **Hands-Off Startup:** Registered as a Windows Scheduled Task (`VibeSetup-Hyprland-Workspaces`) set to start at logon with automatic restart on failure.
+* **Step 2: Native Virtual Desktop Navigation:**
+  Use Windows 11's native zero-conflict hotkeys:
+  * `Ctrl + Win + Left` / `Right`: Switch between Virtual Desktops.
+  * `Win + Tab`: Open Task View to manage and drag windows across desktops.
 
 * **Lock Norwegian Keyboard & Disable Sticky Keys:**
   Run [`templates/fix-keyboard-and-accessibility.ps1`](templates/fix-keyboard-and-accessibility.ps1) to permanently lock the keyboard to Norwegian (`nb`), remove US layout flips, disable language hotkeys (`Left Alt + Shift`, `Ctrl + Shift`, `Win + Space`), and permanently turn off Sticky Keys (5x Shift), Filter Keys (8s Shift), and Toggle Keys (5s NumLock):
@@ -998,7 +1006,7 @@ opencode models
 
 * **Terminal Cheatsheet CLI & Floating HUD Dashboard (`cheatsheet`):**
   * **Terminal View:** Run `cheatsheet` in any terminal to render a Catppuccin Mocha TrueColor dashboard with shortcuts, model tiers, and CLI tools.
-  * **Floating Web HUD:** Run `cheatsheet -Gui` or press **`Alt + <`** (or **`Alt + F1`**) from anywhere in Windows to display the instant floating HTML overlay ([`templates/cheatsheet.html`](templates/cheatsheet.html)).
+  * **Floating Web HUD:** Run `cheatsheet -Gui` from anywhere in Windows to display the instant floating HTML overlay ([`templates/cheatsheet.html`](templates/cheatsheet.html)).
   * **JSON API:** Run `cheatsheet -Json` for programmatic integration into custom scripts or status bars.
 
 * **Secure Secret Storage for APIs (`manage-secrets.ps1`):**
@@ -1017,7 +1025,6 @@ opencode models
 * **Local Language Verifiers & Secret Scanner (`gitleaks`):**
   * **Go:** Ensure `go` is installed (`go vet ./...`, `gofmt -s -w .`, `go test ./...`)  
   * **Lua Addons & Secret Scanner:** Installed via Scoop (`scoop install luacheck gitleaks`)  
-  * **Ruby on Rails:** Inside WSL2, ensure `rubocop` is installed in your bundle  
   * **Ruby on Rails:** Inside WSL2, ensure `rubocop` is installed in your bundle  
 
 * **Activate Machine-Wide Git Secret Protection & Local AI Commit Generator:**

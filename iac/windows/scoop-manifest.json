@@ -24,7 +24,6 @@
     "luacheck",
     "gitleaks",
     "uv",
-    "autohotkey",
     "JetBrainsMono-NF"
   ]
 }

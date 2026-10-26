@@ -611,7 +611,7 @@ def deploy_configs():
             win_files = [
                 "gpu-guard.ps1", "guard.miniwin.json", "vibe-image.ps1", "vibe-notify.ps1",
                 "vibe-img.ps1", "flux_runner.py", "cheatsheet.ps1", "cheatsheet.json",
-                "cheatsheet.html", "hyprland-workspaces.ahk", "vibe-sync.ps1",
+                "cheatsheet.html", "vibe-sync.ps1",
                 "vibe-server.py", "start-vibe-server.ps1", "litellm-mcp.py", "run-open-webui.ps1", "register-open-webui-task.ps1",
                 "vibe-search.ps1", "vibe-search.cmd", "openwebui-action-run-windows.py", "openwebui-action-run-mac.py",
                 "run-comfyui.ps1", "start-comfyui.ps1"

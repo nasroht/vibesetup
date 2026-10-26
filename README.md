@@ -807,6 +807,7 @@ For day-to-day conversational coding, document synthesis, and multi-modal explor
   * **Run on Windows (`templates/openwebui-action-run-windows.py`):** Parses PowerShell or CMD code blocks from chat turns, executes them locally on `miniwin`, and renders the output directly into the conversation.
   * **Run on Mac (`templates/openwebui-action-run-mac.py`):** Parses bash/zsh blocks and executes them on the MacBook Pro (`mac-llm`) gateway over Tailscale SSH (`ssh mac "<command>"`).
   * **Built-in Command Guardrails:** Both actions inspect commands before execution, rejecting destructive patterns (root filesystem deletion, drive formatting, fork bombs, or unauthorized private key reads).
+  * **Automated Action Seeding:** Run `python scripts/register_openwebui_actions.py` to automatically register and activate both action buttons directly inside Open WebUI's database (`webui.db`).
 * **Service Management Commands:**
   ```powershell
   # Register machine boot task (Administrator PowerShell):

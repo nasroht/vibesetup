@@ -439,6 +439,9 @@ def render_opencode_config(nodes):
         },
         "model": "litellm/vibe-deep",
         "small_model": "litellm/vibe-fast",
+        "tools": {
+            "execute": False
+        },
         "compaction": {
             "auto": True,
             "keep": {
@@ -577,7 +580,8 @@ def deploy_configs():
             oc_cfg["mcp"] = {
                 "litellm-gateway": {
                     "type": "local",
-                    "command": ["python", "C:\\Scripts\\litellm-mcp.py"]
+                    "command": ["python", "C:\\Scripts\\litellm-mcp.py"],
+                    "codemode": False
                 }
             }
             with open(dst_opencode, "w", encoding="utf-8") as f:

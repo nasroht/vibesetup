@@ -29,6 +29,9 @@
   },
   "model": "litellm/vibe-deep",
   "small_model": "litellm/vibe-fast",
+  "tools": {
+    "execute": false
+  },
   "compaction": {
     "auto": true,
     "keep": {

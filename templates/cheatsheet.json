@@ -170,6 +170,10 @@
                                              {
                                                  "keys":  "aichat (Sigoden)",
                                                  "action":  "AIChat CLI: aichat -m litellm:vibe-fast (interactive shell \u0026 instant REPL)"
+                                             },
+                                             {
+                                                 "keys":  "vibe-gui",
+                                                 "action":  "Vibe Control Center GUI: vibe-gui (Catppuccin WPF dashboard for local models, media, and mesh)"
                                              }
                                          ]
                        }

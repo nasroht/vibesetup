@@ -15,15 +15,21 @@
   * Ruby on Rails model associations, controllers, and migrations
   * SwiftUI view hierarchies and `@Observable` state architecture
 
-## Execution Loop for `plan.md`
-* Read `plan.md` before modifying any files and execute only one milestone at a time.
-* Never modify files outside the scope of the active milestone.
-* Immediately after editing any file, run the corresponding language verification command below.
-* If the verification command fails, feed the compiler or linter output back to resolve the issue before moving to the next milestone.
+## Windows Terminal & Modern Shell Standard (Mandatory)
+* **Never Default to Legacy `powershell.exe`:** Do not recommend, spawn, or default to legacy Windows PowerShell 5.1 (`powershell.exe`) or legacy console windows (`conhost.exe`).
+* **Windows Terminal (`wt`) 100% of the Time:**
+  * For all interactive terminal work, user guidance, or launching new terminal windows, always use **Windows Terminal (`wt.exe` or `wt`)**.
+  * Modern PowerShell 7 (`pwsh.exe` / `pwsh`) is the mandatory default shell across Windows.
+* **Scripts, Shims, and Tooling:**
+  * All generated shims, CLI wrappers, and automated tasks on Windows must target `pwsh.exe` (e.g., `@pwsh.exe -NoProfile -ExecutionPolicy Bypass ...`).
+  * When spawning interactive sessions or long-running commands for the user, launch them inside Windows Terminal:
+    ```cmd
+    wt -d "<directory>" pwsh -NoProfile ...
+    ```
 
 ## Cross-Device Remote Execution
 * **From Windows to Mac:** Execute commands, inspect logs, or manage services on the MacBook Pro gateway (`mac-llm`) remotely via:
-  ```powershell
+  ```pwsh
   ssh mac "<command>"
   ```
 * **From Mac to Windows:** Execute commands or inspect GPU status on the Windows RTX 5080 speed node (`miniwin`) remotely via:

@@ -16,6 +16,7 @@ This setup links your macOS, Windows, Linux, and iOS devices over a private Tail
 * **Live Grounded Web Research (`vibe-search`):** Unified CLI tool for Windows (`vibe-search.ps1`), macOS and Linux (`vibe-search.sh`) powered by Tavily Search API. Returns structured executive summaries, cited source URLs, and relevant content snippets with zero plaintext API keys (secured via DPAPI and macOS Keychain).
 * **Cross-Device Mesh Synchronization (`vibe-sync`):** Single-command synchronization (`vibe-sync` / `vibe-sync --sync-mesh`) paired with Git `post-merge` hooks to automatically render templates, deploy configs, and refresh Scoop shims and shell profiles across the entire mesh upon pulling updates.
 * **Interactive Cheatsheet System:** Catppuccin Mocha terminal dashboard (`cheatsheet` CLI) and floating HTML viewer (`cheatsheet -Gui` on Windows, Raycast on macOS) for workspace shortcuts, model routing, and CLI tool usage.
+* **Sovereign AI Control Center (`vibe-gui`):** Standalone native Windows WPF/XAML dashboard with Catppuccin Mocha design, providing one-click controls for LM Studio local inference, FLUX.2 & ComfyUI Wan 2.1 video stack, Open WebUI, mesh synchronization, live GPU monitoring, and developer toolchain health.
 * **Planning Engine:** ChatGPT Plus on iOS for voice and text brainstorming that outputs a structured `plan.md` directly to your GitHub repositories.
 
 ### **Mesh Service & Port Directory**
@@ -1008,6 +1009,17 @@ opencode models
   * **Terminal View:** Run `cheatsheet` in any terminal to render a Catppuccin Mocha TrueColor dashboard with shortcuts, model tiers, and CLI tools.
   * **Floating Web HUD:** Run `cheatsheet -Gui` from anywhere in Windows to display the instant floating HTML overlay ([`templates/cheatsheet.html`](templates/cheatsheet.html)).
   * **JSON API:** Run `cheatsheet -Json` for programmatic integration into custom scripts or status bars.
+
+* **Sovereign AI Desktop Control Center (`vibe-gui`):**
+  * Launch the native Catppuccin Mocha WPF dashboard anytime from PowerShell or terminal:
+    ```powershell
+    vibe-gui
+    ```
+  * **One-Click Action Cards:**
+    * **Local LLM Inference:** Start/Stop LM Studio server (`:1234`), non-interactive 14B Q5_K_M model pull, and live GPU/VRAM telemetry.
+    * **Generative Media:** Quick launch Open WebUI (`:8080`), FLUX.2 Klein Studio (`:8800`), ComfyUI Wan 2.1 video stack (`:8188`), and 8K wallpaper neural generation.
+    * **Mesh & System:** Trigger `vibe-sync` (local or over SSH), inspect Tailscale network peers, and toggle keyboard accessibility overrides.
+    * **Toolchain Health & MCP:** Verify Go, Python, uv, OpenCode, gitleaks, and LiteLLM MCP status with integrated scrolling console log.
 
 * **Secure Secret Storage for APIs (`manage-secrets.ps1`):**
   Store all API keys securely in Windows Credential Manager (DPAPI) under your user account:

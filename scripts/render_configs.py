@@ -611,7 +611,7 @@ def deploy_configs():
             win_files = [
                 "gpu-guard.ps1", "guard.miniwin.json", "vibe-image.ps1", "vibe-notify.ps1",
                 "vibe-img.ps1", "flux_runner.py", "cheatsheet.ps1", "cheatsheet.json",
-                "cheatsheet.html", "vibe-sync.ps1",
+                "cheatsheet.html", "vibe-sync.ps1", "vibe-gui.ps1",
                 "vibe-server.py", "start-vibe-server.ps1", "litellm-mcp.py", "run-open-webui.ps1", "register-open-webui-task.ps1",
                 "vibe-search.ps1", "vibe-search.cmd", "openwebui-action-run-windows.py", "openwebui-action-run-mac.py",
                 "run-comfyui.ps1", "start-comfyui.ps1"
@@ -626,27 +626,31 @@ def deploy_configs():
             scoop_shims = os.path.join(home, "scoop", "shims")
             if os.path.exists(scoop_shims):
                 with open(os.path.join(scoop_shims, "vibe-img.cmd"), "w", encoding="utf-8") as f:
-                    f.write('@powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\\Scripts\\vibe-img.ps1" %*\n')
+                    f.write('@pwsh.exe -NoProfile -ExecutionPolicy Bypass -File "C:\\Scripts\\vibe-img.ps1" %*\n')
                 with open(os.path.join(scoop_shims, "vibe-img.ps1"), "w", encoding="utf-8") as f:
                     f.write('& "C:\\Scripts\\vibe-img.ps1" @args\n')
+                with open(os.path.join(scoop_shims, "vibe-gui.cmd"), "w", encoding="utf-8") as f:
+                    f.write('@pwsh.exe -NoProfile -ExecutionPolicy Bypass -File "C:\\Scripts\\vibe-gui.ps1" %*\n')
+                with open(os.path.join(scoop_shims, "vibe-gui.ps1"), "w", encoding="utf-8") as f:
+                    f.write('& "C:\\Scripts\\vibe-gui.ps1" @args\n')
                 with open(os.path.join(scoop_shims, "cheatsheet.cmd"), "w", encoding="utf-8") as f:
-                    f.write('@powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\\Scripts\\cheatsheet.ps1" %*\n')
+                    f.write('@pwsh.exe -NoProfile -ExecutionPolicy Bypass -File "C:\\Scripts\\cheatsheet.ps1" %*\n')
                 with open(os.path.join(scoop_shims, "cheatsheet.ps1"), "w", encoding="utf-8") as f:
                     f.write('& "C:\\Scripts\\cheatsheet.ps1" @args\n')
                 with open(os.path.join(scoop_shims, "vibe-sync.cmd"), "w", encoding="utf-8") as f:
-                    f.write('@powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\\Scripts\\vibe-sync.ps1" %*\n')
+                    f.write('@pwsh.exe -NoProfile -ExecutionPolicy Bypass -File "C:\\Scripts\\vibe-sync.ps1" %*\n')
                 with open(os.path.join(scoop_shims, "vibe-sync.ps1"), "w", encoding="utf-8") as f:
                     f.write('& "C:\\Scripts\\vibe-sync.ps1" @args\n')
                 with open(os.path.join(scoop_shims, "vibe-search.cmd"), "w", encoding="utf-8") as f:
-                    f.write('@powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\\Scripts\\vibe-search.ps1" %*\n')
+                    f.write('@pwsh.exe -NoProfile -ExecutionPolicy Bypass -File "C:\\Scripts\\vibe-search.ps1" %*\n')
                 with open(os.path.join(scoop_shims, "vibe-search.ps1"), "w", encoding="utf-8") as f:
                     f.write('& "C:\\Scripts\\vibe-search.ps1" @args\n')
                 with open(os.path.join(scoop_shims, "vibe-video.cmd"), "w", encoding="utf-8") as f:
-                    f.write('@powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\\Scripts\\start-comfyui.ps1" %*\n')
+                    f.write('@pwsh.exe -NoProfile -ExecutionPolicy Bypass -File "C:\\Scripts\\start-comfyui.ps1" %*\n')
                 with open(os.path.join(scoop_shims, "vibe-video.ps1"), "w", encoding="utf-8") as f:
                     f.write('& "C:\\Scripts\\start-comfyui.ps1" @args\n')
                 with open(os.path.join(scoop_shims, "comfyui.cmd"), "w", encoding="utf-8") as f:
-                    f.write('@powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\\Scripts\\start-comfyui.ps1" %*\n')
+                    f.write('@pwsh.exe -NoProfile -ExecutionPolicy Bypass -File "C:\\Scripts\\start-comfyui.ps1" %*\n')
                 with open(os.path.join(scoop_shims, "comfyui.ps1"), "w", encoding="utf-8") as f:
                     f.write('& "C:\\Scripts\\start-comfyui.ps1" @args\n')
                 print(f"Deployed Scoop shims -> {scoop_shims} (vibe-img, cheatsheet, vibe-sync, vibe-search, vibe-video, comfyui)")
@@ -659,6 +663,13 @@ def deploy_configs():
         win_mods_dir = os.path.join(local_app_data, "mods")
         os.makedirs(win_mods_dir, exist_ok=True)
         shutil.copy2(src_mods, os.path.join(win_mods_dir, "mods.yml"))
+
+        # Deploy Windows Terminal settings if installed
+        wt_dir = os.path.join(local_app_data, "Packages", "Microsoft.WindowsTerminal_8wekyb3d8bbwe", "LocalState")
+        wt_src = os.path.join(TEMPLATES_DIR, "windows-terminal-settings.json")
+        if os.path.exists(wt_dir) and os.path.exists(wt_src):
+            shutil.copy2(wt_src, os.path.join(wt_dir, "settings.json"))
+            print(f"Deployed Windows Terminal settings -> {os.path.join(wt_dir, 'settings.json')}")
 
     # On macOS, deploy gateway script, litellm config, and idle-app-guard LaunchAgent
     if sys.platform == "darwin":
@@ -814,7 +825,7 @@ def main():
             subprocess.run(["ssh", "-o", "BatchMode=yes", "mac", "cd ~/Projects/vibesetup && git pull origin main && python3 scripts/render_configs.py --deploy"], check=False)
         else:
             print("Connecting to Windows speed node (win) to git pull & deploy...")
-            subprocess.run(["ssh", "-o", "BatchMode=yes", "win", "powershell -NoProfile -Command \"$repo = if (Test-Path $HOME\\Documents\\antigravity\\vibesetup) { $HOME\\Documents\\antigravity\\vibesetup } else { (Get-ChildItem C:\\Users -Directory -Filter vibesetup -Recurse -Depth 4 -ErrorAction SilentlyContinue | Select-Object -First 1).FullName }; cd $repo; git pull origin main; python scripts\\render_configs.py --deploy\""], check=False)
+            subprocess.run(["ssh", "-o", "BatchMode=yes", "win", "pwsh -NoProfile -Command \"$repo = if (Test-Path $HOME\\Documents\\antigravity\\vibesetup) { $HOME\\Documents\\antigravity\\vibesetup } else { (Get-ChildItem C:\\Users -Directory -Filter vibesetup -Recurse -Depth 4 -ErrorAction SilentlyContinue | Select-Object -First 1).FullName }; cd $repo; git pull origin main; python scripts\\render_configs.py --deploy\""], check=False)
         print("Mesh synchronization complete.")
 
 if __name__ == "__main__":

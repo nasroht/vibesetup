@@ -1,4 +1,4 @@
-# run-open-webui.ps1 - Background Service Runner for Open WebUI
+# run-open-webui.ps1 - Resilient Background Service Runner for Open WebUI
 $ErrorActionPreference = "Continue"
 
 $env:PORT = "8080"
@@ -58,6 +58,39 @@ if (-not (Test-Path $openWebuiExe)) {
 }
 
 $logFile = "C:\Scripts\open-webui.log"
-Write-Output "[$((Get-Date).ToString('yyyy-MM-dd HH:mm:ss'))] Starting Open WebUI on http://0.0.0.0:8080..." | Tee-Object -FilePath $logFile -Append
 
-& $openWebuiExe serve --host 0.0.0.0 --port 8080 *>> $logFile
+function Cleanup-Port8080 {
+    $conns = Get-NetTCPConnection -LocalPort 8080 -State Listen -ErrorAction SilentlyContinue
+    foreach ($conn in $conns) {
+        if ($conn.OwningProcess -and $conn.OwningProcess -ne $PID) {
+            $stamp = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss')
+            "[$stamp] Freeing port 8080 from orphaned process $($conn.OwningProcess)..." | Out-File -FilePath $logFile -Append -Encoding utf8
+            Stop-Process -Id $conn.OwningProcess -Force -ErrorAction SilentlyContinue
+        }
+    }
+}
+
+# Rotate log file if larger than 20MB
+if ((Test-Path $logFile) -and ((Get-Item $logFile).Length -gt 20MB)) {
+    $oldLog = "C:\Scripts\open-webui.old.log"
+    Move-Item -Path $logFile -Destination $oldLog -Force -ErrorAction SilentlyContinue
+}
+
+$stamp = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss')
+"[$stamp] Starting Open WebUI supervisor watchdog loop..." | Out-File -FilePath $logFile -Append -Encoding utf8
+
+# Immortal watchdog loop: auto-recovers from crashes and restarts server
+while ($true) {
+    Cleanup-Port8080
+    Start-Sleep -Milliseconds 500
+
+    $stamp = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss')
+    "[$stamp] Launching Open WebUI on http://0.0.0.0:8080..." | Out-File -FilePath $logFile -Append -Encoding utf8
+
+    & $openWebuiExe serve --host 0.0.0.0 --port 8080 2>&1 | Out-File -FilePath $logFile -Append -Encoding utf8
+    $exitCode = $LASTEXITCODE
+
+    $stamp = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss')
+    "[$stamp] Open WebUI exited with code $exitCode. Restarting automatically in 3 seconds..." | Out-File -FilePath $logFile -Append -Encoding utf8
+    Start-Sleep -Seconds 3
+}

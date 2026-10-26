@@ -12,8 +12,11 @@ import uuid
 import shutil
 import urllib.parse
 import subprocess
+import threading
 from pathlib import Path
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+
+GPU_LOCK = threading.Lock()
 
 PORT = int(os.environ.get("VIBE_SERVER_PORT", 8800))
 TEMP_DIR = Path("C:/Temp/vibe-server")
@@ -597,7 +600,8 @@ class VibeImgServer(BaseHTTPRequestHandler):
         output_file = job_dir / "output.png"
 
         try:
-            self.run_ps_vibe(mode=mode, prompt=prompt, output=output_file, ratio=ratio, steps="4")
+            with GPU_LOCK:
+                self.run_ps_vibe(mode=mode, prompt=prompt, output=output_file, ratio=ratio, steps="4")
             if not output_file.exists():
                 self.send_error(500, "vibe-img did not produce output asset.")
                 return
@@ -642,7 +646,8 @@ class VibeImgServer(BaseHTTPRequestHandler):
                 cmd.extend(["--negative-prompt", negative_prompt])
 
             server_log(f"Executing SDXL: {' '.join(cmd)}")
-            res = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
+            with GPU_LOCK:
+                res = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
             if res.returncode != 0:
                 server_log(f"SDXL error: {res.stderr}")
                 self.send_error(500, f"SDXL execution failed: {res.stderr}")

@@ -184,12 +184,52 @@ class Pipe:
         body: dict,
         __user__: Optional[dict] = None,
         __event_emitter__: Optional[Callable] = None,
+        __task__: Optional[str] = None,
+        __metadata__: Optional[dict] = None,
     ) -> str:
         messages = body.get("messages", [])
         if not messages:
             return "No prompt provided."
 
         user_input = messages[-1].get("content", "")
+
+        # Intercept background UI tasks (title, tags, follow-up questions)
+        # Never route non-image background tasks to diffusion!
+        is_task = bool(__task__)
+        if not is_task:
+            lower_input = user_input.lower()
+            if any(k in lower_input for k in [
+                '"tags"',
+                '"follow_ups"',
+                "generate a concise title",
+                "suggest 3 to 5 follow-up",
+                "generate 1-3 broad tags",
+                "title for the chat"
+            ]):
+                is_task = True
+
+        if is_task:
+            try:
+                headers = {
+                    "Authorization": f"Bearer {self.valves.llm_api_key}",
+                    "Content-Type": "application/json",
+                }
+                async with httpx.AsyncClient(timeout=15.0) as client:
+                    resp = await client.post(
+                        f"{self.valves.llm_url}/chat/completions",
+                        json={
+                            "model": "vibe-fast",
+                            "messages": messages,
+                            "temperature": body.get("temperature", 0.7),
+                            "max_tokens": body.get("max_tokens", 150),
+                        },
+                        headers=headers,
+                    )
+                    if resp.status_code == 200:
+                        return resp.json()["choices"][0]["message"]["content"]
+            except Exception:
+                return ""
+
         # Remove any command prefixes like /6k, /pony if user typed them
         clean_input = user_input.lstrip("/").split(" ", 1)[-1] if user_input.startswith("/") else user_input
 

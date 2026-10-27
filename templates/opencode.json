@@ -27,7 +27,7 @@
       }
     }
   },
-  "model": "litellm/vibe-deep",
+  "model": "litellm/vibe-fast",
   "small_model": "litellm/vibe-fast",
   "tools": {
     "execute": false

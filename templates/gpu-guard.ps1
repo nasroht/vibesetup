@@ -5,11 +5,18 @@
 # ==============================================================================
 
 # Single-instance mutex so boot tasks and login tasks never duplicate the watcher
-$mutexName = "Global\VibeSetupGPUGuardMutex"
+$mutexName = "Local\VibeSetupGPUGuardMutex"
 $createdNew = $false
-$mutex = New-Object System.Threading.Mutex($true, $mutexName, [ref]$createdNew)
-if (-not $createdNew) {
-    exit 0
+try {
+    $mutex = New-Object System.Threading.Mutex($true, $mutexName, [ref]$createdNew)
+    if (-not $createdNew) {
+        exit 0
+    }
+} catch {
+    $existing = Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -match "gpu-guard\.ps1" }
+    if ($existing) {
+        exit 0
+    }
 }
 
 # Resolve user paths reliably even when launched at system boot before interactive login

@@ -437,7 +437,7 @@ def render_opencode_config(nodes):
                 }
             }
         },
-        "model": "litellm/vibe-deep",
+        "model": "litellm/vibe-fast",
         "small_model": "litellm/vibe-fast",
         "tools": {
             "execute": False

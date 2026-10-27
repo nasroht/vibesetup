@@ -27,6 +27,14 @@ DISPATCHER_PORT = 1235
 
 DEEP_MODEL_ID = "qwen3-coder-30b-a3b-instruct-mlx"
 RESEARCH_MODEL_ID = "endless-frontier_bigbang-v1"
+# Keep in sync with inventory/mac-llm.yaml models.primary.context_length.
+DEEP_CONTEXT_LENGTH = 24576
+
+# Max silence (seconds) from LM Studio before aborting a stream. Must stay below
+# LiteLLM's vibe-deep stream_timeout so the dispatcher, not LiteLLM, cleans up first.
+UPSTREAM_SOCK_READ_TIMEOUT = 170
+# Byte signatures LM Studio emits when MLX runs out of unified memory.
+OOM_SIGNATURES = (b"kIOGPUCommandBufferCallbackErrorOutOfMemory",)
 
 # Global lock to serialize model swaps
 swap_lock = asyncio.Lock()
@@ -76,6 +84,12 @@ async def check_active_model():
         logger.warning(f"Failed to check active model via lms ps: {e}")
     return current_loaded_model
 
+def build_load_args(target_model: str):
+    """lms load arguments per model (--parallel 1 avoids unified memory exhaustion)."""
+    if target_model == DEEP_MODEL_ID:
+        return [LMS_BIN, "load", target_model, "--gpu", "max", "--context-length", str(DEEP_CONTEXT_LENGTH), "--parallel", "1", "-y"]
+    return [LMS_BIN, "load", target_model, "--gpu", "max", "--parallel", "1", "-y"]
+
 async def ensure_model_loaded(target_model: str):
     """Atomically swaps models in LM Studio with Coffee Mode queue notifications."""
     global current_loaded_model
@@ -106,13 +120,8 @@ async def ensure_model_loaded(target_model: str):
 
                 # 2. Load target model with --parallel 1 to prevent Apple Silicon unified memory exhaustion / AP watchdog panics
                 logger.info(f"Loading target model: {target_model}")
-                if target_model == DEEP_MODEL_ID:
-                    load_args = [LMS_BIN, "load", target_model, "--gpu", "max", "--context-length", "32768", "--parallel", "1", "-y"]
-                else:
-                    load_args = [LMS_BIN, "load", target_model, "--gpu", "max", "--parallel", "1", "-y"]
-
                 proc_load = await asyncio.create_subprocess_exec(
-                    *load_args,
+                    *build_load_args(target_model),
                     stdout=asyncio.subprocess.PIPE,
                     stderr=asyncio.subprocess.PIPE
                 )
@@ -162,13 +171,16 @@ async def proxy_handler(request: web.Request):
                 content_type="application/json"
             )
 
-    # Stream forward to LM Studio
-    client_timeout = ClientTimeout(total=300)
+    # Stream forward to LM Studio.
+    # No total cap: long agentic generations are legitimate. Instead, abort if LM Studio
+    # goes silent for UPSTREAM_SOCK_READ_TIMEOUT seconds (hung / memory-starved generation).
+    client_timeout = ClientTimeout(total=None, sock_connect=10, sock_read=UPSTREAM_SOCK_READ_TIMEOUT)
     async with ClientSession(timeout=client_timeout) as session:
         headers = dict(request.headers)
         headers.pop("Host", None)
         headers["Content-Length"] = str(len(body_bytes))
 
+        response = None
         try:
             async with session.request(
                 method=request.method,
@@ -183,12 +195,61 @@ async def proxy_handler(request: web.Request):
                 )
                 await response.prepare(request)
                 async for chunk in upstream_resp.content.iter_any():
+                    if target_model_to_ensure and any(sig in chunk for sig in OOM_SIGNATURES):
+                        logger.error("LM Studio reported Metal OOM / model unload mid-stream.")
+                        schedule_oom_recovery(target_model_to_ensure)
                     await response.write(chunk)
                 await response.write_eof()
                 return response
+        except asyncio.CancelledError:
+            # Downstream client (LiteLLM) disconnected. Leaving the async-with closes the
+            # upstream connection, which makes LM Studio stop generating immediately instead
+            # of blocking the single parallel slot for the next (retry) request.
+            logger.warning(f"Client disconnected; aborted upstream generation for {target_model_to_ensure or path}.")
+            raise
         except Exception as e:
             logger.error(f"Upstream forwarding error to LM Studio: {e}")
+            if response is not None and response.prepared:
+                # Headers already sent; just terminate the stream so the client sees EOF.
+                return response
             return web.Response(status=502, text=f"LM Studio Proxy Error: {e}")
+
+
+_oom_recovery_task = None
+
+
+def schedule_oom_recovery(model_id: str):
+    """Schedules a single background unload/reload to reclaim leaked unified memory."""
+    global _oom_recovery_task
+    if _oom_recovery_task is None or _oom_recovery_task.done():
+        _oom_recovery_task = asyncio.create_task(recover_from_oom(model_id))
+
+
+async def recover_from_oom(model_id: str):
+    """Unloads and reloads the model so MLX releases its KV/prompt cache memory."""
+    global current_loaded_model
+    await asyncio.sleep(2)  # let the failing stream finish
+    async with swap_lock:
+        logger.warning(f"OOM recovery: reloading {model_id} to reclaim unified memory...")
+        send_notification("Sovereign AI Mesh 🧹", f"Metal OOM detected. Reloading {model_id}...")
+        proc_unload = await asyncio.create_subprocess_exec(
+            LMS_BIN, "unload", model_id,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE
+        )
+        await proc_unload.communicate()
+        current_loaded_model = None
+        proc_load = await asyncio.create_subprocess_exec(
+            *build_load_args(model_id),
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE
+        )
+        _, stderr = await proc_load.communicate()
+        if proc_load.returncode == 0:
+            current_loaded_model = model_id
+            logger.info(f"OOM recovery complete: {model_id} reloaded.")
+        else:
+            logger.error(f"OOM recovery failed for {model_id}: {stderr.decode('utf-8', errors='ignore')}")
 
 def create_app():
     app = web.Application()
@@ -198,4 +259,7 @@ def create_app():
 if __name__ == "__main__":
     logger.info(f"Starting Sovereign Mac Model Dispatcher on 127.0.0.1:{DISPATCHER_PORT} (Coffee Mode Enabled)...")
     app = create_app()
-    web.run_app(app, host="127.0.0.1", port=DISPATCHER_PORT, print=False)
+    # handler_cancellation=True: aiohttp >= 3.8 no longer cancels handlers when the client
+    # disconnects. Without it, a timed-out LiteLLM request keeps LM Studio generating and the
+    # retry queues behind the zombie, producing cascading "Timeout on reading data from socket".
+    web.run_app(app, host="127.0.0.1", port=DISPATCHER_PORT, print=False, handler_cancellation=True)

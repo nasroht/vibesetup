@@ -10,7 +10,11 @@
       },
       "models": {
         "vibe-deep": {
-          "name": "vibe-deep (Mac 30B MLX -> Gemini)"
+          "name": "vibe-deep (Mac 30B MLX -> Gemini)",
+          "limit": {
+            "context": 24576,
+            "output": 4096
+          }
         },
         "vibe-fast": {
           "name": "vibe-fast (Win 14B -> Mac 30B -> Gemini)"

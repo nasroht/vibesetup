@@ -113,7 +113,9 @@ def render_mac_litellm_config(nodes):
         "      api_key: lm-studio",
         f"      stream_timeout: {mac_m['stream_timeout']}",
         f"      timeout: {mac_m['timeout']}",
-        "      max_retries: 1",
+        # max_retries 0: LM Studio runs parallel=1, so an in-proxy retry only queues behind the
+        # stalled generation. OpenCode already retries at the client, and router fallbacks apply.
+        "      max_retries: 0",
         f"      max_input_tokens: {mac_m['context_length']}",
         "",
         "  # Tier 2b: Sovereign Deep Research (On-Demand JIT Swap in Unified Memory)",

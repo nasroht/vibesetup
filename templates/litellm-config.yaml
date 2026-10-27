@@ -23,8 +23,8 @@ model_list:
       api_key: lm-studio
       stream_timeout: 180
       timeout: 300
-      max_retries: 1
-      max_input_tokens: 32768
+      max_retries: 0
+      max_input_tokens: 24576
 
   # Tier 2b: Sovereign Deep Research (On-Demand JIT Swap in Unified Memory)
   - model_name: vibe-research

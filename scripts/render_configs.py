@@ -247,7 +247,7 @@ $createdNew = $false
 $mutex = New-Object System.Threading.Mutex($true, $mutexName, [ref]$createdNew)
 if (-not $createdNew) {{ exit 0 }}
 
-$TargetUserHome = if ($env:USERNAME -ne "SYSTEM" -and (Test-Path "$HOME\\.lmstudio")) {{ $HOME }} else {{ $resolved = $null; foreach ($u in @("nasroht", "tingh")) {{ if (Test-Path "C:\\Users\\$u\\.lmstudio") {{ $resolved = "C:\\Users\\$u"; break }} }}; if (-not $resolved) {{ $c = Get-ChildItem -Directory "C:\\Users" -ErrorAction SilentlyContinue | Where-Object {{ Test-Path "$($_.FullName)\\.lmstudio" }} | Select-Object -First 1; $resolved = if ($c) {{ $c.FullName }} else {{ "$HOME" }} }}; $resolved }}
+$TargetUserHome = if ($env:USERNAME -ne "SYSTEM" -and (Test-Path "$HOME\\.lmstudio")) {{ $HOME }} else {{ $resolved = $null; foreach ($u in @("nasroht")) {{ if (Test-Path "C:\\Users\\$u\\.lmstudio") {{ $resolved = "C:\\Users\\$u"; break }} }}; if (-not $resolved) {{ $c = Get-ChildItem -Directory "C:\\Users" -ErrorAction SilentlyContinue | Where-Object {{ Test-Path "$($_.FullName)\\.lmstudio" }} | Select-Object -First 1; $resolved = if ($c) {{ $c.FullName }} else {{ "$HOME" }} }}; $resolved }}
 $TargetLocalAppData = "$TargetUserHome\\AppData\\Local"
 $env:USERPROFILE = $TargetUserHome
 $env:HOME = $TargetUserHome
@@ -408,6 +408,34 @@ def render_opencode_config(nodes):
     mac_node = nodes.get("mac-llm", {})
     gateway_ip = mac_node.get("tailscale_ip", "100.105.134.125")
 
+    if sys.platform == "win32":
+        mcp_servers = {
+            "litellm-gateway": {
+                "type": "local",
+                "command": ["python", "C:\\Scripts\\litellm-mcp.py"],
+                "codemode": False
+            }
+        }
+    else:
+        mcp_servers = {
+            "litellm-gateway": {
+                "type": "local",
+                "command": ["/usr/bin/python3", "/Users/nasroht/.local/bin/litellm-mcp.py"]
+            },
+            "git": {
+                "type": "local",
+                "command": ["/Users/nasroht/.local/bin/mcp-server-git"]
+            },
+            "fetch": {
+                "type": "local",
+                "command": ["/Users/nasroht/.local/bin/mcp-server-fetch"]
+            },
+            "sqlite": {
+                "type": "local",
+                "command": ["/Users/nasroht/.local/bin/mcp-server-sqlite", "--db-path", "./db/development.sqlite3"]
+            }
+        }
+
     cfg = {
         "$schema": "https://opencode.ai/config.json",
         "provider": {
@@ -454,24 +482,7 @@ def render_opencode_config(nodes):
                 "model": "litellm/vibe-fast"
             }
         },
-        "mcp": {
-            "litellm-gateway": {
-                "type": "local",
-                "command": ["/usr/bin/python3", "/Users/nasroht/.local/bin/litellm-mcp.py"]
-            },
-            "git": {
-                "type": "local",
-                "command": ["/Users/nasroht/.local/bin/mcp-server-git"]
-            },
-            "fetch": {
-                "type": "local",
-                "command": ["/Users/nasroht/.local/bin/mcp-server-fetch"]
-            },
-            "sqlite": {
-                "type": "local",
-                "command": ["/Users/nasroht/.local/bin/mcp-server-sqlite", "--db-path", "./db/development.sqlite3"]
-            }
-        }
+        "mcp": mcp_servers
     }
 
     out_path = os.path.join(TEMPLATES_DIR, "opencode.json")

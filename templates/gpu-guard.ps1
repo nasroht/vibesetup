@@ -24,7 +24,7 @@ $TargetUserHome = if ($env:USERNAME -ne "SYSTEM" -and (Test-Path "$HOME\.lmstudi
     $HOME
 } else {
     $resolved = $null
-    foreach ($u in @("nasroht", "tingh")) {
+    foreach ($u in @("nasroht")) {
         if (Test-Path "C:\Users\$u\.lmstudio") {
             $resolved = "C:\Users\$u"
             break

@@ -1,7 +1,7 @@
 name: miniwin
 role: speed_node_1
 os: windows
-tailscale_ip: 100.92.178.17
+tailscale_ip: 100.96.121.73
 hardware:
   gpu: "NVIDIA GeForce RTX 5080"
   vram_mb: 16303

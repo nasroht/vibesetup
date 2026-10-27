@@ -665,7 +665,7 @@ if (-not $createdNew) {
 }
 
 # Resolve user paths reliably even when launched at system boot before interactive login
-$TargetUserHome = if ($env:USERNAME -eq "SYSTEM" -or -not (Test-Path "$HOME\.lmstudio")) { "C:\Users\tingh" } else { $HOME }
+$TargetUserHome = if ($env:USERNAME -eq "SYSTEM" -or -not (Test-Path "$HOME\.lmstudio")) { "C:\Users\nasroht" } else { $HOME }
 $TargetLocalAppData = "$TargetUserHome\AppData\Local"
 $env:USERPROFILE = $TargetUserHome
 $env:HOME = $TargetUserHome
@@ -1094,13 +1094,13 @@ Set-ItemProperty -Path "HKLM:\SOFTWARE\OpenSSH" -Name "DefaultShell" -Value "C:\
 
 ```ssh-config
 Host miniwin win
-    HostName 100.92.178.17
-    User tingh
+    HostName 100.96.121.73
+    User nasroht
     IdentityFile ~/.ssh/id_ed25519
     StrictHostKeyChecking accept-new
 ```
 
-  Authorize your Mac's key in `C:\Users\tingh\.ssh\authorized_keys`. You can now execute commands or inspect GPU status on Windows from your Mac via:
+  Authorize your Mac's key in `C:\Users\nasroht\.ssh\authorized_keys`. You can now execute commands or inspect GPU status on Windows from your Mac via:
   ```bash
   ssh miniwin "<command>"
   # or
@@ -1290,7 +1290,7 @@ Your iPhone acts as your mobile command center and architecture studio. Instead 
 
 * **Tailscale for iOS:** Keep it connected on-demand so your phone has direct, encrypted peer-to-peer WireGuard access to `miniwin` (`100.92.178.17`) and `mac-llm` (`100.105.134.125`) from anywhere in the world without opening router ports.
 * **Moonlight for iOS:** High-performance, zero-latency desktop streaming to interact with Antigravity, review artifacts, or game over Tailscale without Windows password prompts.
-* **Blink Shell (or Termius):** Connect via SSH (`ssh tingh@100.92.178.17` or `ssh nasroht@mac-llm`) to run terminal AI tools (`opencode`, `mods`, `aichat`) or check status logs on the move.
+* **Blink Shell (or Termius):** Connect via SSH (`ssh nasroht@miniwin` or `ssh nasroht@mac-llm`) to run terminal AI tools (`opencode`, `mods`, `aichat`) or check status logs on the move.
 * **ChatGPT Official App:** Subscribed to ChatGPT Plus (~20 EUR/month) for voice mode and high-level architectural reasoning.
 * **Working Copy (or GitHub Mobile):** Commit and push `plan.md` files directly from your iPhone into your GitHub repositories.
 

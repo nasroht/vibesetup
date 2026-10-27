@@ -26,7 +26,7 @@ TEMP_DIR.mkdir(parents=True, exist_ok=True)
 # Generated image archive directory (dynamic user profile)
 ARCHIVE_DIR = Path.home() / "Pictures" / "Generated"
 if not ARCHIVE_DIR.parent.exists():
-    for u in ["nasroht", "tingh"]:
+    for u in ["nasroht"]:
         cand = Path(f"C:/Users/{u}/Pictures/Generated")
         if cand.parent.exists():
             ARCHIVE_DIR = cand

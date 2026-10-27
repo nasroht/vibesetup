@@ -48,29 +48,10 @@
     "litellm-gateway": {
       "type": "local",
       "command": [
-        "/usr/bin/python3",
-        "/Users/nasroht/.local/bin/litellm-mcp.py"
-      ]
-    },
-    "git": {
-      "type": "local",
-      "command": [
-        "/Users/nasroht/.local/bin/mcp-server-git"
-      ]
-    },
-    "fetch": {
-      "type": "local",
-      "command": [
-        "/Users/nasroht/.local/bin/mcp-server-fetch"
-      ]
-    },
-    "sqlite": {
-      "type": "local",
-      "command": [
-        "/Users/nasroht/.local/bin/mcp-server-sqlite",
-        "--db-path",
-        "./db/development.sqlite3"
-      ]
+        "python",
+        "C:\\Scripts\\litellm-mcp.py"
+      ],
+      "codemode": false
     }
   }
 }

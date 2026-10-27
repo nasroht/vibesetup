@@ -104,12 +104,12 @@ async def ensure_model_loaded(target_model: str):
                     )
                     await proc_unload.communicate()
 
-                # 2. Load target model
+                # 2. Load target model with --parallel 1 to prevent Apple Silicon unified memory exhaustion / AP watchdog panics
                 logger.info(f"Loading target model: {target_model}")
                 if target_model == DEEP_MODEL_ID:
-                    load_args = [LMS_BIN, "load", target_model, "--gpu", "max", "--context-length", "32768", "-y"]
+                    load_args = [LMS_BIN, "load", target_model, "--gpu", "max", "--context-length", "32768", "--parallel", "1", "-y"]
                 else:
-                    load_args = [LMS_BIN, "load", target_model, "--gpu", "max", "-y"]
+                    load_args = [LMS_BIN, "load", target_model, "--gpu", "max", "--parallel", "1", "-y"]
 
                 proc_load = await asyncio.create_subprocess_exec(
                     *load_args,

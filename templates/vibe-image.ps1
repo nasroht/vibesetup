@@ -61,9 +61,10 @@ if ($freeMb) {
 # Phase 2: Invoke FLUX.2 Klein Pipeline
 Log-ImageMsg "Phase 2: Generating image via FLUX.2 Klein ($Width x $Height, $Steps steps)..."
 
-$pythonBin = (Get-Command python.exe -ErrorAction SilentlyContinue).Source
-if (-not $pythonBin) {
-    $pythonBin = "python"
+$pythonBin = "D:\AI-Models\vibe-image-env\Scripts\python.exe"
+if (-not (Test-Path $pythonBin)) {
+    $pythonBin = (Get-Command python.exe -ErrorAction SilentlyContinue).Source
+    if (-not $pythonBin) { $pythonBin = "python" }
 }
 
 if ($DryRun) {

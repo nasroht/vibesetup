@@ -67,3 +67,8 @@ scripts/Sync-GDriveToLocal.ps1
 
 /.audit-report.json
 
+# Transient worker state
+/LLM_Tasks/claims/
+
+# Local temporary files
+/temp.txt

@@ -11,6 +11,7 @@ Reads machine definitions from inventory/*.yaml and renders:
 import glob
 import json
 import os
+import subprocess
 import shutil
 import sys
 
@@ -678,20 +679,37 @@ def deploy_configs():
             shutil.copy2(src_disp_plist, dst_disp_plist)
             print(f"Deployed -> {dst_disp_plist}")
 
-    # Git post-merge hook to auto-deploy configs whenever git pull happens
-    git_dir = os.path.join(REPO_ROOT, ".git")
-    if os.path.exists(git_dir):
-        hooks_dir = os.path.join(git_dir, "hooks")
+    # Install in Git's effective hooks directory, which may be global/shared.
+    try:
+        hooks_dir = subprocess.check_output(
+            ["git", "rev-parse", "--git-path", "hooks"],
+            cwd=REPO_ROOT,
+            text=True,
+            stderr=subprocess.DEVNULL,
+        ).strip()
+    except (OSError, subprocess.CalledProcessError):
+        hooks_dir = ""
+
+    if hooks_dir:
+        if not os.path.isabs(hooks_dir):
+            hooks_dir = os.path.join(REPO_ROOT, hooks_dir)
         os.makedirs(hooks_dir, exist_ok=True)
         post_merge = os.path.join(hooks_dir, "post-merge")
-        with open(post_merge, "w", encoding="utf-8") as f:
+        repo_root = REPO_ROOT.replace("\\", "/").replace('"', '\\"')
+        renderer = os.path.join(REPO_ROOT, "scripts", "render_configs.py").replace("\\", "/").replace('"', '\\"')
+        with open(post_merge, "w", encoding="utf-8", newline="\n") as f:
+            f.write("#!/bin/sh\n")
+            f.write(f'REPO_ROOT="{repo_root}"\n')
+            f.write(f'RENDERER="{renderer}"\n')
+            f.write('MERGE_ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0\n')
+            f.write('[ "$MERGE_ROOT" = "$REPO_ROOT" ] || exit 0\n')
             if sys.platform == "win32":
-                f.write('#!/bin/sh\npython scripts/render_configs.py --deploy\n')
+                f.write('python "$RENDERER" --deploy\n')
             else:
-                f.write('#!/bin/sh\npython3 scripts/render_configs.py --deploy\n')
+                f.write('python3 "$RENDERER" --deploy\n')
         try:
             os.chmod(post_merge, 0o755)
-        except Exception:
+        except OSError:
             pass
         print(f"Configured Git post-merge auto-deployment hook -> {post_merge}")
 

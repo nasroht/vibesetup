@@ -173,16 +173,25 @@ try {
             Start-Sleep -Seconds $cfg.poll_interval_seconds
             continue
         }
-        $inCooldown = $LastBusyTime -and (((Get-Date) - $LastBusyTime).TotalSeconds -lt $cfg.resume_after_seconds)
-        if (-not $inCooldown) {
-            if ($GuardState.Ready) {
+        if ($GuardState.Ready) {
+            try {
                 $resident = @(Get-GuardModels | Where-Object identifier -CEQ $cfg.model_identifier)
                 if ($resident.Count -eq 0) {
                     $GuardState.Ready = $false
-                    Log-Msg 'Target absent; recheck recovery next poll without eviction.'
+                    Log-Msg 'Target absent; readiness cleared and recovery will be reconsidered this poll.'
                 } elseif ($resident.Count -ne 1 -or -not (Test-GuardIdentity $resident[0] $cfg)) {
                     throw 'Resident identity/configuration changed; manual reconciliation required'
-                } elseif (-not (Test-GuardTarget $resident[0] $cfg)) {
+                }
+            } catch {
+                if ($_.Exception.Message -like 'Resident identity/configuration changed*') { throw }
+                $GuardState.Ready = $false
+                Log-Msg "Unable to confirm target residency; readiness cleared and recovery deferred until status is available. $($_.Exception.Message)"
+            }
+        }
+        $inCooldown = $LastBusyTime -and (((Get-Date) - $LastBusyTime).TotalSeconds -lt $cfg.resume_after_seconds)
+        if (-not $inCooldown) {
+            if ($GuardState.Ready) {
+                if (-not (Test-GuardTarget $resident[0] $cfg)) {
                     Log-Msg 'Inference active/queued; observing without intervention.'
                 }
             } else {

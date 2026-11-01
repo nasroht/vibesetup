@@ -140,7 +140,7 @@ try {
 } catch {}
 
 if (-not $TS_IP) {
-    $TS_IP = "100.92.178.17"
+    $TS_IP = "100.96.121.73"
 }
 
 Write-Host "Starting Standby LiteLLM Gateway on ${TS_IP}:4000..." -ForegroundColor Cyan

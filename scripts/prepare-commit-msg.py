@@ -26,7 +26,7 @@ ENDPOINTS = [
     ("http://127.0.0.1:1234/v1/chat/completions", "qwen3-14b", "Bearer lm-studio"),
     # 5. Direct LM Studio Speed Node on Windows via Tailscale (from Mac)
     ("http://miniwin:1234/v1/chat/completions", "qwen3-14b", "Bearer lm-studio"),
-    ("http://100.92.178.17:1234/v1/chat/completions", "qwen3-14b", "Bearer lm-studio"),
+    ("http://100.96.121.73:1234/v1/chat/completions", "qwen3-14b", "Bearer lm-studio"),
 ]
 
 SYSTEM_PROMPT = """You are an expert developer generating a concise Conventional Commit message (e.g., feat:, fix:, docs:, refactor:, test:, chore:, style:).

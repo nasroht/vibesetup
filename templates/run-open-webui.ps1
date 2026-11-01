@@ -59,15 +59,22 @@ if (-not (Test-Path $openWebuiExe)) {
 
 $logFile = "C:\Scripts\open-webui.log"
 
-function Cleanup-Port8080 {
-    $conns = Get-NetTCPConnection -LocalPort 8080 -State Listen -ErrorAction SilentlyContinue
-    foreach ($conn in $conns) {
-        if ($conn.OwningProcess -and $conn.OwningProcess -ne $PID) {
-            $stamp = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss')
-            "[$stamp] Freeing port 8080 from orphaned process $($conn.OwningProcess)..." | Out-File -FilePath $logFile -Append -Encoding utf8
-            Stop-Process -Id $conn.OwningProcess -Force -ErrorAction SilentlyContinue
-        }
+function Write-RunnerLog ($Message) {
+    $stamp = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss')
+    "[$stamp] $Message" | Out-File -FilePath $logFile -Append -Encoding utf8
+}
+
+# A named mutex prevents boot, logon, and manual launch paths from creating
+# competing watchdog loops. A duplicate exits without touching the listener.
+$runnerMutex = [System.Threading.Mutex]::new($false, 'Global\VibeSetup-OpenWebUI-Runner')
+try {
+    if (-not $runnerMutex.WaitOne(0)) {
+        Write-RunnerLog 'Another Open WebUI watchdog already owns the runner; this instance is exiting.'
+        exit 0
     }
+} catch {
+    $runnerMutex.Dispose()
+    throw 'Cannot acquire Open WebUI runner mutex; refusing to launch a competing server.'
 }
 
 # Rotate log file if larger than 20MB
@@ -80,8 +87,15 @@ $stamp = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss')
 "[$stamp] Starting Open WebUI supervisor watchdog loop..." | Out-File -FilePath $logFile -Append -Encoding utf8
 
 # Immortal watchdog loop: auto-recovers from crashes and restarts server
+try {
 while ($true) {
-    Cleanup-Port8080
+    $listener = Get-NetTCPConnection -LocalPort 8080 -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($listener) {
+        Write-RunnerLog "Port 8080 is already owned by PID $($listener.OwningProcess); leaving it untouched and retrying."
+        Start-Sleep -Seconds 3
+        continue
+    }
+
     Start-Sleep -Milliseconds 500
 
     $stamp = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss')
@@ -93,4 +107,8 @@ while ($true) {
     $stamp = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss')
     "[$stamp] Open WebUI exited with code $exitCode. Restarting automatically in 3 seconds..." | Out-File -FilePath $logFile -Append -Encoding utf8
     Start-Sleep -Seconds 3
+}
+} finally {
+    try { $runnerMutex.ReleaseMutex() } catch { }
+    $runnerMutex.Dispose()
 }

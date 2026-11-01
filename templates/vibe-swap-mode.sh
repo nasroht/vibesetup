@@ -18,8 +18,8 @@ case "$MODE" in
     coding|vibe-deep|deep|default)
         echo "[$(date '+%Y-%m-%d %H:%M:%S')] Swapping to vibe-deep (Qwen3-Coder-30B-MoE)..."
         lms unload endless-frontier_bigbang-v1 2>/dev/null || true
-        lms load qwen3-coder-30b-a3b-instruct-mlx --gpu max --context-length 32768 -y
-        echo "[$(date '+%Y-%m-%d %H:%M:%S')] Qwen3-Coder-30B is active for coding (32k context)."
+        lms load qwen3-coder-30b-a3b-instruct-mlx --gpu max --context-length 24576 -y
+        echo "[$(date '+%Y-%m-%d %H:%M:%S')] Qwen3-Coder-30B is active for coding (24k context)."
         ;;
     status)
         echo "=== Active Model in LM Studio ==="

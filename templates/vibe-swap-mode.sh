@@ -8,18 +8,25 @@ export PATH="$HOME/.local/bin:$HOME/.lmstudio/bin:$HOME/.cache/lm-studio/bin:/Ap
 
 MODE="${1:-status}"
 
+request_mode() {
+    local mode="$1"
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] Requesting dispatcher switch to vibe-${mode}..."
+    curl --fail --silent --show-error --max-time 300 \
+        --request POST "http://127.0.0.1:1235/_control/swap/${mode}" || {
+        echo "Dispatcher refused or could not verify the model switch; resident model was not forcibly unloaded." >&2
+        return 1
+    }
+    echo
+}
+
 case "$MODE" in
     research|vibe-research)
-        echo "[$(date '+%Y-%m-%d %H:%M:%S')] Swapping to vibe-research (BigBang-v1)..."
-        lms unload qwen3-coder-30b-a3b-instruct-mlx 2>/dev/null || true
-        lms load endless-frontier_bigbang-v1 --gpu max -y
-        echo "[$(date '+%Y-%m-%d %H:%M:%S')] BigBang-v1 is active for deep research."
+        request_mode research || exit 1
+        echo "[$(date '+%Y-%m-%d %H:%M:%S')] Dispatcher verified vibe-research readiness."
         ;;
     coding|vibe-deep|deep|default)
-        echo "[$(date '+%Y-%m-%d %H:%M:%S')] Swapping to vibe-deep (Qwen3-Coder-30B-MoE)..."
-        lms unload endless-frontier_bigbang-v1 2>/dev/null || true
-        lms load qwen3-coder-30b-a3b-instruct-mlx --gpu max --context-length 24576 -y
-        echo "[$(date '+%Y-%m-%d %H:%M:%S')] Qwen3-Coder-30B is active for coding (24k context)."
+        request_mode deep || exit 1
+        echo "[$(date '+%Y-%m-%d %H:%M:%S')] Dispatcher verified vibe-deep readiness (24k context, parallel 1)."
         ;;
     status)
         echo "=== Active Model in LM Studio ==="

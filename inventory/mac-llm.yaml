@@ -23,7 +23,8 @@ models:
     identifier: "endless-frontier_bigbang-v1"
     type: dense
     quant: "q4"
-    context_length: 32768
+    context_length: 24576 # Match the dispatcher's bounded research load; avoid 32k unified-memory OOM risk
+    parallel: 1
     port: 1234
     stream_timeout: 75
     timeout: 3600

@@ -169,6 +169,26 @@ async def proxy_handler(request: web.Request):
         inference_lease.release()
 
 
+async def swap_handler(request: web.Request):
+    """Manually prewarm a supported model through the same serialized lifecycle."""
+    mode = request.match_info.get("mode", "")
+    targets = {"deep": DEEP_MODEL_ID, "research": RESEARCH_MODEL_ID}
+    target_model = targets.get(mode)
+    if target_model is None:
+        return web.json_response({"error": "Unknown model mode"}, status=404)
+    try:
+        async with asyncio.timeout(60):
+            await inference_lease.acquire()
+    except asyncio.TimeoutError:
+        return web.json_response({"error": "Inference lease timeout; model was not switched"}, status=503)
+    try:
+        if not await ensure_model_loaded(target_model):
+            return web.json_response({"error": "Model is busy or failed readiness verification"}, status=503)
+        return web.json_response({"model": target_model, "ready": True})
+    finally:
+        inference_lease.release()
+
+
 async def _proxy_under_lease(request: web.Request):
     """Forwards incoming requests to LM Studio, automatically triggering JIT swap if needed."""
     path = request.match_info.get("tail", "")
@@ -283,6 +303,7 @@ async def _recover_from_oom_under_lease(model_id: str):
 
 def create_app():
     app = web.Application()
+    app.router.add_post("/_control/swap/{mode}", swap_handler)
     app.router.add_route("*", "/{tail:.*}", proxy_handler)
     return app
 

@@ -1,4 +1,4 @@
-﻿{
+{
     "title":  "VibeSetup Sovereign Hotkey Cheat Sheet",
     "version":  "1.0",
     "last_updated":  "2026-10-24",
@@ -131,15 +131,15 @@
                                              },
                                              {
                                                  "keys":  "vibe-research",
-                                                 "action":  "BigBang-v1 21GB: aichat -m litellm:vibe-research \"topic\" (Mac JIT swap with 30B MoE, up to 1hr run, 75s stall guard)"
+                                                 "action":  "BigBang-v1 21GB: aichat -m litellm:vibe-research \"topic\" (research/JIT acceptance pending; no cloud fallback)"
                                              },
                                              {
                                                  "keys":  "vibe-fast",
-                                                 "action":  "Qwen 14B: mods -m vibe-fast \"review\" (RTX 5080, ~61 tok/s, 1.0s TTFT, 16k context)"
+                                                 "action":  "Qwen3 14B: mods -m vibe-fast \"review\" (RTX 5080, native tools, 24,576-token context)"
                                              },
                                              {
                                                  "keys":  "vibe-deep",
-                                                 "action":  "Qwen3 30B MoE: aichat -m litellm:vibe-deep \"plan\" (Mac M2 Pro, ~45 tok/s, 32k context)"
+                                                 "action":  "Qwen3 30B MoE: aichat -m litellm:vibe-deep \"plan\" (Mac M2 Pro, 24,576-token context)"
                                              },
                                              {
                                                  "keys":  "vibe-video / comfyui",

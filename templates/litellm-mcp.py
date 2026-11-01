@@ -11,10 +11,93 @@ import urllib.request
 GATEWAY_URL = "http://mac-llm:4000/v1"
 API_KEY = "litellm-local"
 
+FUNCTION_CALL_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "arguments": {"type": "string"}
+    },
+    "required": ["name", "arguments"],
+    "additionalProperties": False
+}
+HISTORY_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "model": {
+            "type": "string", "enum": ["vibe-fast", "vibe-deep", "vibe-research"],
+            "default": "vibe-deep"
+        },
+        "messages": {
+            "type": "array", "minItems": 1,
+            "items": {
+                "type": "object",
+                "properties": {
+                    "role": {"type": "string", "enum": ["system", "user", "assistant", "tool"]},
+                    "content": {"type": ["string", "null"]},
+                    "name": {"type": "string", "minLength": 1},
+                    "tool_call_id": {"type": "string", "minLength": 1},
+                    "tool_calls": {
+                        "type": "array", "minItems": 1,
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {"type": "string", "minLength": 1},
+                                "type": {"type": "string", "enum": ["function"]},
+                                "function": FUNCTION_CALL_SCHEMA
+                            },
+                            "required": ["id", "type", "function"],
+                            "additionalProperties": False
+                        }
+                    }
+                },
+                "required": ["role"], "additionalProperties": False
+            }
+        },
+        "tools": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "type": {"type": "string", "enum": ["function"]},
+                    "function": {
+                        "type": "object",
+                        "properties": {
+                            "name": {"type": "string", "minLength": 1},
+                            "description": {"type": "string"},
+                            "parameters": {"type": "object"},
+                            "strict": {"type": "boolean"}
+                        },
+                        "required": ["name", "parameters"], "additionalProperties": False
+                    }
+                },
+                "required": ["type", "function"], "additionalProperties": False
+            }
+        },
+        "tool_choice": {
+            "anyOf": [
+                {"type": "string", "enum": ["auto", "none", "required"]},
+                {
+                    "type": "object",
+                    "properties": {
+                        "type": {"type": "string", "enum": ["function"]},
+                        "function": {
+                            "type": "object",
+                            "properties": {"name": {"type": "string", "minLength": 1}},
+                            "required": ["name"], "additionalProperties": False
+                        }
+                    },
+                    "required": ["type", "function"], "additionalProperties": False
+                }
+            ]
+        }
+    },
+    "required": ["messages"], "additionalProperties": False
+}
+
 TOOLS = [
     {
         "name": "litellm_ask",
-        "description": "Send a coding, architecture, or text prompt to the local Sovereign LiteLLM Gateway (http://mac-llm:4000/v1). Supports 'vibe-fast' (RTX 5080 14B -> Mac 30B), 'vibe-deep' (Mac Qwen3-Coder-30B-A3B-MLX), and 'cloud-gemini-flash'.",
+        "description": "Stateless local text delegation to LiteLLM. Supports vibe-fast, vibe-deep and vibe-research; no automatic fallback. Does not forward native tool definitions, tool feedback or conversation history.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -24,7 +107,7 @@ TOOLS = [
                 },
                 "model": {
                     "type": "string",
-                    "enum": ["vibe-fast", "vibe-deep", "cloud-gemini-flash", "cloud-gemini-argon"],
+                    "enum": ["vibe-fast", "vibe-deep", "vibe-research"],
                     "default": "vibe-deep",
                     "description": "Which virtual model tier on LiteLLM to route to."
                 },
@@ -33,8 +116,14 @@ TOOLS = [
                     "description": "Optional system prompt."
                 }
             },
-            "required": ["prompt"]
+            "required": ["prompt"],
+            "additionalProperties": False
         }
+    },
+    {
+        "name": "litellm_chat",
+        "description": "Explicit local text history/function-tool forwarding. Supply the complete ordered messages each call; no server session, compaction, streaming, fallback or tool execution. Returns JSON text with the assistant message (including tool_calls), finish_reason, usage and unverified backend attribution. Caller executes tools and appends tool results. Supports text content only.",
+        "inputSchema": HISTORY_SCHEMA
     },
     {
         "name": "litellm_embed",
@@ -185,6 +274,8 @@ def call_tavily_search(query: str, search_depth: str = "advanced", max_results: 
 
 
 def call_litellm_chat(prompt: str, model: str = "vibe-deep", system: str = "") -> str:
+    if model not in ("vibe-fast", "vibe-deep", "vibe-research"):
+        raise ValueError("Local-only text bridge refuses this model; no request sent")
     messages = []
     if system:
         messages.append({"role": "system", "content": system})
@@ -193,7 +284,8 @@ def call_litellm_chat(prompt: str, model: str = "vibe-deep", system: str = "") -
     payload = json.dumps({
         "model": model,
         "messages": messages,
-        "temperature": 0.2
+        "temperature": 0.2,
+        "max_tokens": 4096
     }).encode("utf-8")
 
     req = urllib.request.Request(
@@ -208,8 +300,95 @@ def call_litellm_chat(prompt: str, model: str = "vibe-deep", system: str = "") -
     with urllib.request.urlopen(req, timeout=120) as resp:
         data = json.loads(resp.read().decode("utf-8"))
         content = data["choices"][0]["message"]["content"]
-        fp = data.get("system_fingerprint", model)
-        return f"[Model: {model} | Backend: {fp}]\n\n{content}"
+        if not isinstance(content, str):
+            raise ValueError("Stateless text bridge cannot handle a native tool-call response")
+        response_model = data.get("model") or "unreported"
+        # A response model can itself be an alias; fingerprints are not deployment identities.
+        return f"[Requested: {model} | Response model: {response_model} | Backend: unverified]\n\n{content}"
+
+
+def _validate_history_value(value, schema, path="arguments"):
+    """Validate the schema subset used above without an external dependency."""
+    if "anyOf" in schema:
+        for option in schema["anyOf"]:
+            try:
+                _validate_history_value(value, option, path)
+                return
+            except ValueError:
+                pass
+        raise ValueError(f"Invalid {path}; no request sent")
+    types = schema["type"]
+    if isinstance(types, str):
+        types = [types]
+    matches = {"object": isinstance(value, dict), "array": isinstance(value, list),
+               "string": isinstance(value, str), "null": value is None,
+               "boolean": isinstance(value, bool)}
+    if not any(matches.get(kind, False) for kind in types):
+        raise ValueError(f"Invalid type for {path}; no request sent")
+    if "enum" in schema and value not in schema["enum"]:
+        raise ValueError(f"Unsupported {path}; no request sent")
+    if isinstance(value, dict):
+        properties = schema.get("properties", {})
+        if any(key not in value for key in schema.get("required", [])):
+            raise ValueError(f"Missing required field in {path}; no request sent")
+        if schema.get("additionalProperties") is False and set(value) - set(properties):
+            raise ValueError(f"Unsupported field in {path}; no request sent")
+        for key in value.keys() & properties.keys():
+            _validate_history_value(value[key], properties[key], f"{path}.{key}")
+    elif isinstance(value, list):
+        if len(value) < schema.get("minItems", 0):
+            raise ValueError(f"Empty {path}; no request sent")
+        for item in value:
+            _validate_history_value(item, schema["items"], f"{path}[]")
+    elif isinstance(value, str) and len(value) < schema.get("minLength", 0):
+        raise ValueError(f"Empty {path}; no request sent")
+
+
+def call_litellm_history(arguments: dict) -> str:
+    _validate_history_value(arguments, HISTORY_SCHEMA)
+    for message in arguments["messages"]:
+        role = message["role"]
+        if "tool_calls" in message and role != "assistant":
+            raise ValueError("Only assistant messages may contain tool_calls; no request sent")
+        if (role == "tool") != ("tool_call_id" in message):
+            raise ValueError("Tool results require tool_call_id only on tool messages; no request sent")
+        if not isinstance(message.get("content"), str) and not (
+            role == "assistant" and message.get("tool_calls")
+        ):
+            raise ValueError("Text content required except for assistant tool calls; no request sent")
+    tools = arguments.get("tools", [])
+    names = [tool["function"]["name"] for tool in tools]
+    choice = arguments.get("tool_choice")
+    if len(set(names)) != len(names):
+        raise ValueError("Duplicate function names; no request sent")
+    if (choice in ("auto", "required") and not tools) or (
+        isinstance(choice, dict) and choice["function"]["name"] not in names
+    ):
+        raise ValueError("tool_choice requires matching tools; no request sent")
+    model = arguments.get("model", "vibe-deep")
+    payload = dict(arguments, model=model, temperature=0.2, max_tokens=4096)
+    req = urllib.request.Request(
+        f"{GATEWAY_URL}/chat/completions",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json", "Authorization": f"Bearer {API_KEY}"},
+        method="POST"
+    )
+    with urllib.request.urlopen(req, timeout=120) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    choice = data["choices"][0]
+    message = choice["message"]
+    response_schema = dict(HISTORY_SCHEMA["properties"]["messages"]["items"],
+                           additionalProperties=True)
+    _validate_history_value(message, response_schema)
+    if message["role"] != "assistant" or not (
+        isinstance(message.get("content"), str) or message.get("tool_calls")
+    ):
+        raise ValueError("Invalid assistant response from gateway")
+    return json.dumps({
+        "requested_model": model, "response_model": data.get("model") or "unreported",
+        "backend": "unverified", "message": message,
+        "finish_reason": choice.get("finish_reason"), "usage": data.get("usage")
+    })
 
 
 def call_litellm_embed(text: str) -> str:
@@ -261,11 +440,15 @@ def handle_request(msg: dict):
         args = params.get("arguments", {})
         try:
             if name == "litellm_ask":
+                if set(args) - {"prompt", "model", "system"}:
+                    raise ValueError("Stateless text bridge cannot forward native messages/tools/history; no request sent")
                 out = call_litellm_chat(
                     prompt=args.get("prompt", ""),
                     model=args.get("model", "vibe-deep"),
                     system=args.get("system", "")
                 )
+            elif name == "litellm_chat":
+                out = call_litellm_history(args)
             elif name == "litellm_embed":
                 out = call_litellm_embed(text=args.get("text", ""))
             elif name == "tavily_search":

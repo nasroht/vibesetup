@@ -17,7 +17,11 @@
           }
         },
         "vibe-fast": {
-          "name": "vibe-fast (Win 14B -> Mac 30B -> Gemini)"
+          "name": "vibe-fast (Win 14B -> Mac 30B -> Gemini)",
+          "limit": {
+            "context": 24576,
+            "output": 4096
+          }
         },
         "vibe-research": {
           "name": "vibe-research (BigBang-v1 Deep Research -> Gemini)"

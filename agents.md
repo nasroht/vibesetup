@@ -1,63 +1,28 @@
-# Agent Rules & Coding Standards
+# VibeSetup Repository Agent Rules
 
-## Model Selection Guidelines (For Tools with Model Selection: OpenCode, Continue, CLI)
-* **`vibe-fast` (`mac-llm:4000/v1` or local `miniwin:1234/v1`):**
-  * Sub-second reactive tasks (1.01s TTFT on RTX 5080)
-  * Autocomplete, inline edits, single-function modifications
-  * Variable, method, and symbol renaming refactors
-  * Git commit messages and PR descriptions
-  * Quick Lua table adjustments or simple UI tweaks
-* **`vibe-deep` (`mac-llm:4000/v1`):**
-  * High-throughput whole-file generation (44.7 tokens/sec sustained on M2 Pro MLX)
-  * Executing sequential milestones from `plan.md`
-  * Large multi-file Go concurrency, interface design, and worker pools
-  * Deep context tasks utilizing the full 32k context window (32,768 tokens)
-  * Ruby on Rails model associations, controllers, and migrations
-  * SwiftUI view hierarchies and `@Observable` state architecture
+VibeSetup is a private, production-quality, local-first AI development and creative platform. Follow the current user-approved task and the installed global policy. These rules are a concise map, not a runtime-status log.
 
-## Windows Terminal & Modern Shell Standard (Mandatory)
-* **Never Default to Legacy `powershell.exe`:** Do not recommend, spawn, or default to legacy Windows PowerShell 5.1 (`powershell.exe`) or legacy console windows (`conhost.exe`).
-* **Windows Terminal (`wt`) 100% of the Time:**
-  * For all interactive terminal work, user guidance, or launching new terminal windows, always use **Windows Terminal (`wt.exe` or `wt`)**.
-  * Modern PowerShell 7 (`pwsh.exe` / `pwsh`) is the mandatory default shell across Windows.
-* **Scripts, Shims, and Tooling:**
-  * All generated shims, CLI wrappers, and automated tasks on Windows must target `pwsh.exe` (e.g., `@pwsh.exe -NoProfile -ExecutionPolicy Bypass ...`).
-  * When spawning interactive sessions or long-running commands for the user, launch them inside Windows Terminal:
-    ```cmd
-    wt -d "<directory>" pwsh -NoProfile ...
-    ```
+## Architecture and boundaries
 
-## Cross-Device Remote Execution
-* **From Windows to Mac:** Execute commands, inspect logs, or manage services on the MacBook Pro gateway (`mac-llm`) remotely via:
-  ```pwsh
-  ssh mac "<command>"
-  ```
-* **From Mac to Windows:** Execute commands or inspect GPU status on the Windows RTX 5080 speed node (`miniwin`) remotely via:
-  ```bash
-  ssh miniwin "<command>"
-  # or
-  ssh win "<command>"
-  ```
+- **One codebase, equal configurable nodes.** `miniwin` and `mac-llm` can enable different components/models; a logical coordinator does not create a permanent privileged server class.
+- Use explicit northbound (UI/boards), southbound (models/tools/hosts) and east-west (node/service) contracts. Keep Paseo and other boards/runners optional adapters; durable task state, policy and evidence must remain vendor-independent.
+- Only owner-authorized administrative identities on `miniwin` or `mac-llm` may initiate privileged cross-node changes. A host name or Tailscale address by itself is not authorization. Children's WebUI/future coding sessions must not administer other nodes or access private projects.
+- Preserve separate family chat/workspaces. Shared generated images are intentional; sharing images must not disclose private chats or credentials.
+- Resource constraints are not failures: park eligible work with backoff and support operator-triggered reevaluation. Never evict or rebind production models merely to satisfy a queued coding task.
 
-## Language Verification Commands & Standards
+## Work and authorization
 
-### Go Applications
-* **Format & Verify:** Run `gofmt -s -w . && go vet ./... && go test ./...` after every milestone.
-* **Standards:** Prefer explicit error handling, table driven tests, and standard library packages where possible. Avoid unnecessary third party dependencies.
+- Start from `README.md`, `ARCHITECTURE.md`, `OPERATIONS.md`, `STATUS.md`, and the latest relevant checkpoint. Verify current state before asserting deployment facts; historical reports are not current proof.
+- During bootstrap, Codex/cloud work is owner-initiated and individually scoped. Local tasks may run unattended only after worker ownership, isolation, testing, checkpointing and rollback gates pass. No automatic cloud use, including free routes.
+- Work on isolated branches/worktrees for development. Keep commits small and attributable; don't merge, restart services or deploy until the specific project's current policy permits it. Owner-facing morning summaries must link changes, tests and rollback.
+- Keep the image, guard, LM Studio, Open WebUI, Tailscale/SSH and other live services operational unless an authorized, bounded task explicitly coordinates them. Do not assume that network binding alone proves access control.
+- Never run prohibited model/context tests, bypass a denied worker launch, weaken image admission or change credentials/privileges without explicit authorization. Do not use WebUI command-execution actions for diagnostics.
+- Privileged and family-facing operations require enforceable identity/permission checks, not instructions alone.
 
-### World of Warcraft Lua Addons
-* **Format & Verify:** Run `luacheck .` after every edit to catch unintended global variables and syntax errors.
-* **Standards:** Keep addon state inside a local addon namespace table passed via `local addonName, addon = ...`. Never pollute `_G` unless explicitly required for XML frames or slash commands. Reference `API_CONTEXT.md` if present.
+## Task execution and evidence
 
-### Ruby on Rails
-* **Format & Verify:** Run `bundle exec rubocop -A <modified_file>` and `bundle exec rails test <test_file>` after every edit.
-* **Standards:** Keep controllers skinny and push business logic into service objects or models. Always inspect `db/schema.rb` before writing queries or migrations.
-
-### Swift & Native iOS (SwiftUI)
-* **Format & Verify:** Run `swiftlint --fix && swiftlint` and verify builds via `xcodebuild -scheme <AppScheme> -destination 'platform=iOS Simulator,name=iPhone 16 Pro' build`.
-* **Standards:** Strictly target Swift 6 and modern SwiftUI. Use `@Observable` instead of `ObservableObject`, `@State` instead of `@StateObject`, and `NavigationStack` instead of `NavigationView`.
-
-## Security & Secret Management (All Repositories)
-* **Zero Hardcoded Secrets:** Never hardcode API keys, tokens, credentials, or private keys in source code, unit tests, scripts, or documentation. Use dummy placeholders in tests.
-* **Standard Secret Loading:** Always read secrets at runtime from environment variables (`os.Getenv` in Go, `ENV` in Rails), OS Keychain, or untracked XDG user config files (`~/.config/<app>/`).
-* **New & Existing Repo Scaffolding:** When creating a new repository or adding configuration to an existing one, commit only a safe `.env.example` (or `config.example.toml`) with empty placeholders, ensure `.env*` and secret files are listed in `.gitignore`, and rely on the machine-wide `gitleaks` pre-commit/pre-push hooks (`~/.config/git/hooks`) to verify zero leaks before committing.
+- Read task-specific allowed/forbidden paths, dependencies, attempt limits and safe tests. Do not let two workers claim conflicting files or reuse a stale lease without verified recovery.
+- Distinguish `WAITING_RESOURCES`, recoverable transient errors, `BLOCKED` human decisions and tested completion. A local worker cannot independently certify its own production acceptance.
+- Preserve existing mission records, immutable results and unrelated working-tree edits. Do not repeat completed scored cases merely to generate a new report.
+- Update `CODEX_REPORT.md` once after a substantial phase when the active workflow requires it. Keep authoritative checkpoints machine-resumable; never substitute a prose report for runtime acceptance.
+- Consult `docs/agent-guides/AGENT_OPERATIONS.md` only for relevant shell, model, validation, reporting or remote-access details.

@@ -27,11 +27,49 @@ $ServerScript = "C:\Scripts\vibe-server.py"
 $startupFolder = [Environment]::GetFolderPath('Startup')
 $shortcutPath = Join-Path $startupFolder "VibeImgGateway.lnk"
 
+function Test-ImageRuntimeProcess ($Process) {
+    $exe = '^\s*(?:"[^"]+"|\S+)\s+'
+    if ($Process.Name -in @('python.exe', 'pythonw.exe')) {
+        $script = [regex]::Escape($ServerScript)
+        return $Process.CommandLine -match ($exe + '"?' + $script + '"?(?:\s+(?:--port\s+)?\d+)?\s*$')
+    }
+    if ($Process.Name -in @('pwsh.exe', 'powershell.exe')) {
+        $script = [regex]::Escape((Join-Path (Split-Path $ServerScript) 'run-vibe-server.ps1'))
+        $options = '(?:(?:-NoProfile|-NonInteractive|-WindowStyle\s+Hidden|-ExecutionPolicy\s+\w+)\s+)*'
+        return $Process.CommandLine -match ($exe + $options + '-File\s+"?' + $script + '"?\s*$')
+    }
+    return $false
+}
+
 if ($Stop) {
-    Write-Host "Stopping any running vibe-server instances..." -ForegroundColor Yellow
-    Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like "*vibe-server.py*" } | ForEach-Object {
-        Stop-Process -Id $_.ProcessId -Force
-        Write-Host "Killed PID $($_.ProcessId)" -ForegroundColor Green
+    if (-not (Test-Path (Join-Path (Split-Path $ServerScript) 'vibe-image.maintenance'))) {
+        throw 'Set the image maintenance gate before stopping image processes.'
+    }
+    # Exact executable/script positions, not command-line substring matches or process trees.
+    $candidates = @(Get-CimInstance Win32_Process -ErrorAction Stop |
+        Where-Object { Test-ImageRuntimeProcess $_ } |
+        Sort-Object { $_.Name -in @('python.exe', 'pythonw.exe') }) # Supervisors first.
+    foreach ($candidate in $candidates) {
+        try {
+            $target = Get-Process -Id $candidate.ProcessId -ErrorAction Stop
+        } catch {
+            # A supervisor may exit after enumeration when its gated child stops.
+            # Only a missing-PID error plus independent absence is a safe no-op.
+            if ($_.FullyQualifiedErrorId -notmatch '^NoProcessFoundForGivenId(?:,|$)') { throw }
+            $remaining = @(Get-CimInstance Win32_Process -Filter "ProcessId = $($candidate.ProcessId)" -ErrorAction Stop)
+            if ($remaining.Count) { throw "Image process identity changed: $($candidate.ProcessId); stop and inspect." }
+            continue
+        }
+        try {
+            $null = $target.Handle # Pin the process handle before revalidating PID reuse.
+            $fresh = Get-CimInstance Win32_Process -Filter "ProcessId = $($candidate.ProcessId)" -ErrorAction Stop
+            if (-not $fresh -or $fresh.CreationDate -ne $candidate.CreationDate -or
+                -not (Test-ImageRuntimeProcess $fresh)) {
+                throw "Image process identity changed: $($candidate.ProcessId); stop and inspect."
+            }
+            $target.Kill() # Only this process, never its children or another port owner.
+            if (-not $target.WaitForExit(5000)) { throw 'Image process did not exit within five seconds.' }
+        } finally { $target.Dispose() }
     }
     return
 }
@@ -42,7 +80,7 @@ if ($AutoStart) {
     $wsh = New-Object -ComObject WScript.Shell
     $shortcut = $wsh.CreateShortcut($shortcutPath)
     $shortcut.TargetPath = $py
-    $shortcut.Arguments = "`"$ServerScript`""
+    $shortcut.Arguments = "`"$ServerScript`" --port $Port"
     $shortcut.WindowStyle = 7 # Minimized
     $shortcut.Save()
     Write-Host "Auto-start enabled: '$shortcutPath'" -ForegroundColor Green
@@ -68,11 +106,11 @@ if ($Background) {
     if (-not $pyw -or -not (Test-Path $pyw)) {
         $pyw = (Get-Command python.exe).Source
     }
-    Start-Process -FilePath $pyw -ArgumentList "`"$ServerScript`"" -WindowStyle Hidden
-    Write-Host "vibe-server started in background. Access at http://100.92.178.17:$Port" -ForegroundColor Green
+    Start-Process -FilePath $pyw -ArgumentList "`"$ServerScript`" --port $Port" -WindowStyle Hidden
+    Write-Host "vibe-server started in background. Access at http://miniwin:$Port (Tailscale)" -ForegroundColor Green
     return
 }
 
 # Default: Run in foreground
 Write-Host "Starting vibe-server in foreground (Ctrl+C to stop)..." -ForegroundColor Cyan
-& python.exe $ServerScript
+& python.exe $ServerScript --port $Port

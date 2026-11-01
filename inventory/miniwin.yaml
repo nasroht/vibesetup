@@ -9,15 +9,15 @@ hardware:
 models:
   primary:
     name: vibe-fast
-    identifier: "qwen2.5-coder-14b-instruct"
-    model_key: "qwen2.5-coder-14b-instruct@q5_k_m"
-    quant: "q5_k_m"
+    identifier: "qwen3-14b"
+    model_key: "qwen/qwen3-14b"
+    quant: "q4_k_m"
     type: dense
-    context_length: 16384
+    context_length: 24576
     port: 1234
     stream_timeout: 45
     timeout: 120
-    vram_required_mb: 11000
+    vram_required_mb: 13000
   image:
     name: vibe-image
     identifier: "FLUX.2-Klein-4B"

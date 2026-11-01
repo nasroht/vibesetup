@@ -94,6 +94,11 @@ def render_mac_litellm_config(nodes):
             f"      timeout: {m['timeout']}",
             f"      max_retries: 0",
             f"      max_input_tokens: {m['context_length']}",
+            "      max_tokens: 4096",
+            "      extra_body:",
+            "        reasoning_effort: none  # Best-effort hint; verify behavior",
+            "    model_info:",
+            f"      base_model: openai/{m['identifier']}",
             ""
         ])
     
@@ -103,7 +108,7 @@ def render_mac_litellm_config(nodes):
     r_id = mac_r.get("identifier", "BigBang-v1")
     r_stream_timeout = mac_r.get("stream_timeout", 75)
     r_timeout = mac_r.get("timeout", 3600)
-    r_context = mac_r.get("context_length", 32768)
+    r_context = min(mac_r.get("context_length", 24576), 24576)
     lines.extend([
         "  # Tier 2: Deep MoE Reasoning (Apple Silicon Unified Memory via JIT Dispatcher)",
         "  - model_name: vibe-deep",
@@ -114,9 +119,12 @@ def render_mac_litellm_config(nodes):
         f"      stream_timeout: {mac_m['stream_timeout']}",
         f"      timeout: {mac_m['timeout']}",
         # max_retries 0: LM Studio runs parallel=1, so an in-proxy retry only queues behind the
-        # stalled generation. OpenCode already retries at the client, and router fallbacks apply.
+        # stalled generation. Local aliases fail closed; escalation is a separate decision.
         "      max_retries: 0",
         f"      max_input_tokens: {mac_m['context_length']}",
+        "      max_tokens: 4096",
+        "    model_info:",
+        f"      base_model: openai/{mac_m['identifier']}",
         "",
         "  # Tier 2b: Sovereign Deep Research (On-Demand JIT Swap in Unified Memory)",
         "  - model_name: vibe-research",
@@ -128,59 +136,14 @@ def render_mac_litellm_config(nodes):
         f"      timeout: {r_timeout}",
         "      max_retries: 0",
         f"      max_input_tokens: {r_context}",
+        "      max_tokens: 4096",
+        "    model_info:",
+        f"      base_model: openai/{r_id}",
         "",
-        "  # Tier 2b Cloud Backup: Gemini 3.8 Flash for Research",
-        "  - model_name: vibe-research",
-        "    litellm_params:",
-        "      model: gemini/gemini-3.8-flash",
-        "      api_key: os.environ/GEMINI_API_KEY",
-        "      timeout: 30",
-        "      max_retries: 0",
-        ""
     ])
     
-    # Cloud Safety Nets
+    # Local-only profile; cloud escalation requires separate approval.
     lines.extend([
-        "  # Cloud Safety Net 1: Gemini 3.8 Flash (Free Tier: 20 RPD per model pool)",
-        "  - model_name: cloud-gemini-flash",
-        "    litellm_params:",
-        "      model: gemini/gemini-3.8-flash",
-        "      api_key: os.environ/GEMINI_API_KEY",
-        "      timeout: 30",
-        "      max_retries: 0",
-        "",
-        "  # Cloud Safety Net 2: Gemini 3.7 Flash",
-        "  - model_name: cloud-gemini-flash-37",
-        "    litellm_params:",
-        "      model: gemini/gemini-3.7-flash",
-        "      api_key: os.environ/GEMINI_API_KEY",
-        "      timeout: 30",
-        "      max_retries: 0",
-        "",
-        "  # Cloud Safety Net 3: Gemini 3.6 Flash",
-        "  - model_name: cloud-gemini-flash-36",
-        "    litellm_params:",
-        "      model: gemini/gemini-3.6-flash",
-        "      api_key: os.environ/GEMINI_API_KEY",
-        "      timeout: 30",
-        "      max_retries: 0",
-        "",
-        "  # Cloud Safety Net 4: Gemini 3.5 Flash",
-        "  - model_name: cloud-gemini-flash-35",
-        "    litellm_params:",
-        "      model: gemini/gemini-3.5-flash",
-        "      api_key: os.environ/GEMINI_API_KEY",
-        "      timeout: 30",
-        "      max_retries: 0",
-        "",
-        "  # Cloud Safety Net 5: Gemini 4 Argon (Paid Tier)",
-        "  - model_name: cloud-gemini-argon",
-        "    litellm_params:",
-        "      model: gemini/gemini-4-argon",
-        "      api_key: os.environ/GEMINI_API_KEY",
-        "      timeout: 30",
-        "      max_retries: 0",
-        "",
         "  # Local Embeddings (Nomic Embed Text v1.5 on Mac)",
         "  - model_name: vibe-embed",
         "    litellm_params:",
@@ -198,7 +161,7 @@ def render_mac_litellm_config(nodes):
         "litellm_settings:",
         "  request_timeout: 3600",
         "  enable_pre_call_checks: false",
-        "  callbacks: [\"litellm_notify_callback.proxy_handler_instance\"]",
+        "  callbacks: [\"litellm_local_policy.policy\"]",
         "  max_budget: 15.0",
         "  budget_duration: 30d",
         "  success_callback: [\"spend_logs\"]",
@@ -210,20 +173,10 @@ def render_mac_litellm_config(nodes):
         "  model_group_alias:",
         "    gpt-4o: vibe-fast",
         "    gpt-4o-mini: vibe-fast",
-        "  fallbacks:",
-        "    - gpt-4o: [\"vibe-deep\", \"cloud-gemini-flash\", \"cloud-gemini-flash-37\", \"cloud-gemini-flash-36\", \"cloud-gemini-flash-35\"]",
-        "    - gpt-4o-mini: [\"vibe-deep\", \"cloud-gemini-flash\", \"cloud-gemini-flash-37\", \"cloud-gemini-flash-36\", \"cloud-gemini-flash-35\"]",
-        "    - vibe-fast: [\"vibe-deep\", \"cloud-gemini-flash\", \"cloud-gemini-flash-37\", \"cloud-gemini-flash-36\", \"cloud-gemini-flash-35\"]",
-        "    - vibe-deep: [\"cloud-gemini-flash\", \"cloud-gemini-flash-37\", \"cloud-gemini-flash-36\", \"cloud-gemini-flash-35\"]",
-        "    - vibe-research: [\"cloud-gemini-flash\", \"cloud-gemini-flash-37\", \"cloud-gemini-flash-36\", \"cloud-gemini-flash-35\"]",
-        "    - cloud-gemini-argon: [\"cloud-gemini-flash\", \"cloud-gemini-flash-37\", \"cloud-gemini-flash-36\", \"cloud-gemini-flash-35\"]",
-        "    - cloud-gemini-flash: [\"cloud-gemini-flash-37\", \"cloud-gemini-flash-36\", \"cloud-gemini-flash-35\"]",
-        "    - cloud-gemini-flash-37: [\"cloud-gemini-flash-36\", \"cloud-gemini-flash-35\"]",
-        "    - cloud-gemini-flash-36: [\"cloud-gemini-flash-35\"]",
-        "  context_window_fallbacks:",
-        "    - vibe-fast: [\"vibe-deep\", \"cloud-gemini-flash\", \"cloud-gemini-flash-37\", \"cloud-gemini-flash-36\", \"cloud-gemini-flash-35\"]",
-        "    - vibe-deep: [\"cloud-gemini-flash\", \"cloud-gemini-flash-37\", \"cloud-gemini-flash-36\", \"cloud-gemini-flash-35\"]",
-        "    - vibe-research: [\"cloud-gemini-flash\", \"cloud-gemini-flash-37\", \"cloud-gemini-flash-36\", \"cloud-gemini-flash-35\"]",
+        "  fallbacks: []",
+        "  context_window_fallbacks: []",
+        "  content_policy_fallbacks: []",
+        "  num_retries: 0",
         ""
     ])
     
@@ -233,107 +186,19 @@ def render_mac_litellm_config(nodes):
     print(f"Rendered: {out_path} (Pooled nodes: {[w['name'] for w in win_nodes]})")
 
 def render_vram_guard(node_data):
-    """Renders node-tuned vram-guard.ps1 based on GPU VRAM and model parameters."""
-    m = node_data["models"]["primary"]
-    vram_mb = node_data["hardware"]["vram_mb"]
-    req_vram = m.get("vram_required_mb", int(vram_mb * 0.8))
-    model_key = m.get("model_key", m["identifier"])
-    
-    content = f"""# ==============================================================================
-# VRAM Guard for {node_data['name']} ({node_data['hardware']['gpu']} - {vram_mb} MB VRAM)
-# Automatically rendered by scripts/render_configs.py
-# ==============================================================================
-
-$mutexName = "Global\\VibeSetupVRAMGuardMutex"
-$createdNew = $false
-$mutex = New-Object System.Threading.Mutex($true, $mutexName, [ref]$createdNew)
-if (-not $createdNew) {{ exit 0 }}
-
-$TargetUserHome = if ($env:USERNAME -ne "SYSTEM" -and (Test-Path "$HOME\\.lmstudio")) {{ $HOME }} else {{ $resolved = $null; foreach ($u in @("nasroht")) {{ if (Test-Path "C:\\Users\\$u\\.lmstudio") {{ $resolved = "C:\\Users\\$u"; break }} }}; if (-not $resolved) {{ $c = Get-ChildItem -Directory "C:\\Users" -ErrorAction SilentlyContinue | Where-Object {{ Test-Path "$($_.FullName)\\.lmstudio" }} | Select-Object -First 1; $resolved = if ($c) {{ $c.FullName }} else {{ "$HOME" }} }}; $resolved }}
-$TargetLocalAppData = "$TargetUserHome\\AppData\\Local"
-$env:USERPROFILE = $TargetUserHome
-$env:HOME = $TargetUserHome
-$env:LOCALAPPDATA = $TargetLocalAppData
-$env:PATH = "$TargetUserHome\\.lmstudio\\bin;$TargetLocalAppData\\Programs\\LM Studio\\resources\\app\\.webpack;$env:PATH"
-
-$LogFile = "{node_data['features']['vram_guard_log']}"
-function Log-Msg ($msg) {{
-    $line = "[$((Get-Date).ToString('yyyy-MM-dd HH:mm:ss'))] $msg"
-    Write-Host $line
-    Add-Content -Path $LogFile -Value $line -Encoding UTF8 -ErrorAction SilentlyContinue
-}}
-
-$RequiredFreeVRAM_MB = {req_vram}
-$ModelKey = "{model_key}"
-$ModelIdentifier = "{m['identifier']}"
-$ContextLength = {m['context_length']}
-$WoWInstallPath = "D:\\World of Warcraft\\"
-$ServerActive = [bool]((& lms ps 2>$null) -match $ModelIdentifier)
-
-function Test-GameOrVramBusy {{
-    $wowProc = Get-Process -Name @("Wow", "WowClassic", "WowT", "WowB") -ErrorAction SilentlyContinue
-    if ($wowProc) {{ return "World of Warcraft Active ($($wowProc[0].Name))" }}
-
-    $steamReg = Get-ItemProperty -Path "HKCU:\\Software\\Valve\\Steam" -Name "RunningAppID" -ErrorAction SilentlyContinue
-    if ($steamReg -and $steamReg.RunningAppID -gt 0) {{ return "Steam Game Active (AppID: $($steamReg.RunningAppID))" }}
-
-    $gamePathProc = Get-Process | Where-Object {{
-        $_.Path -and (
-            $_.Path.StartsWith($WoWInstallPath, [System.StringComparison]::OrdinalIgnoreCase) -or
-            $_.Path -match "steamapps\\\\common|Epic Games"
-        ) -and $_.Name -notmatch "Steam|EpicGamesLauncher|Battle\\.net|CrashReport|WowVoiceProxy"
-    }}
-    if ($gamePathProc) {{ return "Game Path Detected ($($gamePathProc[0].Path))" }}
-
-    return $null
-}}
-
-function Get-FreeVRAM {{
-    $freeMb = & nvidia-smi --query-gpu=memory.free --format=csv,noheader,nounits 2>$null
-    return [int]($freeMb.Trim())
-}}
-
-$initialFree = Get-FreeVRAM
-Log-Msg "=== VRAM Guard Started ({node_data['name']}, PID: $PID, Active: $ServerActive, FreeVRAM: $initialFree MB) ==="
-
-while ($true) {{
-    $busyReason = Test-GameOrVramBusy
-    $freeVram = Get-FreeVRAM
-
-    if ($busyReason) {{
-        if ($ServerActive) {{
-            Log-Msg "$busyReason -> Stopping LM Studio Server & freeing 100% VRAM. Routing to Mesh..."
-            lms unload --all 2>$null
-            lms server stop 2>$null
-            $ServerActive = $false
-        }}
-    }} else {{
-        if (-not $ServerActive) {{
-            if ($freeVram -ge $RequiredFreeVRAM_MB) {{
-                Log-Msg "GPU Free ($freeVram MB available). Starting LM Studio Server & loading $ModelIdentifier..."
-                lms server start --port 1234 --bind 0.0.0.0 2>$null
-                lms load $ModelKey --identifier $ModelIdentifier --gpu max --context-length $ContextLength --parallel 1 -y 2>$null
-                $ServerActive = $true
-                Log-Msg "LM Studio Server active on 0.0.0.0:1234 ($ModelIdentifier loaded)."
-            }} else {{
-                Log-Msg "Waiting for VRAM: Only $freeVram MB free (need $RequiredFreeVRAM_MB MB). Staying on Mesh..."
-            }}
-        }} elseif ($ServerActive -and $freeVram -lt 100) {{
-            Log-Msg "VRAM pressure detected ($freeVram MB free). Evicting model to protect system stability..."
-            lms unload --all 2>$null
-            lms server stop 2>$null
-            $ServerActive = $false
-        }}
-    }}
-
-    Start-Sleep -Seconds 5
-}}
-"""
+    """Render the supported miniwin compatibility entry point without another loop."""
+    if node_data['name'] != 'miniwin':
+        raise ValueError('Archived guards require a reviewed node-specific config; refusing unsafe generation')
+    # Keep generated entry points on the same tested lifecycle implementation.
+    # Canonical guard reads the node guard JSON deployed alongside it.
+    content = ('# Generated compatibility entry point; no independent lifecycle.\n'
+               '$ErrorActionPreference = "Stop"\n'
+               '& "$PSScriptRoot/gpu-guard.ps1"\n')
     filename = f"vram-guard-{node_data['name']}.ps1"
     out_path = os.path.join(TEMPLATES_DIR, filename)
     with open(out_path, "w", encoding="utf-8") as f:
         f.write(content.strip() + "\n")
-    print(f"Rendered: {out_path} (Threshold: {req_vram} MB)")
+    print(f"Rendered: {out_path} (Shared guard.miniwin.json lifecycle)")
 
 def render_continue_config(nodes):
     """Renders continue-config.yaml for VS Code Continue extension."""
@@ -409,6 +274,8 @@ def render_opencode_config(nodes):
     """Renders opencode.json with auto-compaction and LiteLLM gateway."""
     mac_node = nodes.get("mac-llm", {})
     gateway_ip = mac_node.get("tailscale_ip", "100.105.134.125")
+    deep_ctx = mac_node.get("models", {}).get("primary", {}).get("context_length", 24576)
+    fast_ctx = nodes.get("miniwin", {}).get("models", {}).get("primary", {}).get("context_length", 24576)
 
     if sys.platform == "win32":
         mcp_servers = {
@@ -450,10 +317,12 @@ def render_opencode_config(nodes):
                 },
                 "models": {
                     "vibe-deep": {
-                        "name": "vibe-deep (Mac 30B MLX -> Gemini)"
+                        "name": "vibe-deep (Mac 30B MLX -> Gemini)",
+                        "limit": {"context": deep_ctx, "output": 4096}
                     },
                     "vibe-fast": {
-                        "name": "vibe-fast (Win 14B -> Mac 30B -> Gemini)"
+                        "name": "vibe-fast (Win 14B -> Mac 30B -> Gemini)",
+                        "limit": {"context": fast_ctx, "output": 4096}
                     },
                     "vibe-research": {
                         "name": "vibe-research (BigBang-v1 Deep Research -> Gemini)"
@@ -626,10 +495,10 @@ def deploy_configs():
         try:
             os.makedirs(scripts_dir, exist_ok=True)
             win_files = [
-                "gpu-guard.ps1", "guard.miniwin.json", "vibe-image.ps1", "vibe-notify.ps1",
-                "vibe-img.ps1", "flux_runner.py", "cheatsheet.ps1", "cheatsheet.json",
+                "gpu-guard.ps1", "guard-lifecycle.ps1", "vram-guard.ps1", "guard.miniwin.json", "vibe-image.ps1", "vibe-notify.ps1",
+                "vibe-img.ps1", "image_admission.py", "flux_runner.py", "sdxl_runner.py", "cheatsheet.ps1", "cheatsheet.json",
                 "cheatsheet.html", "vibe-sync.ps1", "vibe-gui.ps1",
-                "vibe-server.py", "start-vibe-server.ps1", "litellm-mcp.py", "run-open-webui.ps1", "register-open-webui-task.ps1",
+                "vibe-server.py", "run-vibe-server.ps1", "start-vibe-server.ps1", "litellm-mcp.py", "run-open-webui.ps1", "register-open-webui-task.ps1",
                 "vibe-search.ps1", "vibe-search.cmd", "openwebui-action-run-windows.py", "openwebui-action-run-mac.py",
                 "run-comfyui.ps1", "start-comfyui.ps1"
             ]
@@ -700,6 +569,9 @@ def deploy_configs():
     if sys.platform == "darwin":
         litellm_dir = os.path.join(home, ".config", "litellm")
         os.makedirs(litellm_dir, exist_ok=True)
+        # Install callback before any config activation.
+        shutil.copy2(os.path.join(TEMPLATES_DIR, "litellm_local_policy.py"),
+                     os.path.join(litellm_dir, "litellm_local_policy.py"))
         src_litellm = os.path.join(TEMPLATES_DIR, "litellm-config.yaml")
         dst_litellm = os.path.join(litellm_dir, "config.yaml")
         shutil.copy2(src_litellm, dst_litellm)
@@ -835,7 +707,7 @@ def main():
     render_mods_config(nodes)
     
     for name, node in nodes.items():
-        if node.get("features", {}).get("vram_guard"):
+        if node.get("features", {}).get("vram_guard") or node.get("features", {}).get("gpu_guard"):
             render_vram_guard(node)
 
     if "--deploy" in sys.argv:

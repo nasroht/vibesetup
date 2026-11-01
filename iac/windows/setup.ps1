@@ -55,7 +55,10 @@ git config --global core.excludesFile "$HOME\.config\git\ignore"
 Write-Host "--> Installing VRAM Guard..." -ForegroundColor Yellow
 $scriptsDir = "C:\Scripts"
 New-Item -ItemType Directory -Path $scriptsDir -Force | Out-Null
-Copy-Item -Path "$RepoRoot\templates\vram-guard.ps1" -Destination "$scriptsDir\vram-guard.ps1" -Force
+# Install the complete shared guard bundle; do not run this broad setup just to update it.
+foreach ($guardFile in @('vram-guard.ps1', 'gpu-guard.ps1', 'guard-lifecycle.ps1', 'guard.miniwin.json')) {
+    Copy-Item -LiteralPath "$RepoRoot\templates\$guardFile" -Destination "$scriptsDir\$guardFile" -Force
+}
 
 $taskAction = New-ScheduledTaskAction -Execute "pwsh.exe" -Argument "-WindowStyle Hidden -ExecutionPolicy Bypass -File C:\Scripts\vram-guard.ps1"
 $triggerBoot = New-ScheduledTaskTrigger -AtStartup
@@ -69,9 +72,10 @@ Write-Host "VRAM Guard scheduled task registered successfully." -ForegroundColor
 # 4b. Install vibe-img Mobile Gateway & Register Scheduled Task
 Write-Host "--> Installing vibe-img Mobile Gateway..." -ForegroundColor Yellow
 Copy-Item -Path "$RepoRoot\templates\vibe-server.py" -Destination "$scriptsDir\vibe-server.py" -Force
-$pyPath = (Get-Command python.exe -ErrorAction SilentlyContinue).Source
-if (-not $pyPath) { $pyPath = "python.exe" }
-$vibeAction = New-ScheduledTaskAction -Execute $pyPath -Argument "C:\Scripts\vibe-server.py"
+Copy-Item -Path "$RepoRoot\templates\image_admission.py" -Destination "$scriptsDir\image_admission.py" -Force
+Copy-Item -Path "$RepoRoot\templates\sdxl_runner.py" -Destination "$scriptsDir\sdxl_runner.py" -Force
+Copy-Item -Path "$RepoRoot\templates\run-vibe-server.ps1" -Destination "$scriptsDir\run-vibe-server.ps1" -Force
+$vibeAction = New-ScheduledTaskAction -Execute "pwsh.exe" -Argument '-NoProfile -File "C:\Scripts\run-vibe-server.ps1"'
 Register-ScheduledTask -TaskName "VibeSetup-VibeServer-Boot" -Action $vibeAction -Trigger @($triggerBoot, $triggerLogon) -Settings $taskSettings -Principal $principal -Force | Out-Null
 Write-Host "vibe-img Mobile Gateway scheduled task registered successfully." -ForegroundColor Green
 

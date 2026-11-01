@@ -40,7 +40,7 @@
           </div>
           <span class="text-[11px] text-orange-400 font-mono">Cross-Device (Mac & Win)</span>
         </div>
-        <p class="text-xs text-[var(--foreground)]">Evicts Qwen 14B from VRAM &rarr; 4-step diffusion &rarr; Tiled 4x upscale / rembg transparency &rarr; 60s lazy recovery. Available on both Mac and Windows!</p>
+        <p class="text-xs text-[var(--foreground)]">Offline safety repair prepared; live GPU admission is blocked until validated. No automatic model eviction or timed recovery.</p>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-1.5 font-mono text-[11px]">
           <div class="bg-[var(--card)]/80 p-2 rounded-lg border border-[var(--border)] text-emerald-400 select-all">
             <span class="text-orange-400 font-bold">1. wallpaper:</span> vibe-img wallpaper -Prompt "cyberpunk city"
@@ -69,7 +69,7 @@
           </div>
           <span class="text-[11px] text-purple-400 font-mono">JIT Mac Swap | 1hr limit</span>
         </div>
-        <p class="text-xs text-[var(--foreground)]">On-demand JIT swap in 32GB unified memory. Allows multi-hour research runs; 75s stall watchdog falls back to Gemini.</p>
+        <p class="text-xs text-[var(--foreground)]">Research/JIT path is not accepted for unattended use. No automatic cloud fallback.</p>
         <div class="bg-[var(--card)]/80 p-2 rounded-lg border border-[var(--border)] font-mono text-[11px] text-emerald-400 select-all">
           aichat -m litellm:vibe-research "Deep comparative analysis of eBPF vs DPDK"
         </div>
@@ -78,17 +78,17 @@
       <div class="shortcut-item p-2.5 rounded-xl bg-[var(--background)]/60 border border-[var(--border)]/60 flex items-center justify-between" data-category="aimodels">
         <div class="flex items-center gap-2">
           <kbd class="px-2 py-1 bg-[var(--card)] border border-[var(--border)] rounded-md font-mono text-xs font-bold text-sky-400">vibe-fast</kbd>
-          <span class="text-[var(--foreground)]">Qwen2.5-Coder-14B-Instruct (~61 tok/s, 1.0s TTFT on RTX 5080)</span>
+          <span class="text-[var(--foreground)]">Qwen3-14B (native tool calling on RTX 5080)</span>
         </div>
-        <span class="text-[11px] text-[var(--muted-foreground)] font-mono">16k context</span>
+        <span class="text-[11px] text-[var(--muted-foreground)] font-mono">24,576-token context</span>
       </div>
 
       <div class="shortcut-item p-2.5 rounded-xl bg-[var(--background)]/60 border border-[var(--border)]/60 flex items-center justify-between" data-category="aimodels">
         <div class="flex items-center gap-2">
           <kbd class="px-2 py-1 bg-[var(--card)] border border-[var(--border)] rounded-md font-mono text-xs font-bold text-sky-400">vibe-deep</kbd>
-          <span class="text-[var(--foreground)]">Qwen3-Coder-30B-A3B-Instruct-MLX (30B MoE on M2 Pro, ~45 tok/s)</span>
+          <span class="text-[var(--foreground)]">Qwen3-Coder-30B-A3B-Instruct-MLX (30B MoE on M2 Pro)</span>
         </div>
-        <span class="text-[11px] text-[var(--muted-foreground)] font-mono">32k context</span>
+        <span class="text-[11px] text-[var(--muted-foreground)] font-mono">24,576-token context</span>
       </div>
 
       <!-- AI Tools Stack -->
@@ -205,7 +205,7 @@
     <!-- Footer -->
     <div class="text-[11px] text-[var(--muted-foreground)] pt-2 border-t border-[var(--border)] flex justify-between items-center">
       <span>Coffee Mode: Active turns queue up to 60s when models are swapping</span>
-      <span>Stall Guard: 75s silence triggers cloud parachute</span>
+      <span>Local-only routing: no automatic cloud fallback</span>
     </div>
 
   </div>

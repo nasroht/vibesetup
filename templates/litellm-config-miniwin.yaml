@@ -7,13 +7,15 @@ model_list:
   # Tier 1: Ultra-fast 14B on local RTX 5080
   - model_name: vibe-fast
     litellm_params:
-      model: openai/qwen2.5-coder-14b-instruct
+      model: openai/qwen3-14b
       api_base: "http://127.0.0.1:1234/v1"
       api_key: lm-studio
       stream_timeout: 15
       timeout: 45
       max_retries: 0
-      max_input_tokens: 16384
+      max_input_tokens: 24576
+      extra_body:
+        reasoning_effort: none  # Qwen3: disable thinking for low-latency vibe-fast
 
   # Tier 2: Deep 30B MoE on MacBook M2 Pro via Tailscale
   - model_name: vibe-deep

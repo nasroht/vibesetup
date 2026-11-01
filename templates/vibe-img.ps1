@@ -2,7 +2,7 @@
 .SYNOPSIS
     Sovereign AI Mesh - vibe-img Unified Diffusion CLI
 .DESCRIPTION
-    Automated FLUX.2 Klein generation with VRAM preemption and post-processing:
+    FLUX.2 Klein client; live generation is blocked until coordinated GPU admission exists:
     - vibe-img wallpaper -Prompt "..." [-Ratio 16:9] [-Output "wall.png"]
     - vibe-img edit -Input "photo.jpg" -Prompt "..." [-Output "edited.png"]
     - vibe-img icon -Prompt "..." [-Output "icon.ico"]
@@ -38,6 +38,21 @@ param(
 
 $ErrorActionPreference = "Stop"
 
+function Assert-VibeImageAdmission {
+    param([switch]$DryRun)
+    if ($DryRun) { return }
+    # A model name, idle snapshot or free-memory reading is not an ownership lease.
+    # The active recovery guard can reload the incumbent after any snapshot.
+    throw 'Image generation blocked: coordinated GPU admission with the recovery guard is not validated. No model or server was changed. Use -DryRun for a plan; no automatic eviction or recovery is available.'
+}
+
+if ($DryRun) {
+    Write-Host '[DRY-RUN] Image plan only; no notifications, GPU queries, inference, model/server changes or output/archive writes.'
+    return
+}
+Assert-VibeImageAdmission
+
+
 # Resolve Output and InputPath relative to the caller's active working directory
 $currentDir = (Get-Location).Path
 
@@ -68,20 +83,9 @@ function Send-MeshNotification ($title, $msg) {
 }
 
 Log-VibeMsg "Running vibe-img (Mode: $Mode) for prompt: '$Prompt'"
-Send-MeshNotification "Sovereign AI Mesh 🎨" "FLUX.2 Klein ($Mode) started. Coding queued in Coffee Mode ☕"
+Send-MeshNotification "Sovereign AI Mesh 🎨" "FLUX.2 Klein ($Mode) started. No automatic coding failover or model recovery is configured."
 
-# Phase 1: Preempt active LLM from VRAM
-Log-VibeMsg "Phase 1: Preempting Qwen 14B from RTX 5080 VRAM..."
-if (-not $DryRun) {
-    cmd.exe /c "lms unload --all >nul 2>&1"
-    cmd.exe /c "lms server stop >nul 2>&1"
-    Start-Sleep -Seconds 1
-}
-
-$freeMb = & nvidia-smi --query-gpu=memory.free --format=csv,noheader,nounits 2>$null
-if ($freeMb) {
-    Log-VibeMsg "VRAM successfully freed: $($freeMb.Trim()) MB available in GDDR7."
-}
+# GPU admission has already been checked above; this client never frees shared models.
 
 # Phase 2: Invoke Python pipeline in isolated venv
 $venvPy = "D:\AI-Models\vibe-image-env\Scripts\python.exe"
@@ -133,7 +137,7 @@ if ($DryRun) {
     }
 }
 
-# Phase 3: Cleanup & Lazy Recovery Hand-off
+# Phase 3: Output bookkeeping only; no model/server lifecycle changes
 $actualFile = if (Test-Path $Output) { $Output } else { [System.IO.Path]::ChangeExtension($Output, ".png") }
 $fileSize = if (Test-Path $actualFile) { (Get-Item $actualFile).Length } else { 0 }
 
@@ -153,5 +157,5 @@ try {
 } catch {}
 
 Log-VibeMsg "Phase 3: Generation complete. Output saved to '$actualFile' ($([math]::Round($fileSize/1MB, 2)) MB)."
-Send-MeshNotification "Sovereign AI Mesh ✅" "vibe-img complete ($([System.IO.Path]::GetFileName($actualFile))). Restoring coding model in 60s."
-Log-VibeMsg "Releasing VRAM. gpu-guard.ps1 will perform lazy recovery after 60s cooldown."
+Send-MeshNotification "Sovereign AI Mesh ✅" "vibe-img complete ($([System.IO.Path]::GetFileName($actualFile))). No automatic model recovery was requested."
+Log-VibeMsg "This client did not evict or reload coding models. Shared GPU coordination remains required."

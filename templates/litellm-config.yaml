@@ -7,13 +7,18 @@ model_list:
   # Tier 1: High-Speed Nodes (Auto-pooled across Windows rigs)
   - model_name: vibe-fast
     litellm_params:
-      model: openai/qwen2.5-coder-14b-instruct
+      model: openai/qwen3-14b
       api_base: "http://miniwin:1234/v1"
       api_key: lm-studio
       stream_timeout: 45
       timeout: 120
       max_retries: 0
-      max_input_tokens: 16384
+      max_input_tokens: 24576
+      max_tokens: 4096
+      extra_body:
+        reasoning_effort: none  # Best-effort hint; verify behavior
+    model_info:
+      base_model: openai/qwen3-14b
 
   # Tier 2: Deep MoE Reasoning (Apple Silicon Unified Memory via JIT Dispatcher)
   - model_name: vibe-deep
@@ -24,7 +29,10 @@ model_list:
       stream_timeout: 180
       timeout: 300
       max_retries: 0
-      max_input_tokens: 24576
+      max_input_tokens: 24576 # 24k: 32k grew the MLX worker to ~29 GB and caused Metal OOM on 32 GB
+      max_tokens: 4096
+    model_info:
+      base_model: openai/qwen3-coder-30b-a3b-instruct-mlx
 
   # Tier 2b: Sovereign Deep Research (On-Demand JIT Swap in Unified Memory)
   - model_name: vibe-research
@@ -35,55 +43,10 @@ model_list:
       stream_timeout: 75
       timeout: 3600
       max_retries: 0
-      max_input_tokens: 32768
-
-  # Tier 2b Cloud Backup: Gemini 3.8 Flash for Research
-  - model_name: vibe-research
-    litellm_params:
-      model: gemini/gemini-3.8-flash
-      api_key: os.environ/GEMINI_API_KEY
-      timeout: 30
-      max_retries: 0
-
-  # Cloud Safety Net 1: Gemini 3.8 Flash (Free Tier: 20 RPD per model pool)
-  - model_name: cloud-gemini-flash
-    litellm_params:
-      model: gemini/gemini-3.8-flash
-      api_key: os.environ/GEMINI_API_KEY
-      timeout: 30
-      max_retries: 0
-
-  # Cloud Safety Net 2: Gemini 3.7 Flash
-  - model_name: cloud-gemini-flash-37
-    litellm_params:
-      model: gemini/gemini-3.7-flash
-      api_key: os.environ/GEMINI_API_KEY
-      timeout: 30
-      max_retries: 0
-
-  # Cloud Safety Net 3: Gemini 3.6 Flash
-  - model_name: cloud-gemini-flash-36
-    litellm_params:
-      model: gemini/gemini-3.6-flash
-      api_key: os.environ/GEMINI_API_KEY
-      timeout: 30
-      max_retries: 0
-
-  # Cloud Safety Net 4: Gemini 3.5 Flash
-  - model_name: cloud-gemini-flash-35
-    litellm_params:
-      model: gemini/gemini-3.5-flash
-      api_key: os.environ/GEMINI_API_KEY
-      timeout: 30
-      max_retries: 0
-
-  # Cloud Safety Net 5: Gemini 4 Argon (Paid Tier)
-  - model_name: cloud-gemini-argon
-    litellm_params:
-      model: gemini/gemini-4-argon
-      api_key: os.environ/GEMINI_API_KEY
-      timeout: 30
-      max_retries: 0
+      max_input_tokens: 24576
+      max_tokens: 4096
+    model_info:
+      base_model: openai/endless-frontier_bigbang-v1
 
   # Local Embeddings (Nomic Embed Text v1.5 on Mac)
   - model_name: vibe-embed
@@ -102,7 +65,7 @@ general_settings:
 litellm_settings:
   request_timeout: 3600
   enable_pre_call_checks: false
-  callbacks: ["litellm_notify_callback.proxy_handler_instance"]
+  callbacks: ["litellm_local_policy.policy"]
   max_budget: 15.0
   budget_duration: 30d
   success_callback: ["spend_logs"]
@@ -114,17 +77,7 @@ router_settings:
   model_group_alias:
     gpt-4o: vibe-fast
     gpt-4o-mini: vibe-fast
-  fallbacks:
-    - gpt-4o: ["vibe-deep", "cloud-gemini-flash", "cloud-gemini-flash-37", "cloud-gemini-flash-36", "cloud-gemini-flash-35"]
-    - gpt-4o-mini: ["vibe-deep", "cloud-gemini-flash", "cloud-gemini-flash-37", "cloud-gemini-flash-36", "cloud-gemini-flash-35"]
-    - vibe-fast: ["vibe-deep", "cloud-gemini-flash", "cloud-gemini-flash-37", "cloud-gemini-flash-36", "cloud-gemini-flash-35"]
-    - vibe-deep: ["cloud-gemini-flash", "cloud-gemini-flash-37", "cloud-gemini-flash-36", "cloud-gemini-flash-35"]
-    - vibe-research: ["cloud-gemini-flash", "cloud-gemini-flash-37", "cloud-gemini-flash-36", "cloud-gemini-flash-35"]
-    - cloud-gemini-argon: ["cloud-gemini-flash", "cloud-gemini-flash-37", "cloud-gemini-flash-36", "cloud-gemini-flash-35"]
-    - cloud-gemini-flash: ["cloud-gemini-flash-37", "cloud-gemini-flash-36", "cloud-gemini-flash-35"]
-    - cloud-gemini-flash-37: ["cloud-gemini-flash-36", "cloud-gemini-flash-35"]
-    - cloud-gemini-flash-36: ["cloud-gemini-flash-35"]
-  context_window_fallbacks:
-    - vibe-fast: ["vibe-deep", "cloud-gemini-flash", "cloud-gemini-flash-37", "cloud-gemini-flash-36", "cloud-gemini-flash-35"]
-    - vibe-deep: ["cloud-gemini-flash", "cloud-gemini-flash-37", "cloud-gemini-flash-36", "cloud-gemini-flash-35"]
-    - vibe-research: ["cloud-gemini-flash", "cloud-gemini-flash-37", "cloud-gemini-flash-36", "cloud-gemini-flash-35"]
+  fallbacks: []
+  context_window_fallbacks: []
+  content_policy_fallbacks: []
+  num_retries: 0

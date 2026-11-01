@@ -1,9 +1,10 @@
 {
   "node": "miniwin",
-  "required_free_vram_mb": 11000,
-  "model_key": "qwen2.5-coder-14b-instruct@q5_k_m",
-  "model_identifier": "qwen2.5-coder-14b-instruct",
-  "context_length": 16384,
+  "required_free_vram_mb": 13000,
+  "model_key": "qwen/qwen3-14b",
+  "model_identifier": "qwen3-14b",
+  "expected_quantization": "Q4_K_M",
+  "context_length": 24576,
   "resume_after_seconds": 60,
   "poll_interval_seconds": 5,
   "target_games": [

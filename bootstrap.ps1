@@ -108,7 +108,7 @@ if (-not $lmsExe) {
 }
 if ($lmsExe) {
     Write-Host "--> Downloading Qwen 14B Q5_K_M model non-interactively..." -ForegroundColor Yellow
-    & $lmsExe get -y qwen2.5-coder-14b-instruct@q5_k_m
+    & $lmsExe get -y qwen/qwen3-14b@q4_k_m
     Write-Host "--> Starting LM Studio local server on port 1234 (bind: 0.0.0.0)..." -ForegroundColor Yellow
     & $lmsExe server start --port 1234 --bind 0.0.0.0 --cors
     Write-Host "LM Studio server active and accessible across mesh." -ForegroundColor Green

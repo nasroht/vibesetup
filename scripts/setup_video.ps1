@@ -137,6 +137,9 @@ $RepoRoot = Split-Path -Parent $PSScriptRoot
 if (Test-Path "$RepoRoot\templates\run-comfyui.ps1") {
     Copy-Item "$RepoRoot\templates\run-comfyui.ps1" "$scriptsDir\run-comfyui.ps1" -Force
 }
+if (Test-Path "$RepoRoot\templates\image_admission.py") {
+    Copy-Item "$RepoRoot\templates\image_admission.py" "$scriptsDir\image_admission.py" -Force
+}
 if (Test-Path "$RepoRoot\templates\start-comfyui.ps1") {
     Copy-Item "$RepoRoot\templates\start-comfyui.ps1" "$scriptsDir\start-comfyui.ps1" -Force
 }

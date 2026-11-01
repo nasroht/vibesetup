@@ -1,4 +1,6 @@
 # Environment & secrets
+# Operator-reviewed security evidence remains private; never feed it to the scheduler.
+/security-evidence-private/
 .env*
 !.env.example
 *.pem
@@ -22,8 +24,46 @@ Thumbs.db
 __pycache__/
 *.pyc
 
+# Reproducible local test output (keep benchmark runs, oracles and journals).
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+/overnight/final-evaluation/runner-control-*/
+/overnight/final-evaluation/budget-control-*/
+/overnight/final-evaluation/ceiling-control-*/
+
 # Local image outputs
 *.png
 *.ico
 *.jpg
+
+scripts/Sync-GDriveToLocal.ps1
+
+# ==========================================================
+# VibeSetup - Generated audit execution data
+# ==========================================================
+
+/cleanup-audit-local/raw/
+/cleanup-audit-local/chunks/
+/cleanup-audit-local/current-batch.json
+/cleanup-audit-local/audit.lock
+
+# Internal chunk-controller state
+/cleanup-audit-local/CHUNK_MANIFEST.json
+
+
+# ==========================================================
+# VibeSetup - Temporary experiments and execution artifacts
+# ==========================================================
+
+/overnight/architecture-confidence/cases/
+/temp_llm_test/
+
+
+# ==========================================================
+# VibeSetup - Generated reports
+# ==========================================================
+
+/.audit-report.json
 

@@ -59,9 +59,9 @@ def print_terminal_cheatsheet():
 
     # Section 3: Sovereign Models
     print(f"{BOLD}{SAPPHIRE}┌── ⚡ Sovereign AI Models & Inference Grid {bar[:35]}┐{RESET}")
-    print(f"{SAPPHIRE}│{RESET}  {LAVENDER}vibe-fast{RESET}      {BOLD}Qwen 14B Q5_K_M{RESET} (RTX 5080, ~61 tok/s, 1.0s TTFT, 16k context)")
-    print(f"{SAPPHIRE}│{RESET}  {LAVENDER}vibe-deep{RESET}      {BOLD}Qwen3 30B MoE{RESET} (Mac M2 Pro, ~45 tok/s, 32k context)")
-    print(f"{SAPPHIRE}│{RESET}  {LAVENDER}vibe-research{RESET}  {BOLD}BigBang-v1 21GB{RESET} (Mac M2 Pro JIT swap, up to 1hr run)")
+    print(f"{SAPPHIRE}│{RESET}  {LAVENDER}vibe-fast{RESET}      {BOLD}Qwen3 14B Q4_K_M{RESET} (RTX 5080, native tools, 24,576-token context)")
+    print(f"{SAPPHIRE}│{RESET}  {LAVENDER}vibe-deep{RESET}      {BOLD}Qwen3 30B MoE{RESET} (Mac M2 Pro, 24,576-token context)")
+    print(f"{SAPPHIRE}│{RESET}  {LAVENDER}vibe-research{RESET}  {BOLD}BigBang-v1 21GB{RESET} (research/JIT acceptance pending; no cloud fallback)")
     print(f"{SAPPHIRE}│{RESET}     {SUBTEXT}aichat -m litellm:vibe-research \"Deep comparative analysis\"{RESET}")
     print(f"{SAPPHIRE}│{RESET}     {SUBTEXT}mods -m vibe-research \"Literature review of eBPF networking\"{RESET}")
     print(f"{SAPPHIRE}└───{bar}┘{RESET}\n")
@@ -79,7 +79,7 @@ def print_terminal_cheatsheet():
     print(f"{BOLD}{YELLOW}┌── ☕ Coffee Mode & Stall Parachute {bar[:42]}┐{RESET}")
     print(f"{YELLOW}│{RESET}  {TEXT}Busy GPU / Swapping{RESET}   Coding request queued in memory up to 60s")
     print(f"{YELLOW}│{RESET}  {TEXT}Audio / Banners{RESET}       Instant Mac chime ({LAVENDER}Glass.aiff{RESET}) & Action Center toast")
-    print(f"{YELLOW}│{RESET}  {TEXT}Inactivity Guard{RESET}      75s silence triggers automatic Gemini Flash fallback")
+    print(f"{YELLOW}│{RESET}  {TEXT}Inactivity Guard{RESET}      Local-only routing; no automatic cloud fallback")
     print(f"{YELLOW}└───{bar}┘{RESET}\n")
 
 def open_gui():

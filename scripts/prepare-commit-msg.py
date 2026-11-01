@@ -23,10 +23,10 @@ ENDPOINTS = [
     # 3. LiteLLM local loopback (when running on mac-llm gateway)
     ("http://127.0.0.1:4000/v1/chat/completions", "vibe-fast", "Bearer litellm-local"),
     # 4. Direct LM Studio Speed Node on Windows (RTX 5080 local)
-    ("http://127.0.0.1:1234/v1/chat/completions", "qwen2.5-coder-14b-instruct", "Bearer lm-studio"),
+    ("http://127.0.0.1:1234/v1/chat/completions", "qwen3-14b", "Bearer lm-studio"),
     # 5. Direct LM Studio Speed Node on Windows via Tailscale (from Mac)
-    ("http://miniwin:1234/v1/chat/completions", "qwen2.5-coder-14b-instruct", "Bearer lm-studio"),
-    ("http://100.92.178.17:1234/v1/chat/completions", "qwen2.5-coder-14b-instruct", "Bearer lm-studio"),
+    ("http://miniwin:1234/v1/chat/completions", "qwen3-14b", "Bearer lm-studio"),
+    ("http://100.92.178.17:1234/v1/chat/completions", "qwen3-14b", "Bearer lm-studio"),
 ]
 
 SYSTEM_PROMPT = """You are an expert developer generating a concise Conventional Commit message (e.g., feat:, fix:, docs:, refactor:, test:, chore:, style:).
@@ -71,7 +71,8 @@ def generate_commit_message(diff_text):
                 {"role": "user", "content": prompt}
             ],
             "temperature": 0.2,
-            "max_tokens": 150
+            "max_tokens": 150,
+            "reasoning_effort": "none"  # Qwen3: skip thinking so the 150-token budget goes to the message
         }
         data = json.dumps(payload).encode("utf-8")
         req = urllib.request.Request(

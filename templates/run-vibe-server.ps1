@@ -15,16 +15,7 @@ if (-not $py -or -not (Test-Path $py)) {
 $serverScript = "C:\Scripts\vibe-server.py"
 $logFile = "C:\Scripts\vibe-server.log"
 
-function Cleanup-Port8801 {
-    $conns = Get-NetTCPConnection -LocalPort 8801 -State Listen -ErrorAction SilentlyContinue
-    foreach ($conn in $conns) {
-        if ($conn.OwningProcess -and $conn.OwningProcess -ne $PID) {
-            $stamp = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss')
-            "[$stamp] Freeing port 8801 from orphaned process $($conn.OwningProcess)..." | Out-File -FilePath $logFile -Append -Encoding utf8
-            Stop-Process -Id $conn.OwningProcess -Force -ErrorAction SilentlyContinue
-        }
-    }
-}
+# A port conflict must fail closed; never kill an unrelated listener.
 
 # Rotate log file if larger than 20MB
 if ((Test-Path $logFile) -and ((Get-Item $logFile).Length -gt 20MB)) {
@@ -36,11 +27,14 @@ $stamp = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss')
 "[$stamp] Starting vibe-server supervisor watchdog loop on port $port..." | Out-File -FilePath $logFile -Append -Encoding utf8
 
 while ($true) {
-    Cleanup-Port8801
+    if (Test-Path "$PSScriptRoot\vibe-image.maintenance") {
+        Start-Sleep -Seconds 2
+        continue
+    }
     Start-Sleep -Milliseconds 500
 
     $stamp = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss')
-    "[$stamp] Launching vibe-server on 0.0.0.0:$port..." | Out-File -FilePath $logFile -Append -Encoding utf8
+    "[$stamp] Launching vibe-server on loopback and Tailscale IPv4 port $port..." | Out-File -FilePath $logFile -Append -Encoding utf8
 
     & $py $serverScript $port 2>&1 | Out-File -FilePath $logFile -Append -Encoding utf8
     $exitCode = $LASTEXITCODE

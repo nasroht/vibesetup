@@ -1,7 +1,11 @@
 # ==============================================================================
 # Sovereign AI Mesh - Intelligent GPU & VRAM Guard for Windows (miniwin)
-# Declarative, JSON-configured game eviction and lazy recovery engine.
-# Includes Coffee Mode notifications and cross-device mesh alerts.
+# Declarative recovery observer. Eviction requires ownership this runtime lacks.
+# Recovery only; automatic failover and unproven model eviction are disabled.
+# Requires PowerShell 7 and an already-running LM Studio loopback API.
+param([switch]$Once)
+$ErrorActionPreference = "Stop"
+. "$PSScriptRoot/guard-lifecycle.ps1"
 # ==============================================================================
 
 # Single-instance mutex so boot tasks and login tasks never duplicate the watcher
@@ -13,10 +17,7 @@ try {
         exit 0
     }
 } catch {
-    $existing = Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -match "gpu-guard\.ps1" }
-    if ($existing) {
-        exit 0
-    }
+    throw 'Cannot acquire guard mutex; refusing recovery without exclusion'
 }
 
 # Resolve user paths reliably even when launched at system boot before interactive login
@@ -51,23 +52,37 @@ $ConfigFile = if (Test-Path "$PSScriptRoot\guard.miniwin.json") {
     $null
 }
 
-if ($ConfigFile) {
-    $cfg = Get-Content $ConfigFile -Raw | ConvertFrom-Json
-} else {
-    $cfg = [PSCustomObject]@{
-        required_free_vram_mb = 11000
-        model_key = "qwen2.5-coder-14b-instruct@q5_k_m"
-        model_identifier = "qwen2.5-coder-14b-instruct"
-        context_length = 16384
-        resume_after_seconds = 60
-        poll_interval_seconds = 5
-        target_games = @("Wow", "WowClassic", "WowT", "WowB", "RobloxPlayerBeta", "Roblox", "Minecraft.Windows", "javaw", "FortniteClient-Win64-Shipping", "FortniteLauncher", "flux", "comfyui")
-        target_paths = @("D:\World of Warcraft\", "steamapps\common", "Epic Games", "Roblox")
-        log_file = "C:\Scripts\gpu-guard.log"
-    }
-}
+if (-not $ConfigFile) { throw 'Missing guard.miniwin.json; refusing guessed recovery configuration' }
+$cfg = Get-Content $ConfigFile -Raw | ConvertFrom-Json -ErrorAction Stop
 
 $LogFile = $cfg.log_file
+$RecoveryJournal = "$LogFile.recovery-pending.json"
+if (Test-Path -LiteralPath $RecoveryJournal) {
+    throw "Incomplete recovery journal $RecoveryJournal; reconcile actual models before restarting guard. No automatic retry."
+}
+function Save-GuardRecoveryJournal {
+    param($Phase, $Config)
+    if ($Phase -eq 'STARTED') {
+        $record = @{
+            status = 'IN_PROGRESS'; pid = $PID; at = (Get-Date).ToUniversalTime().ToString('o')
+            model_key = $Config.model_key; identifier = $Config.model_identifier
+            context = $Config.context_length; parallel = 1; original_models = @()
+            quantization = $Config.expected_quantization
+            deadline = (Get-Date).ToUniversalTime().AddMinutes(5).ToString('o')
+            rollback = 'Do not unload or retry. Inspect lms ps --json and loopback metadata; reconcile manually. No server or unrelated model changes.'
+        } | ConvertTo-Json -Depth 4
+        [void]($record | ConvertFrom-Json -ErrorAction Stop)
+        $stream = [IO.File]::Open("$RecoveryJournal.tmp", [IO.FileMode]::Create, [IO.FileAccess]::Write, [IO.FileShare]::None)
+        try {
+            $bytes = [Text.Encoding]::UTF8.GetBytes($record)
+            $stream.Write($bytes, 0, $bytes.Length)
+            $stream.Flush($true)
+        } finally { $stream.Dispose() }
+        Move-Item -LiteralPath "$RecoveryJournal.tmp" -Destination $RecoveryJournal -Force -ErrorAction Stop
+    } elseif ($Phase -eq 'VERIFIED') {
+        Remove-Item -LiteralPath $RecoveryJournal -ErrorAction Stop
+    } else { throw 'Unknown recovery journal phase' }
+}
 function Log-Msg ($msg) {
     $line = "[$((Get-Date).ToString('yyyy-MM-dd HH:mm:ss'))] $msg"
     Write-Host $line
@@ -93,13 +108,14 @@ function Get-FreeVRAM {
 }
 
 function Ensure-VibeServer {
+    if (Test-Path "$PSScriptRoot\vibe-image.maintenance") { return }
     $vibeProc = Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -like "*vibe-server.py*" }
     if (-not $vibeProc) {
         $serverScript = "C:\Scripts\vibe-server.py"
         if (Test-Path $serverScript) {
             $py = (Get-Command python.exe -ErrorAction SilentlyContinue).Source
             if (-not $py) { $py = "python.exe" }
-            Start-Process -FilePath $py -ArgumentList "`"$serverScript`"" -WindowStyle Hidden
+            Start-Process -FilePath $py -ArgumentList "`"$serverScript`" --port 8801" -WindowStyle Hidden
             Log-Msg "vibe-img mobile gateway auto-started in background."
         }
     }
@@ -142,77 +158,59 @@ function Test-GameOrExclusiveWorkload {
     return $null
 }
 
-$ServerActive = [bool]((& lms ps 2>$null) -match $cfg.model_identifier)
-$initialFree = Get-FreeVRAM
+$GuardState = @{ Ready = $false; Halted = $false; LoadAttempted = $false; Error = $null }
 $LastBusyTime = $null
-$LastCooldownLogged = $null
-$LastVibeCheck = $null
-
-# Ensure vibe-img mobile server is running hands-off on boot
-Ensure-VibeServer
-$LastVibeCheck = Get-Date
-
-Log-Msg "=== GPU Guard Started (miniwin, PID: $PID, Active: $ServerActive, FreeVRAM: $initialFree MB, Cooldown: $($cfg.resume_after_seconds)s) ==="
-
-while ($true) {
-    if (-not $LastVibeCheck -or ((Get-Date) - $LastVibeCheck).TotalSeconds -ge 60) {
-        Ensure-VibeServer
-        $LastVibeCheck = Get-Date
-    }
-
-    $busyReason = Test-GameOrExclusiveWorkload
-    $freeVram = Get-FreeVRAM
-
-    if ($busyReason) {
-        $LastBusyTime = Get-Date
-        if ($ServerActive) {
-            Log-Msg "$busyReason -> Stopping LM Studio Server & freeing 100% VRAM. Instant failover active."
-            Send-MeshNotification "Sovereign AI Mesh 🎮" "$busyReason. Freeing RTX 5080 — coding routed to Mac."
-            lms unload --all 2>$null
-            lms server stop 2>$null
-            $ServerActive = $false
+Log-Msg "GPU guard started; existing models are not owned. No automatic failover is configured."
+try {
+    while ($true) {
+        $busyReason = Test-GameOrExclusiveWorkload
+        $freeVram = Get-FreeVRAM
+        if ($busyReason -or $freeVram -lt 100) {
+            $LastBusyTime = Get-Date
+            $GuardState.Ready = $false
+            Log-Msg "Recovery deferred for workload/pressure ($busyReason, $freeVram MB free); no model or server changed."
+            if ($Once) { throw 'Once acceptance deferred: workload or memory pressure' }
+            Start-Sleep -Seconds $cfg.poll_interval_seconds
+            continue
         }
-    } else {
-        # Check if we are in lazy recovery cooldown period
-        $inCooldown = $false
-        if ($LastBusyTime) {
-            $elapsedSec = ((Get-Date) - $LastBusyTime).TotalSeconds
-            if ($elapsedSec -lt $cfg.resume_after_seconds) {
-                $inCooldown = $true
-                $remainingSec = [math]::Ceiling($cfg.resume_after_seconds - $elapsedSec)
-                if (-not $LastCooldownLogged -or ((Get-Date) - $LastCooldownLogged).TotalSeconds -ge 15) {
-                    Log-Msg "Lazy Recovery: Game/workload ended. Waiting ${remainingSec}s before re-evaluating VRAM..."
-                    $LastCooldownLogged = Get-Date
+        $inCooldown = $LastBusyTime -and (((Get-Date) - $LastBusyTime).TotalSeconds -lt $cfg.resume_after_seconds)
+        if (-not $inCooldown) {
+            if ($GuardState.Ready) {
+                $resident = @(Get-GuardModels | Where-Object identifier -CEQ $cfg.model_identifier)
+                if ($resident.Count -eq 0) {
+                    $GuardState.Ready = $false
+                    Log-Msg 'Target absent; recheck recovery next poll without eviction.'
+                } elseif ($resident.Count -ne 1 -or -not (Test-GuardIdentity $resident[0] $cfg)) {
+                    throw 'Resident identity/configuration changed; manual reconciliation required'
+                } elseif (-not (Test-GuardTarget $resident[0] $cfg)) {
+                    Log-Msg 'Inference active/queued; observing without intervention.'
                 }
             } else {
-                $LastBusyTime = $null
-                $LastCooldownLogged = $null
-            }
-        }
-
-        if (-not $inCooldown) {
-            if (-not $ServerActive) {
-                if ($freeVram -ge $cfg.required_free_vram_mb) {
-                    Log-Msg "GPU Free ($freeVram MB available). Starting LM Studio Server & loading $($cfg.model_identifier)..."
-                    lms server start --port 1234 --bind 0.0.0.0 2>$null
-                    lms load $cfg.model_key --identifier $cfg.model_identifier --gpu max --context-length $cfg.context_length --parallel 1 -y 2>$null
-                    $ServerActive = $true
-                    Log-Msg "LM Studio Server active on 0.0.0.0:1234 ($($cfg.model_identifier) loaded)."
-                    Send-MeshNotification "Sovereign AI Mesh ⚡" "RTX 5080 speed node restored ($($cfg.model_identifier) loaded)."
+                if (-not (Test-GuardApi)) {
+                    Log-Msg 'Waiting for existing loopback API; guard does not start or rebind the server.'
                 } else {
-                    if (-not $LastCooldownLogged -or ((Get-Date) - $LastCooldownLogged).TotalSeconds -ge 30) {
-                        Log-Msg "Waiting for VRAM: Only $freeVram MB free (need $($cfg.required_free_vram_mb) MB). Mesh failover active."
-                        $LastCooldownLogged = Get-Date
+                    $models = @(Get-GuardModels)
+                    if ($Once -and -not @($models | Where-Object identifier -CEQ $cfg.model_identifier).Count) {
+                        throw 'Once acceptance requires an already-loaded incumbent; no load attempted'
+                    }
+                    if ($models.Count -or $freeVram -ge $cfg.required_free_vram_mb) {
+                    $result = Invoke-GuardRecovery $cfg $GuardState { [bool](Test-GameOrExclusiveWorkload) } ${function:Save-GuardRecoveryJournal}
+                    Log-Msg "Recovery: $result. No automatic failover is configured."
+                    if ($GuardState.Halted) { Log-Msg $GuardState.Error; break }
+                    } else {
+                    Log-Msg "Waiting for VRAM ($freeVram MB); vibe-fast may be unavailable; choose vibe-deep explicitly."
                     }
                 }
-            } elseif ($ServerActive -and $freeVram -lt 100) {
-                Log-Msg "VRAM pressure detected ($freeVram MB free). Evicting model to protect system stability..."
-                lms unload --all 2>$null
-                lms server stop 2>$null
-                $ServerActive = $false
             }
         }
+        if ($Once) {
+            if (-not $GuardState.Ready) { throw 'Once acceptance not ready' }
+            break
+        }
+        Start-Sleep -Seconds $cfg.poll_interval_seconds
     }
-
-    Start-Sleep -Seconds $cfg.poll_interval_seconds
+} finally {
+    # No shutdown model cleanup: never assume ownership after an interruption.
+    if ($createdNew -and $mutex) { $mutex.ReleaseMutex(); $mutex.Dispose() }
 }
+if ($GuardState.Halted) { throw $GuardState.Error }

@@ -1,9 +1,9 @@
 <#
 .SYNOPSIS
-    Sovereign AI Mesh - FLUX.2 Klein Image Generation & VRAM Preemption Runner
+    Sovereign AI Mesh - FLUX.2 Klein client (coordinated admission pending)
 .DESCRIPTION
-    Evicts Qwen 14B from the RTX 5080 VRAM, launches FLUX.2 Klein diffusion,
-    generates the target image, frees GPU memory, and triggers 60s lazy recovery.
+    Plans image generation without changing model residency. Live execution fails closed
+    until image/guard GPU admission has been implemented and validated.
 #>
 
 [CmdletBinding()]
@@ -29,6 +29,21 @@ param(
 
 $ErrorActionPreference = "Stop"
 
+function Assert-VibeImageAdmission {
+    param([switch]$DryRun)
+    if ($DryRun) { return }
+    # A model name, idle snapshot or free-memory reading is not an ownership lease.
+    # The active recovery guard can reload the incumbent after any snapshot.
+    throw 'Image generation blocked: coordinated GPU admission with the recovery guard is not validated. No model or server was changed. Use -DryRun for a plan; no automatic eviction or recovery is available.'
+}
+
+if ($DryRun) {
+    Write-Host '[DRY-RUN] Image plan only; no notifications, GPU queries, inference, model/server changes or output/archive writes.'
+    return
+}
+Assert-VibeImageAdmission
+
+
 function Log-ImageMsg ($msg) {
     $line = "[$((Get-Date).ToString('yyyy-MM-dd HH:mm:ss'))] [vibe-image] $msg"
     Write-Host $line
@@ -42,21 +57,9 @@ function Send-MeshNotification ($title, $msg) {
 }
 
 Log-ImageMsg "Received image generation request for prompt: '$Prompt'"
-Send-MeshNotification "Sovereign AI Mesh 🎨" "FLUX.2 Klein rendering started. Coding queued in Coffee Mode ☕"
+Send-MeshNotification "Sovereign AI Mesh 🎨" "FLUX.2 Klein rendering started. No automatic coding failover or model recovery is configured."
 
-# Phase 1: Preempt active LLM from VRAM
-Log-ImageMsg "Phase 1: Preempting Qwen 14B from RTX 5080 VRAM..."
-if (-not $DryRun) {
-    & lms unload --all 2>$null
-    & lms server stop 2>$null
-    Start-Sleep -Seconds 1
-}
-
-$freeMb = & nvidia-smi --query-gpu=memory.free --format=csv,noheader,nounits 2>$null
-if ($freeMb) {
-    $freeMb = [int]($freeMb.Trim())
-    Log-ImageMsg "VRAM successfully freed: $freeMb MB available in GDDR7."
-}
+# GPU admission has already been checked above; this client never frees shared models.
 
 # Phase 2: Invoke FLUX.2 Klein Pipeline
 Log-ImageMsg "Phase 2: Generating image via FLUX.2 Klein ($Width x $Height, $Steps steps)..."
@@ -78,7 +81,7 @@ if ($DryRun) {
     }
 }
 
-# Phase 3: Cleanup & Lazy Recovery Hand-off
+# Phase 3: Output bookkeeping only; no model/server lifecycle changes
 try {
     if (Test-Path $OutputPath) {
         $picturesDir = [Environment]::GetFolderPath("MyPictures")
@@ -96,5 +99,5 @@ try {
 } catch {}
 
 Log-ImageMsg "Phase 3: Image generation complete. Output saved to '$OutputPath'."
-Send-MeshNotification "Sovereign AI Mesh ✅" "FLUX image complete ($OutputPath). Restoring coding model in 60s."
-Log-ImageMsg "Releasing VRAM. gpu-guard.ps1 will perform lazy recovery after 60s cooldown."
+Send-MeshNotification "Sovereign AI Mesh ✅" "FLUX image complete ($OutputPath). No automatic model recovery was requested."
+Log-ImageMsg "This client did not evict or reload coding models. Shared GPU coordination remains required."

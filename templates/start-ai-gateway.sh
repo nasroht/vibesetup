@@ -31,10 +31,7 @@ fi
 # Ensure LM Studio server is running and the 30B MLX + Nomic Embedding models are loaded
 echo "[$(date '+%Y-%m-%d %H:%M:%S')] Ensuring LM Studio server is running..."
 lms server start
-if ! lms ps 2>/dev/null | grep -q "qwen3-coder-30b-a3b-instruct-mlx"; then
-    echo "[$(date '+%Y-%m-%d %H:%M:%S')] Loading qwen3-coder-30b-a3b-instruct-mlx (32k context)..."
-    lms load qwen3-coder-30b-a3b-instruct-mlx --gpu max --context-length 32768 -y
-fi
+# LLM residency belongs to the dispatcher; gateway restarts must not load/swap it.
 if ! lms ps 2>/dev/null | grep -q "text-embedding-nomic-embed-text-v1.5"; then
     echo "[$(date '+%Y-%m-%d %H:%M:%S')] Loading text-embedding-nomic-embed-text-v1.5..."
     lms load text-embedding-nomic-embed-text-v1.5 --gpu max -y
@@ -59,4 +56,5 @@ if [ -z "$TS_IP" ]; then
 fi
 
 echo "[$(date '+%Y-%m-%d %H:%M:%S')] Launching LiteLLM proxy on ${TS_IP}:4000 (Tailscale interface only)..."
+export PYTHONPATH="$HOME/.config/litellm${PYTHONPATH:+:$PYTHONPATH}"
 exec caffeinate -s /Users/nasroht/.local/bin/litellm --config /Users/nasroht/.config/litellm/config.yaml --host "$TS_IP" --port 4000

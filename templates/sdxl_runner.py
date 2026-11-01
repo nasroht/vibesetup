@@ -10,6 +10,11 @@ import sys
 import time
 import argparse
 from pathlib import Path
+
+from image_admission import require_live_image_admission
+
+require_live_image_admission("sdxl_runner")
+
 from PIL import Image
 import torch
 

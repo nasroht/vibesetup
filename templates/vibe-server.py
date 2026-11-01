@@ -5,6 +5,8 @@ Serves FLUX.2 Klein generation over Tailscale to iOS Shortcuts, Android, and Web
 """
 
 import os
+import ipaddress
+import socket
 import sys
 import json
 import time
@@ -17,12 +19,12 @@ import subprocess
 import threading
 from pathlib import Path
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+from image_admission import ImageAdmissionClosed, require_live_image_admission
 
 GPU_LOCK = threading.Lock()
 
-PORT = int(os.environ.get("VIBE_SERVER_PORT", 8800))
+PORT = int(os.environ.get("VIBE_SERVER_PORT", 8801))
 TEMP_DIR = Path("C:/Temp/vibe-server")
-TEMP_DIR.mkdir(parents=True, exist_ok=True)
 # Generated image archive directory (dynamic user profile)
 ARCHIVE_DIR = Path.home() / "Pictures" / "Generated"
 if not ARCHIVE_DIR.parent.exists():
@@ -395,6 +397,14 @@ class VibeImgServer(BaseHTTPRequestHandler):
     def log_message(self, format, *args):
         server_log(format % args)
 
+    def deny_closed_image_admission(self, entrypoint):
+        try:
+            require_live_image_admission(entrypoint)
+        except ImageAdmissionClosed as exc:
+            self.send_error(503, str(exc))
+            return True
+        return False
+
     def do_OPTIONS(self):
         self.send_response(200)
         self.send_header("Access-Control-Allow-Origin", "*")
@@ -421,12 +431,12 @@ class VibeImgServer(BaseHTTPRequestHandler):
             self.end_headers()
             gpu_info = "RTX 5080 (16GB GDDR7)"
             data = {
-                "status": "ready",
+                "status": "available",
+                "image_generation": "disabled_pending_security_and_ownership_acceptance",
                 "node": "miniwin",
                 "device": gpu_info,
-                "engine": "FLUX.2 Klein 4B",
                 "supported_ratios": ["9:16", "16:9", "1:1", "4:3", "21:9"],
-                "supported_modes": ["wallpaper", "generate", "icon", "edit"]
+                "supported_modes": []
             }
             self.wfile.write(json.dumps(data, indent=2).encode("utf-8"))
             return
@@ -438,26 +448,7 @@ class VibeImgServer(BaseHTTPRequestHandler):
             self.end_headers()
             data = {
                 "object": "list",
-                "data": [
-                    {
-                        "id": "FLUX.2-Klein-4B",
-                        "object": "model",
-                        "created": int(time.time()),
-                        "owned_by": "vibe-image"
-                    },
-                    {
-                        "id": "FLUX.2-Klein-Wallpaper-6K",
-                        "object": "model",
-                        "created": int(time.time()),
-                        "owned_by": "vibe-image"
-                    },
-                    {
-                        "id": "Pony-Diffusion-V6-XL",
-                        "object": "model",
-                        "created": int(time.time()),
-                        "owned_by": "vibe-image"
-                    }
-                ]
+                "data": []
             }
             self.wfile.write(json.dumps(data).encode("utf-8"))
             return
@@ -481,6 +472,8 @@ class VibeImgServer(BaseHTTPRequestHandler):
     def do_POST(self):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
+        if self.deny_closed_image_admission("vibe-server POST " + path):
+            return
 
         if path == "/generate" or path == "/wallpaper":
             content_len = int(self.headers.get("Content-Length", 0))
@@ -592,6 +585,8 @@ class VibeImgServer(BaseHTTPRequestHandler):
             self.send_error(404, "Endpoint not found.")
 
     def handle_generation(self, prompt, mode, ratio, steps):
+        if self.deny_closed_image_admission("vibe-server generation"):
+            return
         job_id = uuid.uuid4().hex[:8]
         job_dir = TEMP_DIR / job_id
         job_dir.mkdir(parents=True, exist_ok=True)
@@ -619,6 +614,8 @@ class VibeImgServer(BaseHTTPRequestHandler):
             shutil.rmtree(job_dir, ignore_errors=True)
 
     def handle_openai_generation(self, prompt, mode="generate", ratio="1:1"):
+        if self.deny_closed_image_admission("vibe-server OpenAI-compatible generation"):
+            return
         import base64
         job_id = uuid.uuid4().hex[:8]
         job_dir = TEMP_DIR / job_id
@@ -655,6 +652,8 @@ class VibeImgServer(BaseHTTPRequestHandler):
             shutil.rmtree(job_dir, ignore_errors=True)
 
     def handle_sdxl_generation(self, prompt, ratio="1:1", negative_prompt=None):
+        if self.deny_closed_image_admission("vibe-server SDXL generation"):
+            return
         import base64
         job_id = uuid.uuid4().hex[:8]
         job_dir = TEMP_DIR / job_id
@@ -738,29 +737,88 @@ class VibeImgServer(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(content)
 
+TAILSCALE_IPV4 = ipaddress.ip_network("100.64.0.0/10")
+MAINTENANCE_FILE = Path(__file__).with_name("vibe-image.maintenance")
+
+
+def discover_tailscale_ipv4():
+    """Ask the local Tailscale client; never fall back to a wildcard/LAN bind."""
+    installed = Path(os.environ.get("ProgramFiles", "C:/Program Files")) / "Tailscale" / "tailscale.exe"
+    binary = str(installed) if installed.is_file() else shutil.which("tailscale")
+    if not binary:
+        raise RuntimeError("Tailscale CLI not found; refusing to expose the image API")
+    result = subprocess.run(
+        [binary, "ip", "-4"], check=True, capture_output=True, text=True, timeout=5
+    )
+    address = ipaddress.IPv4Address(result.stdout.strip())
+    if address not in TAILSCALE_IPV4:
+        raise ValueError("Tailscale CLI did not return a tailnet IPv4 address")
+    return str(address)
+
+
+class ImageHTTPServer(ThreadingHTTPServer):
+    # On Windows SO_REUSEADDR can steal another listener's endpoint.
+    allow_reuse_address = False
+
+    def server_bind(self):
+        if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+
+def create_servers(port, tailscale_ip):
+    """Bind both interfaces before serving anything; release all on partial failure."""
+    address = ipaddress.IPv4Address(tailscale_ip)
+    if address not in TAILSCALE_IPV4:
+        raise ValueError("Image API requires a Tailscale IPv4 address")
+    servers = []
+    try:
+        for host in ("127.0.0.1", str(address)):
+            # Port zero is useful for isolated fixtures; both sockets share the chosen port.
+            actual_port = servers[0].server_address[1] if servers else port
+            servers.append(ImageHTTPServer((host, actual_port), VibeImgServer))
+        return servers
+    except BaseException:
+        for server in servers:
+            server.server_close()
+        raise
+
+
 def main():
+    if MAINTENANCE_FILE.exists():
+        raise RuntimeError("Image API maintenance gate is set; refusing startup")
     port = PORT
     if len(sys.argv) > 1:
         for i, arg in enumerate(sys.argv):
             if arg in ("--port", "-p") and i + 1 < len(sys.argv):
-                try:
-                    port = int(sys.argv[i + 1])
-                except ValueError:
-                    pass
+                port = int(sys.argv[i + 1])
             elif arg.isdigit():
                 port = int(arg)
+    if not 1 <= port <= 65535:
+        raise ValueError("Port must be between 1 and 65535")
 
-    server = ThreadingHTTPServer(("0.0.0.0", port), VibeImgServer)
-    server_log(f"============================================================")
-    server_log(f"vibe-img Mobile Gateway running on http://0.0.0.0:{port}")
-    server_log(f"Tailscale address: http://100.92.178.17:{PORT}")
-    server_log(f"iOS Shortcut endpoint: http://100.92.178.17:{PORT}/generate?prompt=...&ratio=9:16")
-    server_log(f"============================================================")
+    servers = create_servers(port, discover_tailscale_ipv4())
+    threads = []
     try:
-        server.serve_forever()
+        TEMP_DIR.mkdir(parents=True, exist_ok=True)
+        for server in servers:
+            host, bound_port = server.server_address
+            server_log(f"Image API listening on http://{host}:{bound_port}")
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            threads.append(thread)
+        for thread in threads:
+            thread.join()
     except KeyboardInterrupt:
-        server_log("Shutting down vibe-img server...")
-        server.shutdown()
+        server_log("Shutting down image API...")
+    finally:
+        for server in servers[:len(threads)]:
+            server.shutdown()
+        for server in servers:
+            server.server_close()
+        for thread in threads:
+            thread.join()
+
 
 if __name__ == "__main__":
     main()

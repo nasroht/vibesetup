@@ -47,6 +47,13 @@ if ($Status) {
     return
 }
 
+# This gate runs before the legacy start path can stop an existing process or
+# start a new GPU loader. Status/Stop remain available for safe administration.
+& $py (Join-Path $PSScriptRoot 'image_admission.py') --entrypoint 'ComfyUI start-comfyui.ps1'
+if ($LASTEXITCODE -ne 0) {
+    throw 'ComfyUI start blocked: coordinated image/guard admission is not accepted.'
+}
+
 # Stop any older instance
 Get-CimInstance Win32_Process | Where-Object { 
     $_.CommandLine -like "*D:\ComfyUI\main.py*"

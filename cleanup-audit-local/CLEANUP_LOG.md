@@ -20,3 +20,9 @@ Run the same PowerShell controller with -Mode Run. It selects pending files from
 ## Next step
 
 If pending files remain, continue the next batch. Failed files and deep-review entries require separate review before synthesis. Do not interpret zero pending as complete coverage.
+
+## Planned controller evidence update — 2026-11-02
+- Replace model-reproduced quotations with source line references for new responses; Python will validate each referenced line against the assigned file hash and chunk boundaries, then extract exact source text.
+- Preserve historical findings and existing top-level fields. Store model-authored classifications separately from Python-verified source excerpts; legacy quote-based evidence remains readable and recoverable.
+- Keep existing chunk partitioning and SHA-256 checks. A line reference establishes only that text exists at that location; it never establishes deletion safety or absence of consumers.
+- Add offline regression coverage for line extraction/validation, legacy findings, stale hashes, and byte-for-byte preservation of an existing progress checkpoint. Do not change `AUDIT_PROGRESS_V2.json`, invoke an LLM, or edit application code.

@@ -740,6 +740,72 @@ class ControllerTests(unittest.TestCase):
         self.assertIn("Resume-CleanupAudit.py", wrapper)
         self.assertNotIn("'-3'", wrapper)
 
+    def test_whitespace_only_file_treated_as_empty_sentinel(self):
+        temp, root, audit = fixture()
+        with temp:
+            (root / "README.md").write_text("\n\n   \n", encoding="utf-8")
+            chunk = mod.make_chunks("\n\n   \n")[0]
+            item = {"path": "README.md", "sha256": mod.file_hash(root / "README.md")}
+            units = mod.file_units(root, item)
+            self.assertEqual(units, [(1, 1, "[EMPTY FILE]")])
+            record = {"path": "README.md", "sha256": item["sha256"], "chunk_index": 1,
+                      "purpose": "whitespace only", "confidence": "LOW",
+                      "evidence": [{"line": 1, "part": 1}],
+                      **{key: [] for key in mod.LIST_FIELDS}}
+            accepted = mod.verify_chunk_output({"files": [record]}, [(item, chunk)], root)
+            self.assertEqual(accepted[0]["evidence"], [{"line": 1, "part": 1, "observation": "[EMPTY FILE]"}])
+            self.assertEqual(accepted[0]["evidence_validation"]["discarded"], 0)
+
+    def test_line_and_part_with_explanatory_observation_succeeds(self):
+        temp, root, audit = fixture()
+        with temp:
+            content = "def calculate():\n    return 42\n"
+            file = root / "scripts" / "helper.py"
+            file.write_text(content, encoding="utf-8")
+            item = {"path": "scripts/helper.py", "sha256": mod.file_hash(file)}
+            chunk = mod.make_chunks(content)[0]
+            record = {"path": "scripts/helper.py", "sha256": item["sha256"], "chunk_index": 1,
+                      "purpose": "helper", "confidence": "HIGH",
+                      "evidence": [{"line": 1, "part": 1, "observation": "Main entry point calculation function"}],
+                      **{key: [] for key in mod.LIST_FIELDS}}
+            accepted = mod.verify_chunk_output({"files": [record]}, [(item, chunk)], root)[0]
+            self.assertEqual(accepted["evidence"][0]["line"], 1)
+            self.assertEqual(accepted["evidence"][0]["part"], 1)
+            self.assertEqual(accepted["evidence"][0]["observation"], "def calculate():")
+
+    def test_batch_size_recovers_after_consecutive_successes(self):
+        temp, root, audit = fixture()
+        with temp:
+            manifest = mod.load_json(audit / "CLEANUP_MANIFEST.json")
+            for i in range(1, 5):
+                f = root / f"file_{i}.py"
+                f.write_text(f"# file {i}\nx = {i}\n", encoding="utf-8")
+                manifest["files"].append({"path": f"file_{i}.py", "sha256": "0"*64, "status": "PENDING"})
+            mod.atomic_json(audit / "CLEANUP_MANIFEST.json", manifest)
+
+            attempt = 0
+            batch_sizes_seen = []
+            def track_runner(prompt, output, model, provider, project, timeout):
+                nonlocal attempt
+                attempt += 1
+                assigned = json.loads(re.search(r"ASSIGNMENTS=(\[.*?\])\nSOURCE:", prompt).group(1))
+                batch_sizes_seen.append(len(assigned))
+                if attempt == 1:
+                    output.write_text("bad {", encoding="utf-8")
+                    return 0, "", ""
+                files = []
+                for path, index in assigned:
+                    header = re.search(rf"PATH={re.escape(path)} SHA256=([a-f0-9]+) CHUNK={index}\n", prompt)
+                    files.append({"path": path, "sha256": header.group(1), "chunk_index": index,
+                                  "purpose": "test", "confidence": "LOW",
+                                  "evidence": [{"line": 1, "part": 1}],
+                                  **{key: [] for key in mod.LIST_FIELDS}})
+                output.write_text(json.dumps({"files": files}), encoding="utf-8")
+                return 0, "", ""
+
+            mod.run(arguments(root, "--batch-size", "2", "--max-work-items", "4"), runner=track_runner)
+            self.assertEqual(batch_sizes_seen, [2, 1, 1, 2])
+
 
 if __name__ == "__main__":
     unittest.main()

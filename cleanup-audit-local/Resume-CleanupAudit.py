@@ -18,6 +18,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 import uuid
 from datetime import datetime, timezone
 
@@ -68,6 +69,17 @@ def hash_text(text):
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+def safe_replace(src, dst, max_retries=5, delay=0.2):
+    for attempt in range(max_retries):
+        try:
+            os.replace(src, dst)
+            return
+        except PermissionError:
+            if attempt == max_retries - 1:
+                raise
+            time.sleep(delay * (2 ** attempt))
+
+
 def atomic_text(path, data):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -77,7 +89,7 @@ def atomic_text(path, data):
             stream.write(data)
             stream.flush()
             os.fsync(stream.fileno())
-        os.replace(tmp, path)
+        safe_replace(tmp, path)
     finally:
         if os.path.exists(tmp):
             os.unlink(tmp)
@@ -200,12 +212,15 @@ def valid_finding(audit, relative, target):
 
 
 def make_chunks(source, max_chars=7200, max_lines=90):
-    units = []
-    for n, line in enumerate(source.splitlines(), 1):
-        for part, segment in enumerate([line[i:i+3000] for i in range(0, len(line), 3000)] or [""], 1):
-            units.append((n, part, segment))
-    if not units:
+    if not source.strip():
         units = [(1, 1, "[EMPTY FILE]")]
+    else:
+        units = []
+        for n, line in enumerate(source.splitlines(), 1):
+            for part, segment in enumerate([line[i:i+3000] for i in range(0, len(line), 3000)] or [""], 1):
+                units.append((n, part, segment))
+        if not units:
+            units = [(1, 1, "[EMPTY FILE]")]
     chunks, start, length = [], 0, 0
     for index, (_, _, value) in enumerate(units):
         next_size = len(value) + 32
@@ -220,8 +235,11 @@ def make_chunks(source, max_chars=7200, max_lines=90):
 
 
 def file_units(root, entry):
+    source = get_source(root / entry["path"])
+    if not source.strip():
+        return [(1, 1, "[EMPTY FILE]")]
     units = []
-    for n, line in enumerate(get_source(root / entry["path"]).splitlines(), 1):
+    for n, line in enumerate(source.splitlines(), 1):
         for part, segment in enumerate([line[i:i+3000] for i in range(0, len(line), 3000)] or [""], 1):
             units.append((n, part, segment))
     return units or [(1, 1, "[EMPTY FILE]")]
@@ -498,7 +516,7 @@ def verify_chunk_output(result, batch, root):
             if legacy_quote is not None and not isinstance(legacy_quote, str):
                 raise ValueError("Legacy evidence observation must be text")
             matched = None
-            if legacy_quote is None:
+            if legacy_quote is None or (part is not None and len(candidates) == 1):
                 # New contract: model selects a numbered source unit; Python
                 # supplies the exact excerpt stored as verified source fact.
                 if len(candidates) == 1:
@@ -1010,6 +1028,8 @@ def run(argv=None, runner=process_runner):
         checkpoint(audit, state)
         calls = 0
         last_failed = False
+        target_batch_size = args.batch_size
+        consecutive_successes = 0
         while calls < args.max_work_items:
             refresh(state, root, audit, manifest, args.scope, args.max_source_bytes)
             batch = pending_chunks(state, args.batch_size)
@@ -1020,6 +1040,11 @@ def run(argv=None, runner=process_runner):
                 print(f"FILE BATCH: {'OK' if success else 'REJECTED'} {count_status(state)}", flush=True)
                 if not success:
                     args.batch_size = 1  # degrade after any multi-chunk format problem
+                    consecutive_successes = 0
+                else:
+                    consecutive_successes += 1
+                    if consecutive_successes >= 2 and args.batch_size < target_batch_size:
+                        args.batch_size = target_batch_size
                 if args.once:
                     break
                 continue

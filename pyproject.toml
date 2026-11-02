@@ -18,6 +18,7 @@ vibe-search = "vibesetup.tools.search:main"
 vibe-notify = "vibesetup.tools.notify:main"
 vibe-ask = "vibesetup.inference.ask:main"
 vibe-drift = "vibesetup.node_agent.drift:main"
+vibe-paseo-merge = "vibesetup.paseo.merge_gate:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

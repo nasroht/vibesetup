@@ -1,0 +1,18 @@
+﻿{
+    "timestamp_utc":  "2026-11-02T17:25:27.0068432Z",
+    "task_id":  "PAS-004",
+    "node_version":  "v26.13.0",
+    "paseo_binary":  "C:\\Users\\nasroht\\scoop\\shims\\paseo.cmd",
+    "paseo_version":  "0.14.0",
+    "desktop_app_installed":  true,
+    "configured_listen":  "100.96.121.73:6767",
+    "active_listen_addresses":  [
+                                    "100.96.121.73"
+                                ],
+    "wildcard_bind_detected":  false,
+    "password_file_created":  true,
+    "logon_task_registered":  "VibeSetup-Paseo-Daemon",
+    "tailscale_reachable_from_mac":  true,
+    "tailscale_probe_output":  "REACHABLE",
+    "opencode_provider_diagnostic":  "OpenCode\n  Command source: default\n  Configured command: opencode\n  Daemon PATH: C:\\Users\\nasroht\\scoop\\shims;C:\\Users\\nasroht\\scoop\\apps\\nodejs-lts\\current;C:\\Users\\nasroht\\scoop\\apps\\nodejs-lts\\current\\bin;C:\\Users\\nasroht\\AppData\\Roaming\\npm;C:/Users/nasroht/.gemini/antigravity/bin;C:\\Users\\nasroht\\AppData\\Roaming\\Antigravity\\bin;C:\\Users\\nasroht\\.lmstudio\\bin;C:\\Users\\nasroht\\scoop\\shims;C:\\Program Files\\OpenSSH\\;C:\\WINDOWS\\system32;C:\\WINDOWS;C:\\WINDOWS\\System32\\Wbem;C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\;C:\\WINDOWS\\System32\\OpenSSH\\;C:\\Program Files\\NVIDIA Corporation\\NVIDIA App\\NvDLISR;C:\\Program Files (x86)\\NVIDIA Corporation\\PhysX\\Common;C:\\Program Files\\GitHub CLI\\;C:\\Program Files\\Git\\cmd;C:\\Program Files\\Go\\bin;C:\\Program Files\\Tailscale\\;C:\\Program Files\\Sunshine;C:\\Program Files\\Sunshine\\tools;C:\\Users\\nasroht\\.kimi-code\\bin;C:\\Users\\nasroht\\AppData\\Local\\Programs\\OpenAI\\Codex\\bin;C:\\Users\\nasroht\\scoop\\shims;C:\\Scripts;C:\\Users\\nasroht\\scoop\\persist\\uv\\tools\\shims;C:\\Users\\nasroht\\scoop\\persist\\uv\\python\\shims;C:\\Users\\nasroht\\scoop\\apps\\starship\\current;C:\\Users\\nasroht\\scoop\\apps\\python\\current\\Scripts;C:\\Users\\nasroht\\scoop\\apps\\python\\current;C:\\Users\\nasroht\\AppData\\Local\\agy\\bin;C:\\Users\\nasroht\\AppData\\Local\\Microsoft\\WindowsApps;C:\\Users\\nasroht\\.lmstudio\\bin;C:\\Users\\nasroht\\AppData\\Local\\PowerToys\\DSCModules\\;C:\\Users\\nasroht\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Rclone.Rclone_Microsoft.Winget.Source_8wekyb3d8bbwe\\rclone-v1.75.1-windows-amd64;\n  Daemon shell: C:\\WINDOWS\\system32\\cmd.exe\n  PATH matches: C:\\Users\\nasroht\\scoop\\shims\\opencode.EXE\n  where.exe opencode: C:\\Users\\nasroht\\scoop\\shims\\opencode.exe\n  powershell Get-Command -All opencode: CommandType : Application\nSource      : C:\\Users\\nasroht\\scoop\\shims\\opencode.exe\nName        : opencode.exe\nDefinition  : C:\\Users\\nasroht\\scoop\\shims\\opencode.exe\n  Binary: opencode\n  Resolved path: C:\\Users\\nasroht\\scoop\\shims\\opencode.EXE\n  Version: opencode v2.1.4\n  Auth: \n    Google  GEMINI_API_KEY              environment\n  Models: 5\n  Status: Ready"
+}

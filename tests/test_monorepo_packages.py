@@ -1,4 +1,6 @@
+import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -8,15 +10,15 @@ if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
 from vibesetup.inference import MODEL_ALIASES, resolve_target
-from vibesetup.kandev import (
-    CANONICAL_KANDEV_PROFILES,
-    CardState,
-    KandevReviewGate,
-    TransitionError,
-)
 from vibesetup.media import get_image_admission_script
 from vibesetup.node_agent import load_inventory
 from vibesetup.operations import get_repository_checker_script
+from vibesetup.paseo import (
+    CANONICAL_PASEO_PROFILES,
+    get_expected_daemon_listen,
+    sync_paseo_config,
+    verify_paseo_bind,
+)
 from vibesetup.work_executor import WorktreeSandbox
 
 
@@ -40,44 +42,54 @@ class TestMonorepoPackages(unittest.TestCase):
         self.assertIn("miniwin", nodes)
         self.assertIn("mac-llm", nodes)
 
-    def test_kandev_review_gate_blocks_agent_done_bypass(self):
-        gate = KandevReviewGate(task_id="VS-005")
-        gate.transition(CardState.READY)
-        gate.transition(CardState.RUNNING)
-        with self.assertRaises(TransitionError):
-            gate.transition(CardState.DONE, actor="agent")
-        gate.test_passed = True
-        gate.transition(CardState.REVIEW, actor="agent")
-        with self.assertRaises(TransitionError):
-            gate.transition(CardState.DONE, actor="agent")
-        final = gate.transition(CardState.DONE, actor="owner", approval_token="OWNER-APPROVED")
-        self.assertEqual(final, CardState.DONE)
-        self.assertEqual(gate.human_approved_by, "owner")
+    def test_paseo_config_sync_preserves_password_and_blocks_wildcard_bind(self):
+        self.assertEqual(get_expected_daemon_listen("miniwin", 6767), "100.96.121.73:6767")
+        self.assertEqual(get_expected_daemon_listen("mac-llm", 6767), "100.105.134.125:6767")
+        self.assertTrue(verify_paseo_bind(["100.96.121.73", "127.0.0.1"], "100.96.121.73"))
+        self.assertFalse(verify_paseo_bind(["0.0.0.0"], "100.96.121.73"))
+        self.assertFalse(verify_paseo_bind(["::"], "100.96.121.73"))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg_file = Path(tmp) / "config.json"
+            cfg_file.write_text(
+                json.dumps({"daemon": {"auth": {"password": "$2b$10$existinghash"}}}),
+                encoding="utf-8",
+            )
+            updated = sync_paseo_config(cfg_file, listen_address="100.96.121.73:6767")
+            self.assertEqual(updated["daemon"]["listen"], "100.96.121.73:6767")
+            self.assertEqual(updated["daemon"]["auth"]["password"], "$2b$10$existinghash")
+            self.assertEqual(updated["daemon"]["relay"], {"enabled": False})
 
     def test_work_executor_spec_containment(self):
         sb = WorktreeSandbox(REPO_ROOT)
-        spec = sb.build_spec("VS-005-Fixture")
-        self.assertEqual(spec.branch_name, "pilot/vs-005-fixture")
+        spec = sb.build_spec("PAS-006-Fixture")
+        self.assertEqual(spec.branch_name, "pilot/pas-006-fixture")
         self.assertTrue(str(spec.worktree_path).startswith(str(REPO_ROOT)))
 
     def test_media_and_operations_bridges(self):
         self.assertTrue(get_image_admission_script().is_file())
         self.assertTrue(get_repository_checker_script().is_file())
 
-    def test_kandev_and_opencode_agent_profiles_parity(self):
-        models = [p["model"] for p in CANONICAL_KANDEV_PROFILES]
+    def test_paseo_and_opencode_agent_profiles_parity(self):
+        models = [p["model"] for p in CANONICAL_PASEO_PROFILES]
         self.assertEqual(
             models,
             [
-                "litellm/vibe-fast",
                 "litellm/vibe-deep",
+                "litellm/vibe-fast",
                 "litellm/cloud-gemini-flash",
                 "litellm/cloud-gemini-argon",
             ],
         )
+        self.assertTrue(CANONICAL_PASEO_PROFILES[0]["default"])
         agents_dir = REPO_ROOT / ".opencode" / "agents"
         for expected in ("vibe-fast.md", "vibe-deep.md", "cloud-flash.md", "cloud-argon.md"):
             self.assertTrue((agents_dir / expected).is_file(), f"Missing {expected}")
+
+        oc_cfg = json.loads((REPO_ROOT / "templates" / "configs" / "opencode.json").read_text(encoding="utf-8"))
+        self.assertEqual(oc_cfg["model"], "litellm/vibe-deep")
+        self.assertEqual(oc_cfg["small_model"], "litellm/vibe-fast")
+        self.assertTrue(oc_cfg["tools"]["execute"])
 
 
 if __name__ == "__main__":

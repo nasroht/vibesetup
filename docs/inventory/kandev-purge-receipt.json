@@ -1,0 +1,33 @@
+﻿{
+    "timestamp_utc":  "2026-11-02T17:14:15.9963229Z",
+    "task_id":  "PAS-001",
+    "terminated_pids":  [
+                            2112,
+                            37452,
+                            43420
+                        ],
+    "kandev_processes_remaining":  0,
+    "port_38429_listening":  false,
+    "scoop_kandev_uninstalled":  true,
+    "dot_kandev_deleted":  true,
+    "removed_repo_artifacts":  [
+                                   "C:\\Users\\nasroht\\Documents\\Projects GH\\vibesetup\\docs\\adr\\0001-kandev-orchestration-pilot.md",
+                                   "C:\\Users\\nasroht\\Documents\\Projects GH\\vibesetup\\docs\\inventory\\kandev-localhost-receipt.json",
+                                   "C:\\Users\\nasroht\\Documents\\Projects GH\\vibesetup\\docs\\inventory\\kandev-localhost-report.md",
+                                   "C:\\Users\\nasroht\\Documents\\Projects GH\\vibesetup\\docs\\inventory\\kandev-preflight-evidence.json",
+                                   "C:\\Users\\nasroht\\Documents\\Projects GH\\vibesetup\\docs\\inventory\\kandev-preflight-matrix.md",
+                                   "C:\\Users\\nasroht\\Documents\\Projects GH\\vibesetup\\docs\\inventory\\vs005-vs006-pilot-acceptance.md",
+                                   "C:\\Users\\nasroht\\Documents\\Projects GH\\vibesetup\\docs\\inventory\\vs005-worktree-receipt.json",
+                                   "C:\\Users\\nasroht\\Documents\\Projects GH\\vibesetup\\docs\\inventory\\vs006-review-gate-receipt.json",
+                                   "C:\\Users\\nasroht\\Documents\\Projects GH\\vibesetup\\scripts\\tasks\\Invoke-VS001.ps1",
+                                   "C:\\Users\\nasroht\\Documents\\Projects GH\\vibesetup\\scripts\\tasks\\Invoke-VS002.ps1",
+                                   "C:\\Users\\nasroht\\Documents\\Projects GH\\vibesetup\\scripts\\tasks\\Invoke-VS003.ps1",
+                                   "C:\\Users\\nasroht\\Documents\\Projects GH\\vibesetup\\scripts\\tasks\\Invoke-VS004.ps1",
+                                   "C:\\Users\\nasroht\\Documents\\Projects GH\\vibesetup\\scripts\\tasks\\Invoke-VS005.ps1",
+                                   "C:\\Users\\nasroht\\Documents\\Projects GH\\vibesetup\\scripts\\tasks\\Invoke-VS006.ps1",
+                                   "C:\\Users\\nasroht\\Documents\\Projects GH\\vibesetup\\scripts\\tasks\\Invoke-VS007.ps1",
+                                   "C:\\Users\\nasroht\\Documents\\Projects GH\\vibesetup\\scripts\\tasks\\Invoke-Wave1.ps1",
+                                   "C:\\Users\\nasroht\\Documents\\Projects GH\\vibesetup\\scripts\\tasks\\Invoke-Wave2.ps1"
+                               ],
+    "attempt":  1
+}

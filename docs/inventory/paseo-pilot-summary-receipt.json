@@ -1,0 +1,69 @@
+﻿{
+    "timestamp_utc":  "2026-11-02T17:25:57.4901871Z",
+    "kandev_purge":  {
+                         "timestamp_utc":  "2026-11-02T17:14:15.9963229Z",
+                         "task_id":  "PAS-001",
+                         "terminated_pids":  [
+                                                 2112,
+                                                 37452,
+                                                 43420
+                                             ],
+                         "kandev_processes_remaining":  0,
+                         "port_38429_listening":  false,
+                         "scoop_kandev_uninstalled":  true,
+                         "dot_kandev_deleted":  true,
+                         "removed_repo_artifacts":  [
+                                                        "C:\\Users\\nasroht\\Documents\\Projects GH\\vibesetup\\docs\\adr\\0001-kandev-orchestration-pilot.md",
+                                                        "C:\\Users\\nasroht\\Documents\\Projects GH\\vibesetup\\docs\\inventory\\kandev-localhost-receipt.json",
+                                                        "C:\\Users\\nasroht\\Documents\\Projects GH\\vibesetup\\docs\\inventory\\kandev-localhost-report.md",
+                                                        "C:\\Users\\nasroht\\Documents\\Projects GH\\vibesetup\\docs\\inventory\\kandev-preflight-evidence.json",
+                                                        "C:\\Users\\nasroht\\Documents\\Projects GH\\vibesetup\\docs\\inventory\\kandev-preflight-matrix.md",
+                                                        "C:\\Users\\nasroht\\Documents\\Projects GH\\vibesetup\\docs\\inventory\\vs005-vs006-pilot-acceptance.md",
+                                                        "C:\\Users\\nasroht\\Documents\\Projects GH\\vibesetup\\docs\\inventory\\vs005-worktree-receipt.json",
+                                                        "C:\\Users\\nasroht\\Documents\\Projects GH\\vibesetup\\docs\\inventory\\vs006-review-gate-receipt.json",
+                                                        "C:\\Users\\nasroht\\Documents\\Projects GH\\vibesetup\\scripts\\tasks\\Invoke-VS001.ps1",
+                                                        "C:\\Users\\nasroht\\Documents\\Projects GH\\vibesetup\\scripts\\tasks\\Invoke-VS002.ps1",
+                                                        "C:\\Users\\nasroht\\Documents\\Projects GH\\vibesetup\\scripts\\tasks\\Invoke-VS003.ps1",
+                                                        "C:\\Users\\nasroht\\Documents\\Projects GH\\vibesetup\\scripts\\tasks\\Invoke-VS004.ps1",
+                                                        "C:\\Users\\nasroht\\Documents\\Projects GH\\vibesetup\\scripts\\tasks\\Invoke-VS005.ps1",
+                                                        "C:\\Users\\nasroht\\Documents\\Projects GH\\vibesetup\\scripts\\tasks\\Invoke-VS006.ps1",
+                                                        "C:\\Users\\nasroht\\Documents\\Projects GH\\vibesetup\\scripts\\tasks\\Invoke-VS007.ps1",
+                                                        "C:\\Users\\nasroht\\Documents\\Projects GH\\vibesetup\\scripts\\tasks\\Invoke-Wave1.ps1",
+                                                        "C:\\Users\\nasroht\\Documents\\Projects GH\\vibesetup\\scripts\\tasks\\Invoke-Wave2.ps1"
+                                                    ],
+                         "attempt":  1
+                     },
+    "paseo_miniwin_daemon":  {
+                                 "timestamp_utc":  "2026-11-02T17:25:27.0068432Z",
+                                 "task_id":  "PAS-004",
+                                 "node_version":  "v26.13.0",
+                                 "paseo_binary":  "C:\\Users\\nasroht\\scoop\\shims\\paseo.cmd",
+                                 "paseo_version":  "0.14.0",
+                                 "desktop_app_installed":  true,
+                                 "configured_listen":  "100.96.121.73:6767",
+                                 "active_listen_addresses":  [
+                                                                 "100.96.121.73"
+                                                             ],
+                                 "wildcard_bind_detected":  false,
+                                 "password_file_created":  true,
+                                 "logon_task_registered":  "VibeSetup-Paseo-Daemon",
+                                 "tailscale_reachable_from_mac":  true,
+                                 "tailscale_probe_output":  "REACHABLE",
+                                 "opencode_provider_diagnostic":  "OpenCode\n  Command source: default\n  Configured command: opencode\n  Daemon PATH: C:\\Users\\nasroht\\scoop\\shims;C:\\Users\\nasroht\\scoop\\apps\\nodejs-lts\\current;C:\\Users\\nasroht\\scoop\\apps\\nodejs-lts\\current\\bin;C:\\Users\\nasroht\\AppData\\Roaming\\npm;C:/Users/nasroht/.gemini/antigravity/bin;C:\\Users\\nasroht\\AppData\\Roaming\\Antigravity\\bin;C:\\Users\\nasroht\\.lmstudio\\bin;C:\\Users\\nasroht\\scoop\\shims;C:\\Program Files\\OpenSSH\\;C:\\WINDOWS\\system32;C:\\WINDOWS;C:\\WINDOWS\\System32\\Wbem;C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\;C:\\WINDOWS\\System32\\OpenSSH\\;C:\\Program Files\\NVIDIA Corporation\\NVIDIA App\\NvDLISR;C:\\Program Files (x86)\\NVIDIA Corporation\\PhysX\\Common;C:\\Program Files\\GitHub CLI\\;C:\\Program Files\\Git\\cmd;C:\\Program Files\\Go\\bin;C:\\Program Files\\Tailscale\\;C:\\Program Files\\Sunshine;C:\\Program Files\\Sunshine\\tools;C:\\Users\\nasroht\\.kimi-code\\bin;C:\\Users\\nasroht\\AppData\\Local\\Programs\\OpenAI\\Codex\\bin;C:\\Users\\nasroht\\scoop\\shims;C:\\Scripts;C:\\Users\\nasroht\\scoop\\persist\\uv\\tools\\shims;C:\\Users\\nasroht\\scoop\\persist\\uv\\python\\shims;C:\\Users\\nasroht\\scoop\\apps\\starship\\current;C:\\Users\\nasroht\\scoop\\apps\\python\\current\\Scripts;C:\\Users\\nasroht\\scoop\\apps\\python\\current;C:\\Users\\nasroht\\AppData\\Local\\agy\\bin;C:\\Users\\nasroht\\AppData\\Local\\Microsoft\\WindowsApps;C:\\Users\\nasroht\\.lmstudio\\bin;C:\\Users\\nasroht\\AppData\\Local\\PowerToys\\DSCModules\\;C:\\Users\\nasroht\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Rclone.Rclone_Microsoft.Winget.Source_8wekyb3d8bbwe\\rclone-v1.75.1-windows-amd64;\n  Daemon shell: C:\\WINDOWS\\system32\\cmd.exe\n  PATH matches: C:\\Users\\nasroht\\scoop\\shims\\opencode.EXE\n  where.exe opencode: C:\\Users\\nasroht\\scoop\\shims\\opencode.exe\n  powershell Get-Command -All opencode: CommandType : Application\nSource      : C:\\Users\\nasroht\\scoop\\shims\\opencode.exe\nName        : opencode.exe\nDefinition  : C:\\Users\\nasroht\\scoop\\shims\\opencode.exe\n  Binary: opencode\n  Resolved path: C:\\Users\\nasroht\\scoop\\shims\\opencode.EXE\n  Version: opencode v2.1.4\n  Auth: \n    Google  GEMINI_API_KEY              environment\n  Models: 5\n  Status: Ready"
+                             },
+    "paseo_worktree_and_merge_gates":  {
+                                           "timestamp_utc":  "2026-11-02T17:25:39.9062700Z",
+                                           "task_id":  "PAS-006",
+                                           "model_used":  "vibe-fast",
+                                           "worktree_path":  "C:\\Users\\nasroht\\Documents\\Projects GH\\vibesetup\\.worktrees\\pas-006-fixture",
+                                           "branch":  "pilot/pas-006-fixture",
+                                           "unit_tests_passed":  true,
+                                           "three_gate_dry_run":  "GATES_OK:refs/rollback/pilot-pas-006-fixture",
+                                           "main_repo_isolated":  true,
+                                           "worktree_cleaned":  true,
+                                           "attempt":  2
+                                       },
+    "unit_tests_passed":  true,
+    "miniwin_drift_zero":  true,
+    "mac_parity_script_ready":  "scripts/tasks/Invoke-PAS005-MacParity.ps1"
+}

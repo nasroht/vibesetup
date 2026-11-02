@@ -367,10 +367,10 @@ def render_opencode_config(nodes):
                 }
             }
         },
-        "model": "litellm/vibe-fast",
+        "model": "litellm/vibe-deep",
         "small_model": "litellm/vibe-fast",
         "tools": {
-            "execute": False
+            "execute": True
         },
         "compaction": {
             "auto": True,
@@ -560,17 +560,18 @@ def deploy_configs():
                 os.remove(existing)
         print(f"Deployed {len(expected_agents)} OpenCode agent profiles -> {global_agents_dir}")
 
-    # Synchronize Kandev -> OpenCode -> LiteLLM profiles if Kandev SQLite DB is present on this host
-    kandev_db = os.path.join(home, ".kandev", "data", "kandev.db")
-    if os.path.exists(kandev_db):
+    # Synchronize Paseo daemon.listen (<tailscale_ip>:6767) if ~/.paseo is present on this host
+    paseo_dir = os.path.join(home, ".paseo")
+    if os.path.isdir(paseo_dir):
         try:
             sys.path.insert(0, os.path.join(REPO_ROOT, "src"))
-            from vibesetup.kandev.profiles import sync_kandev_profiles
-            synced = sync_kandev_profiles(kandev_db)
-            if synced:
-                print(f"Synchronized {len(synced)} Kandev OpenCode profiles -> {kandev_db}")
+            from vibesetup.paseo.config import get_expected_daemon_listen, sync_paseo_config
+            node_key = "miniwin" if sys.platform == "win32" else "mac-llm"
+            listen_addr = get_expected_daemon_listen(node_key, 6767)
+            sync_paseo_config(os.path.join(paseo_dir, "config.json"), listen_address=listen_addr)
+            print(f"Synchronized Paseo daemon.listen ({listen_addr}) -> {os.path.join(paseo_dir, 'config.json')}")
         except Exception as e:
-            print(f"Notice: Kandev profile sync skipped ({e})")
+            print(f"Notice: Paseo config sync skipped ({e})")
 
     src_aichat = find_template("configs/aichat-config.yaml")
     dst_aichat = os.path.join(aichat_dir, "config.yaml")

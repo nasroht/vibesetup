@@ -21,7 +21,7 @@ src/vibesetup/
 ├── inference/      # Model routing & ask_model execution client
 ├── node_agent/     # Host verification, profile management & drift checking
 ├── work_executor/  # Isolated Git worktree lifecycle management
-├── kandev/         # Workflow state machine & human review enforcement gate
+├── paseo/         # Workflow state machine & human review enforcement gate
 ├── media/          # Image admission controls & VRAM safety guards
 └── operations/     # Repository checker & security perimeter verification
 ```
@@ -42,8 +42,8 @@ src/vibesetup/
 - **Responsibility**: Provides `WorktreeSandbox` for isolated task execution.
 - **Contract**: Interacts with Git to spin up transient, clean worktrees off target branches, executes encapsulated workloads, and guarantees complete cleanup upon execution teardown or failure handling.
 
-### 5. `vibesetup.kandev`
-- **Responsibility**: Governs task progression via the `KandevReviewGate` finite state machine.
+### 5. `vibesetup.paseo`
+- **Responsibility**: Governs task progression via the `PaseoMergeGate` finite state machine.
 - **Contract**: Strictly enforces state transition invariants:
   $$\text{Backlog} \longrightarrow \text{Ready} \longrightarrow \text{Running} \longrightarrow \text{Review} \longrightarrow \text{Done}$$
   Direct promotion to `Done` is strictly blocked unless a valid human approval token is presented during the `Review` phase.
@@ -68,7 +68,7 @@ To achieve seamless backward compatibility without maintaining duplicate busines
 +------------------------------------+       Delegates To       +-----------------------------------------+
 | Legacy Invocation                  | -----------------------> | Canonical Monorepo Package              |
 | - scripts/sync.py                  |                          | - src/vibesetup/tools/sync.py           |
-| - C:\Scripts\sync.py               |                          | - src/vibesetup/kandev/review_gate.py   |
+| - C:\Scripts\sync.py               |                          | - src/vibesetup/paseo/review_gate.py   |
 | - macOS LaunchAgents               |                          | - src/vibesetup/work_executor/sandbox.py|
 +------------------------------------+                          +-----------------------------------------+
 ```
@@ -91,6 +91,6 @@ Invoking these binaries directly from any shell environment triggers the underly
 - **Package Installation**: `pip install -e .` cleanly registers `vibesetup` package from `src/` and exposes all 5 `vibe-*` console scripts.
 - **Console Script Execution**: `vibe-sync`, `vibe-search`, `vibe-notify`, `vibe-ask`, and `vibe-drift` execute correctly via system CLI.
 - **Backward Compatibility**: Existing task invocations via `scripts/` and legacy pathways execute without breaking changes.
-- **State Machine Enforcement**: `KandevReviewGate` rejects state transitions to `Done` when human review approval tokens are absent.
+- **State Machine Enforcement**: `PaseoMergeGate` rejects state transitions to `Done` when human review approval tokens are absent.
 - **Worktree Isolation**: `WorktreeSandbox` creates clean isolated Git worktrees and guarantees context teardown on completion or error.
 - **Test Suite Coverage**: All 137+ existing unit tests pass cleanly alongside new package-level unit and integration tests.

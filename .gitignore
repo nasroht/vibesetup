@@ -68,3 +68,7 @@ scripts/Sync-GDriveToLocal.ps1
 
 # Local temporary files
 /temp.txt
+
+# Paseo & isolated Git worktrees
+/.worktrees/
+/.paseo/

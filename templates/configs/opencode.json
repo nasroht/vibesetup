@@ -44,10 +44,10 @@
       }
     }
   },
-  "model": "litellm/vibe-fast",
+  "model": "litellm/vibe-deep",
   "small_model": "litellm/vibe-fast",
   "tools": {
-    "execute": false
+    "execute": true
   },
   "compaction": {
     "auto": true,

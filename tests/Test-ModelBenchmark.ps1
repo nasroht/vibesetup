@@ -113,7 +113,7 @@ try {
 }
 
 if (-not $portInUse) {
-    Write-Host "Opening SSH tunnel: 127.0.0.1:$LocalTunnelPort -> $TargetHost:$RemotePort..." -ForegroundColor Yellow
+    Write-Host "Opening SSH tunnel: 127.0.0.1:$LocalTunnelPort -> ${TargetHost}:${RemotePort}..." -ForegroundColor Yellow
     $tunnelProcess = Start-Process -FilePath "ssh" -ArgumentList "-N", "-L", "$($LocalTunnelPort):127.0.0.1:$($RemotePort)", $TargetHost -PassThru
     Start-Sleep -Seconds 3
 } else {

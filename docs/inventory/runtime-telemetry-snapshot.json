@@ -1,0 +1,22 @@
+﻿{
+    "captured_utc":  "2026-11-02T12:09:39.5583380Z",
+    "miniwin":  {
+                    "hostname":  "MINIWIN",
+                    "os":  "Microsoft Windows NT 10.0.26220.0",
+                    "gpu":  "NVIDIA GeForce RTX 5080, 16303 MiB, 14732 MiB, 1246 MiB, 621.01",
+                    "lms_status":  "Server: ON (port: 1234) |  | Loaded Models |   · qwen3-14b - 9.00 GB",
+                    "ports":  {
+                                  "1234":  "LISTENING on [100.96.121.73] (PID: 4180)",
+                                  "4000":  "FREE",
+                                  "8080":  "FREE",
+                                  "8188":  "FREE",
+                                  "18801":  "FREE",
+                                  "38429":  "FREE"
+                              },
+                    "kandev_port_38429_available":  true,
+                    "host_drift_zero":  true
+                },
+    "mac_llm":  {
+                    "raw_status":  "LMS:\nServer: ON (port: 1234)\n\nLoaded Models\n  · qwen3-14b-mlx - 7.86 GB\n  · text-embedding-nomic-embed-text-v1.5 - 84.11 MB\nLITELLM:\n67875 /Users/nasroht/.local/share/uv/tools/litellm/bin/python /Users/nasroht/.local/bin/mac-model-dispatcher.py\n70878 /Users/nasroht/.local/share/uv/tools/litellm/bin/python /Users/nasroht/.local/bin/litellm --config /Users/nasroht/.config/litellm/config.yaml --host 100.105.134.125 --port 4000\n70896 caffeinate -s /Users/nasroht/.local/bin/litellm --config /Users/nasroht/.config/litellm/config.yaml --host 100.105.134.125 --port 4000\n70921 postgres: nasroht litellm 127.0.0.1(51062) idle XPC_FLAGS=1 LOGNAME=nasroht\n70922 postgres: nasroht litellm 127.0.0.1(51070) idle XPC_FLAGS=1 LOGNAME=nasroht\n70923 postgres: nasroht litellm 127.0.0.1(51072) idle XPC_FLAGS=1 LOGNAME=nasroht\n72909 postgres: nasroht litellm 127.0.0.1(51479) idle XPC_FLAGS=1 LOGNAME=nasroht"
+                }
+}

@@ -31,6 +31,8 @@ MODEL_ALIASES = {
     "vibe-fast": "vibe-fast",
     "14b": "vibe-fast",
     "miniwin": "vibe-fast",
+    "gpt-4o": "vibe-fast",
+    "gpt-4o-mini": "vibe-fast",
     "deep": "vibe-deep",
     "vibe-deep": "vibe-deep",
     "30b": "vibe-deep",
@@ -42,6 +44,8 @@ MODEL_ALIASES = {
     "cloud-gemini-argon": "cloud-gemini-argon",
     "flash": "cloud-gemini-flash",
     "gemini-flash": "cloud-gemini-flash",
+    "cloud": "cloud-gemini-flash",
+    "gemini": "cloud-gemini-flash",
     "cloud-gemini-flash": "cloud-gemini-flash",
 }
 

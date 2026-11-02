@@ -1,4 +1,4 @@
-[build-system]
+﻿[build-system]
 requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
 
@@ -16,6 +16,8 @@ dependencies = [
 vibe-sync = "vibesetup.tools.sync:main"
 vibe-search = "vibesetup.tools.search:main"
 vibe-notify = "vibesetup.tools.notify:main"
+vibe-ask = "vibesetup.inference.ask:main"
+vibe-drift = "vibesetup.node_agent.drift:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

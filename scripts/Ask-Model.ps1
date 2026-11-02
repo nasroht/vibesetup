@@ -22,7 +22,7 @@ param(
     [string[]]$Prompt,
 
     [Parameter(Mandatory = $false)]
-    [ValidateSet("fast", "vibe-fast", "14b", "deep", "vibe-deep", "30b", "argon", "gemini-argon", "cloud-gemini-argon", "flash", "gemini-flash", "cloud-gemini-flash", "research", "vibe-research")]
+    [ValidateSet("fast", "vibe-fast", "14b", "miniwin", "gpt-4o", "gpt-4o-mini", "deep", "vibe-deep", "30b", "mac", "argon", "gemini-argon", "cloud-gemini-argon", "flash", "gemini-flash", "cloud", "gemini", "cloud-gemini-flash", "research", "vibe-research")]
     [string]$Model = "fast",
 
     [Parameter(Mandatory = $false)]

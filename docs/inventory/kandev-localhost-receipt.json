@@ -1,0 +1,14 @@
+﻿{
+    "timestamp_utc":  "2026-11-02T12:16:30.1384586Z",
+    "kandev_installed":  true,
+    "binary_path":  "C:\\Users\\nasroht\\scoop\\shims\\kandev.exe",
+    "version":  "v0.98.0",
+    "config_path":  "C:\\Users\\nasroht\\.kandev\\config.yaml",
+    "configured_host":  "127.0.0.1",
+    "configured_port":  38429,
+    "active_listen_addresses":  [
+
+                                ],
+    "wildcard_bind_detected":  false,
+    "process_pid":  42252
+}

@@ -345,33 +345,15 @@ def render_opencode_config(nodes):
     deep_ctx = mac_node.get("models", {}).get("primary", {}).get("context_length", 24576)
     fast_ctx = nodes.get("miniwin", {}).get("models", {}).get("primary", {}).get("context_length", 24576)
 
-    if sys.platform == "win32":
-        mcp_servers = {
-            "litellm-gateway": {
-                "type": "local",
-                "command": ["python", "C:\\Scripts\\litellm-mcp.py"],
-                "codemode": False
-            }
+    # Keep repository template OS-deterministic so git status never drifts between miniwin and mac-llm.
+    # Host-specific MCP paths are applied in deploy_configs().
+    mcp_servers = {
+        "litellm-gateway": {
+            "type": "local",
+            "command": ["python", "C:\\Scripts\\litellm-mcp.py"],
+            "codemode": False
         }
-    else:
-        mcp_servers = {
-            "litellm-gateway": {
-                "type": "local",
-                "command": ["/usr/bin/python3", "/Users/nasroht/.local/bin/litellm-mcp.py"]
-            },
-            "git": {
-                "type": "local",
-                "command": ["/Users/nasroht/.local/bin/mcp-server-git"]
-            },
-            "fetch": {
-                "type": "local",
-                "command": ["/Users/nasroht/.local/bin/mcp-server-fetch"]
-            },
-            "sqlite": {
-                "type": "local",
-                "command": ["/Users/nasroht/.local/bin/mcp-server-sqlite", "--db-path", "./db/development.sqlite3"]
-            }
-        }
+    }
 
     cfg = {
         "$schema": "https://opencode.ai/config.json",
@@ -418,6 +400,12 @@ def render_opencode_config(nodes):
         },
         "agents": {
             "compaction": {
+                "model": "litellm/vibe-fast"
+            },
+            "title": {
+                "model": "litellm/vibe-fast"
+            },
+            "summary": {
                 "model": "litellm/vibe-fast"
             }
         },
@@ -523,10 +511,10 @@ def deploy_configs():
 
     src_opencode = find_template("configs/opencode.json")
     dst_opencode = os.path.join(opencode_dir, "opencode.json")
-    if sys.platform == "win32":
-        try:
-            with open(src_opencode, "r", encoding="utf-8") as f:
-                oc_cfg = json.load(f)
+    try:
+        with open(src_opencode, "r", encoding="utf-8") as f:
+            oc_cfg = json.load(f)
+        if sys.platform == "win32":
             oc_cfg["mcp"] = {
                 "litellm-gateway": {
                     "type": "local",
@@ -534,15 +522,74 @@ def deploy_configs():
                     "codemode": False
                 }
             }
-            with open(dst_opencode, "w", encoding="utf-8") as f:
-                json.dump(oc_cfg, f, indent=2)
-            print(f"Deployed (Windows adapted) -> {dst_opencode}")
-        except Exception as e:
-            shutil.copy2(src_opencode, dst_opencode)
-            print(f"Deployed -> {dst_opencode}")
-    else:
+        else:
+            oc_cfg["mcp"] = {
+                "litellm-gateway": {
+                    "type": "local",
+                    "command": ["/usr/bin/python3", "/Users/nasroht/.local/bin/litellm-mcp.py"]
+                },
+                "git": {
+                    "type": "local",
+                    "command": ["/Users/nasroht/.local/bin/mcp-server-git"]
+                },
+                "fetch": {
+                    "type": "local",
+                    "command": ["/Users/nasroht/.local/bin/mcp-server-fetch"]
+                },
+                "sqlite": {
+                    "type": "local",
+                    "command": ["/Users/nasroht/.local/bin/mcp-server-sqlite", "--db-path", "./db/development.sqlite3"]
+                }
+            }
+        with open(dst_opencode, "w", encoding="utf-8") as f:
+            json.dump(oc_cfg, f, indent=2)
+            f.write("\n")
+        print(f"Deployed ({sys.platform} adapted) -> {dst_opencode}")
+    except Exception:
         shutil.copy2(src_opencode, dst_opencode)
         print(f"Deployed -> {dst_opencode}")
+
+    # Remove legacy ~/.config/opencode/config.json if present so it cannot override opencode.json
+    legacy_oc_cfg = os.path.join(opencode_dir, "config.json")
+    if os.path.exists(legacy_oc_cfg):
+        try:
+            os.remove(legacy_oc_cfg)
+            print(f"Removed legacy split-brain config -> {legacy_oc_cfg}")
+        except OSError:
+            pass
+
+    # Deploy canonical OpenCode global policy (AGENTS.md) and agent profiles (.opencode/agents/*.md)
+    src_oc_agents_md = find_template("configs/opencode-AGENTS.md")
+    if os.path.exists(src_oc_agents_md):
+        dst_oc_agents_md = os.path.join(opencode_dir, "AGENTS.md")
+        shutil.copy2(src_oc_agents_md, dst_oc_agents_md)
+        print(f"Deployed -> {dst_oc_agents_md}")
+
+    repo_agents_dir = os.path.join(REPO_ROOT, ".opencode", "agents")
+    global_agents_dir = os.path.join(opencode_dir, "agents")
+    if os.path.isdir(repo_agents_dir):
+        os.makedirs(global_agents_dir, exist_ok=True)
+        expected_agents = set()
+        for agent_file in sorted(glob.glob(os.path.join(repo_agents_dir, "*.md"))):
+            bname = os.path.basename(agent_file)
+            expected_agents.add(bname)
+            shutil.copy2(agent_file, os.path.join(global_agents_dir, bname))
+        for existing in glob.glob(os.path.join(global_agents_dir, "*.md")):
+            if os.path.basename(existing) not in expected_agents:
+                os.remove(existing)
+        print(f"Deployed {len(expected_agents)} OpenCode agent profiles -> {global_agents_dir}")
+
+    # Synchronize Kandev -> OpenCode -> LiteLLM profiles if Kandev SQLite DB is present on this host
+    kandev_db = os.path.join(home, ".kandev", "data", "kandev.db")
+    if os.path.exists(kandev_db):
+        try:
+            sys.path.insert(0, os.path.join(REPO_ROOT, "src"))
+            from vibesetup.kandev.profiles import sync_kandev_profiles
+            synced = sync_kandev_profiles(kandev_db)
+            if synced:
+                print(f"Synchronized {len(synced)} Kandev OpenCode profiles -> {kandev_db}")
+        except Exception as e:
+            print(f"Notice: Kandev profile sync skipped ({e})")
 
     src_aichat = find_template("configs/aichat-config.yaml")
     dst_aichat = os.path.join(aichat_dir, "config.yaml")
@@ -568,7 +615,7 @@ def deploy_configs():
                 "cheatsheet.html", "vibe-sync.ps1", "vibe-gui.ps1",
                 "vibe-server.py", "run-vibe-server.ps1", "start-vibe-server.ps1", "litellm-mcp.py", "run-open-webui.ps1", "register-open-webui-task.ps1",
                 "vibe-search.ps1", "vibe-search.cmd", "openwebui-action-run-windows.py", "openwebui-action-run-mac.py",
-                "run-comfyui.ps1", "start-comfyui.ps1", "start-ai-gateway.ps1"
+                "run-comfyui.ps1", "start-comfyui.ps1", "start-ai-gateway.ps1", "ask_model.py"
             ]
             for f in win_files:
                 s = find_template(f)
@@ -710,14 +757,21 @@ def deploy_configs():
 
 
         if os.path.exists(find_template("apps/vibe-search.sh")):
-
             d = os.path.join(local_bin, "vibe-search")
-
             shutil.copy2(find_template("apps/vibe-search.sh"), d)
-
             os.chmod(d, 0o755)
-
             print(f"Deployed -> {d}")
+
+        if os.path.exists(find_template("apps/ask_model.py")):
+            d_ask = os.path.join(local_bin, "ask-model")
+            shutil.copy2(find_template("apps/ask_model.py"), d_ask)
+            os.chmod(d_ask, 0o755)
+            print(f"Deployed -> {d_ask}")
+            for alias, tier in [("ask-fast", "fast"), ("ask-deep", "deep"), ("ask-flash", "flash"), ("ask-argon", "argon")]:
+                alias_path = os.path.join(local_bin, alias)
+                with open(alias_path, "w", encoding="utf-8", newline="\n") as af:
+                    af.write(f"#!/bin/sh\nexec python3 \"{d_ask}\" -m {tier} \"$@\"\n")
+                os.chmod(alias_path, 0o755)
 
 
         # Deploy cheatsheet assets to ~/.local/share/vibesetup
@@ -842,12 +896,14 @@ def check_drift():
             ("cheatsheet", os.path.join(local_bin, "cheatsheet")),
             ("vibe-sync", os.path.join(local_bin, "vibe-sync")),
             ("vibe-search", os.path.join(local_bin, "vibe-search")),
+            ("ask-model", os.path.join(local_bin, "ask-model")),
         ]
         mac_mappings = {
             "vibe-img": "apps/vibe-img-mac.py",
             "cheatsheet": "apps/cheatsheet-mac.py",
             "vibe-sync": "apps/vibe-sync.sh",
             "vibe-search": "apps/vibe-search.sh",
+            "ask-model": "apps/ask_model.py",
         }
         for name, deployed in mac_files:
             tmpl_name = mac_mappings.get(name, name)
@@ -861,6 +917,33 @@ def check_drift():
                 with open(tmpl, "rb") as t_fp, open(deployed, "rb") as d_fp:
                     if hashlib.sha256(t_fp.read()).hexdigest() != hashlib.sha256(d_fp.read()).hexdigest():
                         drifted.append((name, "CONTENT_DRIFT", tmpl, deployed))
+
+    # Cross-host OpenCode parity checks (AGENTS.md + global agent profiles)
+    oc_dir = os.path.join(home, ".config", "opencode")
+    oc_agents_tmpl = find_template("configs/opencode-AGENTS.md")
+    oc_agents_dep = os.path.join(oc_dir, "AGENTS.md")
+    if os.path.exists(oc_agents_tmpl):
+        checked += 1
+        if not os.path.exists(oc_agents_dep):
+            drifted.append(("opencode/AGENTS.md", "MISSING_ON_HOST", oc_agents_tmpl, oc_agents_dep))
+        else:
+            with open(oc_agents_tmpl, "rb") as t_fp, open(oc_agents_dep, "rb") as d_fp:
+                if hashlib.sha256(t_fp.read().replace(b"\r\n", b"\n")).hexdigest() != hashlib.sha256(d_fp.read().replace(b"\r\n", b"\n")).hexdigest():
+                    drifted.append(("opencode/AGENTS.md", "CONTENT_DRIFT", oc_agents_tmpl, oc_agents_dep))
+
+    repo_oc_agents = os.path.join(REPO_ROOT, ".opencode", "agents")
+    host_oc_agents = os.path.join(oc_dir, "agents")
+    if os.path.isdir(repo_oc_agents):
+        for af in sorted(glob.glob(os.path.join(repo_oc_agents, "*.md"))):
+            bname = os.path.basename(af)
+            dep_af = os.path.join(host_oc_agents, bname)
+            checked += 1
+            if not os.path.exists(dep_af):
+                drifted.append((f"opencode/agents/{bname}", "MISSING_ON_HOST", af, dep_af))
+            else:
+                with open(af, "rb") as t_fp, open(dep_af, "rb") as d_fp:
+                    if hashlib.sha256(t_fp.read().replace(b"\r\n", b"\n")).hexdigest() != hashlib.sha256(d_fp.read().replace(b"\r\n", b"\n")).hexdigest():
+                        drifted.append((f"opencode/agents/{bname}", "CONTENT_DRIFT", af, dep_af))
 
     print(f"Checked {checked} scripts on host ({sys.platform}).")
     if not drifted:

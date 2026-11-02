@@ -110,6 +110,7 @@ def resolve_target(model_alias):
 
 def main():
     parser = argparse.ArgumentParser(description="Query local or mesh models in VibeSetup.")
+    parser.add_argument("-V", "--version", action="version", version="vibesetup-ask 0.2.0")
     parser.add_argument("prompt", nargs="*", help="Prompt to send to the model")
     parser.add_argument("-m", "--model", default="fast", help="Target model alias (fast, deep, argon, flash). Default: fast")
     parser.add_argument("-s", "--system", default=DEFAULT_SYSTEM_PROMPT, help="Custom system prompt")

@@ -1,4 +1,4 @@
-﻿import sys
+import sys
 import unittest
 from pathlib import Path
 
@@ -8,7 +8,12 @@ if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
 from vibesetup.inference import MODEL_ALIASES, resolve_target
-from vibesetup.kandev import CardState, KandevReviewGate, TransitionError
+from vibesetup.kandev import (
+    CANONICAL_KANDEV_PROFILES,
+    CardState,
+    KandevReviewGate,
+    TransitionError,
+)
 from vibesetup.media import get_image_admission_script
 from vibesetup.node_agent import load_inventory
 from vibesetup.operations import get_repository_checker_script
@@ -58,6 +63,21 @@ class TestMonorepoPackages(unittest.TestCase):
     def test_media_and_operations_bridges(self):
         self.assertTrue(get_image_admission_script().is_file())
         self.assertTrue(get_repository_checker_script().is_file())
+
+    def test_kandev_and_opencode_agent_profiles_parity(self):
+        models = [p["model"] for p in CANONICAL_KANDEV_PROFILES]
+        self.assertEqual(
+            models,
+            [
+                "litellm/vibe-fast",
+                "litellm/vibe-deep",
+                "litellm/cloud-gemini-flash",
+                "litellm/cloud-gemini-argon",
+            ],
+        )
+        agents_dir = REPO_ROOT / ".opencode" / "agents"
+        for expected in ("vibe-fast.md", "vibe-deep.md", "cloud-flash.md", "cloud-argon.md"):
+            self.assertTrue((agents_dir / expected).is_file(), f"Missing {expected}")
 
 
 if __name__ == "__main__":

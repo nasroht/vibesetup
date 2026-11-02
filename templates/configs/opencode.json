@@ -50,6 +50,12 @@
   "agents": {
     "compaction": {
       "model": "litellm/vibe-fast"
+    },
+    "title": {
+      "model": "litellm/vibe-fast"
+    },
+    "summary": {
+      "model": "litellm/vibe-fast"
     }
   },
   "mcp": {

@@ -141,6 +141,48 @@ def sync_kandev_profiles(db_path: str | None = None) -> list[dict[str, Any]]:
                     (p["id"], now, now),
                 )
 
+        # Prune cached non-litellm models from existing Kandev session metadata and delivery inbox
+        import json
+        for row in cur.execute("SELECT id, metadata FROM task_sessions WHERE metadata IS NOT NULL").fetchall():
+            try:
+                meta = json.loads(row["metadata"])
+                acp_state = meta.get("acp_model_state")
+                if isinstance(acp_state, dict) and isinstance(acp_state.get("models"), list):
+                    filtered = [
+                        m for m in acp_state["models"]
+                        if isinstance(m, dict) and str(m.get("model_id", "")).startswith("litellm/")
+                    ]
+                    if len(filtered) != len(acp_state["models"]):
+                        acp_state["models"] = filtered
+                        cur.execute(
+                            "UPDATE task_sessions SET metadata = ? WHERE id = ?",
+                            (json.dumps(meta), row["id"]),
+                        )
+            except Exception:
+                pass
+
+        for row in cur.execute(
+            "SELECT stream_id, sequence, payload FROM agent_delivery_inbox WHERE event_type = 'session_models'"
+        ).fetchall():
+            try:
+                raw = row["payload"].decode("utf-8") if isinstance(row["payload"], bytes) else str(row["payload"])
+                data = json.loads(raw)
+                models = data.get("session_models")
+                if isinstance(models, list):
+                    filtered = [
+                        m for m in models
+                        if isinstance(m, dict) and str(m.get("model_id", "")).startswith("litellm/")
+                    ]
+                    if len(filtered) != len(models):
+                        data["session_models"] = filtered
+                        new_bytes = json.dumps(data).encode("utf-8")
+                        cur.execute(
+                            "UPDATE agent_delivery_inbox SET payload = ?, payload_bytes = ? WHERE stream_id = ? AND sequence = ?",
+                            (new_bytes, len(new_bytes), row["stream_id"], row["sequence"]),
+                        )
+            except Exception:
+                pass
+
         conn.commit()
         rows = cur.execute(
             "SELECT id, name, agent_display_name, model, mode, enabled, max_concurrent_sessions, require_exact_model "

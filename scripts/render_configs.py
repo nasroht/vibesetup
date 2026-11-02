@@ -357,6 +357,8 @@ def render_opencode_config(nodes):
 
     cfg = {
         "$schema": "https://opencode.ai/config.json",
+        "enabled_providers": ["litellm"],
+        "disabled_providers": ["opencode", "google", "lmstudio"],
         "provider": {
             "litellm": {
                 "npm": "@ai-sdk/openai-compatible",

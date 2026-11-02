@@ -74,6 +74,7 @@ def sync_kandev_profiles(db_path: str | None = None) -> list[dict[str, Any]]:
                     UPDATE agent_profiles
                        SET name = ?, model = ?, mode = ?, enabled = 1, user_modified = 1,
                            max_concurrent_sessions = ?, sort_order = ?, require_exact_model = ?,
+                           cooldown_sec = 30, failure_threshold = 3,
                            updated_at = ?
                      WHERE id = ?
                     """,
@@ -107,8 +108,8 @@ def sync_kandev_profiles(db_path: str | None = None) -> list[dict[str, Any]]:
                         0, 0, 0, 0,
                         1, 1, '', '[]', '[]', ?, ?,
                         '', '', '', '', '[]', '[]', '',
-                        'idle', '', '', ?, 0,
-                        0, 0, 0, '',
+                        'idle', '', '', ?, 30,
+                        0, 0, 3, '',
                         '', 0, '{}', '{}',
                         '', '', '', '',
                         1, 1, 'inherit',

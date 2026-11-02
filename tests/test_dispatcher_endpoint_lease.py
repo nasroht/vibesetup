@@ -16,6 +16,7 @@ class EndpointLeaseTests(unittest.IsolatedAsyncioTestCase):
         fn=next(n for n in tree.body if isinstance(n,ast.AsyncFunctionDef) and n.name=='proxy_handler')
         self.lock=asyncio.Lock()
         ns={'asyncio':asyncio,'inference_lease':self.lock,'_proxy_under_lease':callback,
+            'LEASE_ACQUIRE_TIMEOUT':15,
             'INFERENCE_PATHS':frozenset(('v1/chat/completions','chat/completions','v1/completions','completions','v1/responses','responses'))}
         exec(compile(ast.Module(body=[fn],type_ignores=[]),'handler','exec'),ns)
         return ns['proxy_handler']
@@ -142,6 +143,7 @@ class LegacyForwardingLeaseTests(unittest.IsolatedAsyncioTestCase):
             'ClientTimeout': lambda **kwargs: kwargs,
             'ClientSession': lambda **kwargs: Context('session', session),
             'OOM_SIGNATURES': (b'offline-oom',), 'schedule_oom_recovery': self.recovery,
+            'LEASE_ACQUIRE_TIMEOUT': 15,
         }
         tree = ast.parse((ROOT / 'templates/services/mac-model-dispatcher.py').read_text())
         nodes = [node for node in tree.body if

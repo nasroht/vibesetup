@@ -164,39 +164,15 @@ def render_mac_litellm_config(nodes):
         "    litellm_params:",
         "      model: gemini/gemini-3.8-flash",
         "      api_key: os.environ/GEMINI_API_KEY",
-        "      timeout: 30",
+        "      timeout: 90",
         "      max_retries: 0",
         "",
-        "  # Cloud Safety Net 2: Gemini 3.7 Flash",
-        "  - model_name: cloud-gemini-flash-37",
-        "    litellm_params:",
-        "      model: gemini/gemini-3.7-flash",
-        "      api_key: os.environ/GEMINI_API_KEY",
-        "      timeout: 30",
-        "      max_retries: 0",
-        "",
-        "  # Cloud Safety Net 3: Gemini 3.6 Flash",
-        "  - model_name: cloud-gemini-flash-36",
-        "    litellm_params:",
-        "      model: gemini/gemini-3.6-flash",
-        "      api_key: os.environ/GEMINI_API_KEY",
-        "      timeout: 30",
-        "      max_retries: 0",
-        "",
-        "  # Cloud Safety Net 4: Gemini 3.5 Flash",
-        "  - model_name: cloud-gemini-flash-35",
-        "    litellm_params:",
-        "      model: gemini/gemini-3.5-flash",
-        "      api_key: os.environ/GEMINI_API_KEY",
-        "      timeout: 30",
-        "      max_retries: 0",
-        "",
-        "  # Cloud Safety Net 5: Gemini 4 Argon (Paid Tier)",
+        "  # Cloud Safety Net 2: Gemini 4 Argon (Paid Tier)",
         "  - model_name: cloud-gemini-argon",
         "    litellm_params:",
         "      model: gemini/gemini-4-argon",
         "      api_key: os.environ/GEMINI_API_KEY",
-        "      timeout: 30",
+        "      timeout: 180",
         "      max_retries: 0",
         "",
         "  # Local Embeddings (Nomic Embed Text v1.5 on Mac)",
@@ -223,25 +199,23 @@ def render_mac_litellm_config(nodes):
         "  failure_callback: [\"spend_logs\"]",
         "",
         "router_settings:",
-        "  allowed_fails: 1",
-        "  cooldown_time: 60",
+        "  allowed_fails: 3",
+        "  cooldown_time: 15",
         "  model_group_alias:",
         "    gpt-4o: vibe-fast",
         "    gpt-4o-mini: vibe-fast",
         "  fallbacks:",
-        "    - gpt-4o: [\"vibe-deep\", \"cloud-gemini-flash\", \"cloud-gemini-flash-37\", \"cloud-gemini-flash-36\", \"cloud-gemini-flash-35\"]",
-        "    - gpt-4o-mini: [\"vibe-deep\", \"cloud-gemini-flash\", \"cloud-gemini-flash-37\", \"cloud-gemini-flash-36\", \"cloud-gemini-flash-35\"]",
-        "    - vibe-fast: [\"vibe-deep\", \"cloud-gemini-flash\", \"cloud-gemini-flash-37\", \"cloud-gemini-flash-36\", \"cloud-gemini-flash-35\"]",
-        "    - vibe-deep: [\"cloud-gemini-flash\", \"cloud-gemini-flash-37\", \"cloud-gemini-flash-36\", \"cloud-gemini-flash-35\"]",
-        "    - vibe-research: [\"cloud-gemini-flash\", \"cloud-gemini-flash-37\", \"cloud-gemini-flash-36\", \"cloud-gemini-flash-35\"]",
-        "    - cloud-gemini-argon: [\"cloud-gemini-flash\", \"cloud-gemini-flash-37\", \"cloud-gemini-flash-36\", \"cloud-gemini-flash-35\"]",
-        "    - cloud-gemini-flash: [\"cloud-gemini-flash-37\", \"cloud-gemini-flash-36\", \"cloud-gemini-flash-35\"]",
-        "    - cloud-gemini-flash-37: [\"cloud-gemini-flash-36\", \"cloud-gemini-flash-35\"]",
-        "    - cloud-gemini-flash-36: [\"cloud-gemini-flash-35\"]",
+        "    - gpt-4o: [\"vibe-deep\", \"cloud-gemini-flash\", \"cloud-gemini-argon\"]",
+        "    - gpt-4o-mini: [\"vibe-deep\", \"cloud-gemini-flash\", \"cloud-gemini-argon\"]",
+        "    - vibe-fast: [\"vibe-deep\", \"cloud-gemini-flash\", \"cloud-gemini-argon\"]",
+        "    - vibe-deep: [\"vibe-fast\", \"cloud-gemini-flash\", \"cloud-gemini-argon\"]",
+        "    - vibe-research: [\"cloud-gemini-flash\", \"cloud-gemini-argon\"]",
+        "    - cloud-gemini-flash: [\"cloud-gemini-argon\"]",
+        "    - cloud-gemini-argon: [\"cloud-gemini-flash\"]",
         "  context_window_fallbacks:",
-        "    - vibe-fast: [\"vibe-deep\", \"cloud-gemini-flash\", \"cloud-gemini-flash-37\", \"cloud-gemini-flash-36\", \"cloud-gemini-flash-35\"]",
-        "    - vibe-deep: [\"cloud-gemini-flash\", \"cloud-gemini-flash-37\", \"cloud-gemini-flash-36\", \"cloud-gemini-flash-35\"]",
-        "    - vibe-research: [\"cloud-gemini-flash\", \"cloud-gemini-flash-37\", \"cloud-gemini-flash-36\", \"cloud-gemini-flash-35\"]",
+        "    - vibe-fast: [\"vibe-deep\", \"cloud-gemini-flash\", \"cloud-gemini-argon\"]",
+        "    - vibe-deep: [\"cloud-gemini-flash\", \"cloud-gemini-argon\"]",
+        "    - vibe-research: [\"cloud-gemini-flash\", \"cloud-gemini-argon\"]",
         "  content_policy_fallbacks: []",
         "  num_retries: 0",
         ""
@@ -250,7 +224,11 @@ def render_mac_litellm_config(nodes):
     out_path = os.path.join(TEMPLATES_DIR, "configs", "litellm-config.yaml")
     with open(out_path, "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
-    print(f"Rendered: {out_path} (Pooled nodes: {[w['name'] for w in win_nodes]})")
+    gateway_cfg_path = os.path.join(REPO_ROOT, "config", "gateway", "litellm-config.yaml")
+    if os.path.isdir(os.path.dirname(gateway_cfg_path)):
+        with open(gateway_cfg_path, "w", encoding="utf-8") as f:
+            f.write("\n".join(lines))
+    print(f"Rendered: {out_path} and {gateway_cfg_path} (Pooled nodes: {[w['name'] for w in win_nodes]})")
 
 def render_vram_guard(node_data):
     """Render the supported miniwin compatibility entry point without another loop."""
@@ -365,7 +343,8 @@ def render_opencode_config(nodes):
                 "name": "Sovereign LiteLLM Gateway",
                 "options": {
                     "baseURL": f"http://{gateway_ip}:4000/v1",
-                    "apiKey": "litellm-local"
+                    "apiKey": "litellm-local",
+                    "timeout": 600000
                 },
                 "models": {
                     "vibe-deep": {

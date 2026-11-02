@@ -14,7 +14,8 @@
       "name": "Sovereign LiteLLM Gateway",
       "options": {
         "baseURL": "http://100.105.134.125:4000/v1",
-        "apiKey": "litellm-local"
+        "apiKey": "litellm-local",
+        "timeout": 600000
       },
       "models": {
         "vibe-deep": {

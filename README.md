@@ -13,7 +13,7 @@
 3. **Production-quality private operations.** Design and verify security, identity, isolation, observability, recovery, upgrades and rollback. VibeSetup is not intended for public hosting, but should be reliable enough for family use.
 4. **Human activity has priority.** Coding work opportunistically uses idle resources. Gaming, interactive Mac use, image creation and video production take precedence over background workers. No available resource is a *wait*, not a failure.
 5. **Autonomy with accountability.** Authorized agents can make small, atomic commits, run tests, deploy routine changes and recover or roll back safely. Preserve exact ownership, execution evidence, rollback procedures and a readable morning report.
-6. **Human approval for external spending and information disclosure.** **No automatic cloud AI calls, including models advertised as free.** A task-specific human authorization may permit a particular cloud route and defined data, duration, call/token budget and spending ceiling. A model being free does not itself authorize sending information to it.
+6. **Local-first inference with tiered cloud failover.** Operations prioritize local models (`vibe-fast` on miniwin and `vibe-deep` on mac-llm). When local inference is occupied or exceeds context ceilings, LiteLLM routes failover through approved cloud models: first Gemini 3.8 Flash, then Gemini 4 Argon. Unapproved external cloud providers remain denied. All cloud usage enforces monotonic timeout envelopes and rate/spending bounds.
 7. **Single task authority after acceptance.** Pilot **Kandev** as the one private Kanban, task store, workflow and agent/session controller. When—and only when—its migration, export, restart, permissions and overnight tests pass, Kandev becomes the sole active task-state authority. Preserve task IDs, repo/PR links and protected evidence in a portable mapping. Do not run the legacy queue, GitHub Projects, Paseo or a custom VibeSetup task board as a second active scheduler. GitHub Issues may be linked when useful but do not own Kanban status.
 8. **Bootstrap before autonomy.** The owner may explicitly authorize a named existing cloud subscription for a bounded **manual Kandev setup/CLI test**. That is **not** an ongoing cloud allowance or permission for agents to spawn paid subagents. No unattended cloud inference until an enforceable, per-task authorization boundary has been independently tested.
 
@@ -173,18 +173,31 @@ A production-quality execution system needs ownership leases, crash recovery, de
 
 **Morning coffee summary:** per-project tasks completed, commits and diffs, tests and independent validation, deployed versus unmerged status, recovered/failed attempts, resource waits, approval requests, cloud calls/expenses, and supported one-action review/keep/revert operations with a clear blast radius.
 
-## Cloud and spending policy: default deny
+## Cloud and spending policy: local-first with tiered failover
 
-**Automatic cloud use is OFF for all routes—including free cloud models.** Local inference is the default. **Bootstrap exception:** the owner may choose **one existing cloud subscription** to **manually initiate a scoped Kandev setup/CLI test**. This choice and actual provider, data exposure and spend/usage constraints must be recorded before any call; it is *not* authorization for unattended cloud routing or further assignments. A later task may receive an *explicit, narrow, revocable* authorization to use a specified external provider and model; an authorization is bound to task ID, project, allowed data, expiry, maximum calls/tokens, and (for chargeable routes) an owner-approved monetary ceiling. Even a zero-cost model transmits data externally and requires approval.
+**Local inference is primary.** Background coding tasks and agent workflows first attempt local GPU and Apple Silicon execution (`vibe-fast` and `vibe-deep`). When local inference is occupied (`503: Local model busy`) or exceeds model context limits, LiteLLM routes failover through approved cloud models:
 
-| Route | Unattended use without a task-specific grant |
+1. **Local mutual failover:** `vibe-fast` (RTX 5080) $\leftrightarrow$ `vibe-deep` (Mac M2 Pro)
+2. **Cloud Tier 1:** Google Gemini 3.8 Flash (`cloud-gemini-flash`, 90s timeout)
+3. **Cloud Tier 2:** Google Gemini 4 Argon (`cloud-gemini-argon`, 180s timeout)
+
+Unapproved third-party cloud routes remain denied.
+
+| Route | Policy & Failover Behavior |
 |---|---|
-| Local, authorized model | **Allowed**, subject to resource/security policy |
-| Verified free external model | **Denied** |
-| Paid external model | **Denied** |
-| Unknown cost, route or fallback | **Denied** |
+| Local authorized models (`vibe-fast`, `vibe-deep`) | **Primary**, subject to resource policy and 15s lease backoff |
+| Gemini 3.8 Flash (`cloud-gemini-flash`) | **Tier 1 Failover**, 90s timeout, auto-notification on route |
+| Gemini 4 Argon (`cloud-gemini-argon`) | **Tier 2 Failover**, 180s timeout, deeper reasoning failover |
+| Unapproved external routes | **Denied** |
 
-Validate the real endpoint/provider, upstream account entitlement and possible fallbacks before honoring an approved cloud grant. Rate limits/zero-price metadata alone are not guarantees of zero charges. Disable implicit paid fallback and prohibit credential inheritance by non-approved workers. All potentially chargeable software purchases/downloads and external spending require a human decision. Report usage and cost provenance; when uncertain, fail closed.
+### Harmonized timeout hierarchy & Anti-DDoS contract
+
+To prevent outer callers (Kandev, OpenCode, MCP bridges, CLI tools) from timing out and spawning cascading retry loops while an inner model or failover is actively generating, timeouts obey a strict monotonic envelope:
+
+$$\text{Caller Timeout (600s)} > \text{Gateway vibe-deep (360s)} > \text{Dispatcher Sock Read (260s)} > \text{Cold Swap (180s)} > \text{Busy Lease Wait (15s)}$$
+$$\text{Caller Timeout (600s)} > \text{Gateway Argon (180s)} > \text{Gateway Flash (90s)}$$
+
+LiteLLM router uses `allowed_fails: 3` and `cooldown_time: 15s`, allowing transient busy 503s to fail over immediately without blacklisting local hardware. Kandev agent profiles enforce `cooldown_sec: 30` and `failure_threshold: 3` auto-pausing.
 
 ## Creative and research services
 

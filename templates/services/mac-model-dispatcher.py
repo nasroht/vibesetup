@@ -34,6 +34,8 @@ RESEARCH_CONTEXT_LENGTH = 24576
 # Max silence (seconds) from LM Studio before aborting a stream. Must stay below
 # LiteLLM's vibe-deep stream_timeout so the dispatcher, not LiteLLM, cleans up first.
 UPSTREAM_SOCK_READ_TIMEOUT = 260
+# Short 15s wait allows LiteLLM Router to fail over promptly to vibe-fast or Cloud.
+LEASE_ACQUIRE_TIMEOUT = 15
 # Byte signatures LM Studio emits when MLX runs out of unified memory.
 OOM_SIGNATURES = (b"kIOGPUCommandBufferCallbackErrorOutOfMemory",)
 
@@ -156,7 +158,7 @@ async def proxy_handler(request: web.Request):
     if path not in INFERENCE_PATHS:
         return await _proxy_under_lease(request)
     try:
-        async with asyncio.timeout(60):
+        async with asyncio.timeout(LEASE_ACQUIRE_TIMEOUT):
             await inference_lease.acquire()
     except asyncio.TimeoutError:
         return web.json_response({"error": "Local model busy; request lease timeout"}, status=503)
@@ -177,7 +179,7 @@ async def swap_handler(request: web.Request):
     if target_model is None:
         return web.json_response({"error": "Unknown model mode"}, status=404)
     try:
-        async with asyncio.timeout(60):
+        async with asyncio.timeout(LEASE_ACQUIRE_TIMEOUT):
             await inference_lease.acquire()
     except asyncio.TimeoutError:
         return web.json_response({"error": "Inference lease timeout; model was not switched"}, status=503)

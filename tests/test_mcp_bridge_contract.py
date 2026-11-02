@@ -26,9 +26,9 @@ class BridgeContract(unittest.TestCase):
             with patch.object(m.urllib.request,'urlopen',return_value=Reply()) as request:
                 result=self.call({'prompt':'fixture',field:value})
                 self.assertTrue(result.get('isError'));self.assertIn('Stateless',result['content'][0]['text']);request.assert_not_called()
-    def test_nonlocal_model_never_reaches_network(self):
+    def test_unsupported_model_never_reaches_network(self):
         with patch.object(m.urllib.request,'urlopen',return_value=Reply()) as request:
-            result=self.call({'prompt':'fixture','model':'cloud-gemini-flash'})
+            result=self.call({'prompt':'fixture','model':'unapproved-model'})
             self.assertTrue(result.get('isError'));request.assert_not_called()
     def test_local_text_payload_and_output_bound_preserved(self):
         with patch.object(m.urllib.request,'urlopen',return_value=Reply()) as request:
@@ -37,10 +37,11 @@ class BridgeContract(unittest.TestCase):
             payload=json.loads(request.call_args.args[0].data)
             self.assertEqual(payload['messages'],[{'role':'system','content':'fixture system'},{'role':'user','content':'fixture'}])
             self.assertEqual(payload['max_tokens'],4096)
-    def test_schema_does_not_promise_cloud_or_native_history_bridge(self):
+    def test_schema_advertises_supported_models(self):
         tool=next(t for t in m.TOOLS if t['name']=='litellm_ask')
         self.assertIn('stateless',tool['description'].lower())
-        self.assertNotIn('cloud-gemini-flash',tool['inputSchema']['properties']['model']['enum'])
+        self.assertIn('cloud-gemini-flash',tool['inputSchema']['properties']['model']['enum'])
+        self.assertIn('cloud-gemini-argon',tool['inputSchema']['properties']['model']['enum'])
         self.assertFalse(tool['inputSchema']['additionalProperties'])
 
 
@@ -137,7 +138,7 @@ class HistoryContract(unittest.TestCase):
         request = self.request.call_args.args[0]
         self.assertEqual(request.full_url, m.GATEWAY_URL + '/chat/completions')
         self.assertEqual(request.get_method(), 'POST')
-        self.assertEqual(self.request.call_args.kwargs, {'timeout': 120})
+        self.assertEqual(self.request.call_args.kwargs, {'timeout': 600})
         self.assertEqual(json.loads(request.data), dict(original, temperature=0.2, max_tokens=4096))
         self.assertEqual(arguments, original)
         result = json.loads(reply['result']['content'][0]['text'])
@@ -162,7 +163,7 @@ class HistoryContract(unittest.TestCase):
     def test_defaults_optional_fields_and_no_cross_call_session(self):
         self.reply_with(self.response)
         self.call({'messages': self.history, 'tools': self.tools})
-        for model in ('vibe-fast', 'vibe-deep', 'vibe-research'):
+        for model in ('vibe-fast', 'vibe-deep', 'vibe-research', 'cloud-gemini-flash', 'cloud-gemini-argon'):
             with self.subTest(model=model):
                 self.call({'messages': [{'role': 'user', 'content': 'fresh'}], 'model': model})
                 self.assertEqual(json.loads(self.request.call_args.args[0].data), {
@@ -175,7 +176,7 @@ class HistoryContract(unittest.TestCase):
     def test_invalid_inputs_fail_before_http(self):
         valid = {'messages': [{'role': 'user', 'content': 'fixture'}]}
         invalid = [None, [], {}, {'messages': []}, {'messages': 'history'},
-                   dict(valid, model='cloud-gemini-flash'), dict(valid, model=None),
+                   dict(valid, model='unapproved-model'), dict(valid, model=None),
                    dict(valid, prompt='ambiguous'), dict(valid, stream=True),
                    dict(valid, max_tokens=999999), dict(valid, tools=[{'type': 'function'}]),
                    dict(valid, tool_choice='required'), dict(valid, tool_choice='auto'),

@@ -10,9 +10,11 @@ flowchart LR
   G -->|vibe-fast| W[miniwin LM Studio :1234]
   G -->|vibe-deep| D[Mac dispatcher :1235]
   D --> M[Mac LM Studio :1234]
+  G -.->|Tier 1 failover| F[cloud-gemini-flash : Gemini 3.8 Flash]
+  G -.->|Tier 2 failover| A[cloud-gemini-argon : Gemini 4 Argon]
 ```
 
-Both normal client configurations retain the aliases and defaults. LiteLLM uses the journaled local-only profile with no automatic cloud or alternate-model fallback. Response bodies may identify an alias; selected-deployment headers and verified loaded models establish backend attribution. Output is capped at4096. Mac shared-client caching and disk limits were repaired.
+Both normal client configurations retain the aliases and defaults. LiteLLM routes local models first (`vibe-fast` on miniwin, `vibe-deep` on mac-llm) with mutual local failover before escalating to Gemini 3.8 Flash, then Gemini 4 Argon. Timeouts are harmonized monotonically across callers (600s), gateway (360s/180s/90s), dispatcher sock-read (260s), cold swap (180s), and busy lease timeout (15s) to eliminate cascading retry DDoS. Output is capped at 4096. Mac shared-client caching and disk limits were repaired.
 
 | Host/component | Runtime verified at handoff | Limits |
 |---|---|---|

@@ -1,6 +1,6 @@
 # ==============================================================================
 # LiteLLM Mesh Gateway Configuration (mac-llm primary)
-# Generated automatically from inventory/*.yaml by scripts/render_configs.py
+# Generated automatically from config/profiles/*.yaml by scripts/render_configs.py
 # ==============================================================================
 
 model_list:
@@ -23,16 +23,16 @@ model_list:
   # Tier 2: Deep MoE Reasoning (Apple Silicon Unified Memory via JIT Dispatcher)
   - model_name: vibe-deep
     litellm_params:
-      model: openai/qwen3-coder-30b-a3b-instruct-mlx
+      model: openai/qwen3-14b-mlx
       api_base: "http://127.0.0.1:1235/v1"
       api_key: lm-studio
-      stream_timeout: 180
-      timeout: 300
+      stream_timeout: 270
+      timeout: 360
       max_retries: 0
-      max_input_tokens: 24576 # 24k: 32k grew the MLX worker to ~29 GB and caused Metal OOM on 32 GB
+      max_input_tokens: 32768
       max_tokens: 4096
     model_info:
-      base_model: openai/qwen3-coder-30b-a3b-instruct-mlx
+      base_model: openai/qwen3-14b-mlx
 
   # Tier 2b: Sovereign Deep Research (On-Demand JIT Swap in Unified Memory)
   - model_name: vibe-research
@@ -48,6 +48,22 @@ model_list:
     model_info:
       base_model: openai/endless-frontier_bigbang-v1
 
+  # Cloud Safety Net 1: Gemini 3.8 Flash (Free Tier: 20 RPD per model pool)
+  - model_name: cloud-gemini-flash
+    litellm_params:
+      model: gemini/gemini-3.8-flash
+      api_key: os.environ/GEMINI_API_KEY
+      timeout: 90
+      max_retries: 0
+
+  # Cloud Safety Net 2: Gemini 4 Argon (Paid Tier)
+  - model_name: cloud-gemini-argon
+    litellm_params:
+      model: gemini/gemini-4-argon
+      api_key: os.environ/GEMINI_API_KEY
+      timeout: 180
+      max_retries: 0
+
   # Local Embeddings (Nomic Embed Text v1.5 on Mac)
   - model_name: vibe-embed
     litellm_params:
@@ -60,24 +76,34 @@ general_settings:
   database_url: "postgresql://nasroht@127.0.0.1:5432/litellm"
   dangerously_permit_weak_or_unset_master_key: true
   disable_prisma_schema_update: true
-  public_routes: ["/health", "/health/readiness", "/health/liveliness"]
+  public_routes: ["http://health", "/health", "/health/readiness", "/health/liveliness"]
 
 litellm_settings:
   request_timeout: 3600
   enable_pre_call_checks: false
-  callbacks: ["litellm_local_policy.policy"]
+  callbacks: ["litellm_notify_callback.proxy_handler_instance"]
   max_budget: 15.0
   budget_duration: 30d
   success_callback: ["spend_logs"]
   failure_callback: ["spend_logs"]
 
 router_settings:
-  allowed_fails: 1
-  cooldown_time: 60
+  allowed_fails: 3
+  cooldown_time: 15
   model_group_alias:
     gpt-4o: vibe-fast
     gpt-4o-mini: vibe-fast
-  fallbacks: []
-  context_window_fallbacks: []
+  fallbacks:
+    - gpt-4o: ["vibe-deep", "cloud-gemini-flash", "cloud-gemini-argon"]
+    - gpt-4o-mini: ["vibe-deep", "cloud-gemini-flash", "cloud-gemini-argon"]
+    - vibe-fast: ["vibe-deep", "cloud-gemini-flash", "cloud-gemini-argon"]
+    - vibe-deep: ["vibe-fast", "cloud-gemini-flash", "cloud-gemini-argon"]
+    - vibe-research: ["cloud-gemini-flash", "cloud-gemini-argon"]
+    - cloud-gemini-flash: ["cloud-gemini-argon"]
+    - cloud-gemini-argon: ["cloud-gemini-flash"]
+  context_window_fallbacks:
+    - vibe-fast: ["vibe-deep", "cloud-gemini-flash", "cloud-gemini-argon"]
+    - vibe-deep: ["cloud-gemini-flash", "cloud-gemini-argon"]
+    - vibe-research: ["cloud-gemini-flash", "cloud-gemini-argon"]
   content_policy_fallbacks: []
   num_retries: 0

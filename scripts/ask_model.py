@@ -95,7 +95,7 @@ def query_chat_completions(api_base, api_key, model_id, messages, temperature=0.
 
     req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), headers=headers, method="POST")
     try:
-        with urllib.request.urlopen(req, timeout=300) as resp:
+        with urllib.request.urlopen(req, timeout=600) as resp:
             data = json.loads(resp.read().decode("utf-8"))
             choice = data.get("choices", [{}])[0]
             msg = choice.get("message", {})

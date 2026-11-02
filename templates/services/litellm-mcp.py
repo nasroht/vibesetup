@@ -24,7 +24,7 @@ HISTORY_SCHEMA = {
     "type": "object",
     "properties": {
         "model": {
-            "type": "string", "enum": ["vibe-fast", "vibe-deep", "vibe-research"],
+            "type": "string", "enum": ["vibe-fast", "vibe-deep", "vibe-research", "cloud-gemini-flash", "cloud-gemini-argon"],
             "default": "vibe-deep"
         },
         "messages": {
@@ -97,7 +97,7 @@ HISTORY_SCHEMA = {
 TOOLS = [
     {
         "name": "litellm_ask",
-        "description": "Stateless local text delegation to LiteLLM. Supports vibe-fast, vibe-deep and vibe-research; no automatic fallback. Does not forward native tool definitions, tool feedback or conversation history.",
+        "description": "Stateless text delegation to LiteLLM. Supports vibe-fast, vibe-deep, vibe-research, cloud-gemini-flash, and cloud-gemini-argon. Does not forward native tool definitions, tool feedback or conversation history.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -107,7 +107,7 @@ TOOLS = [
                 },
                 "model": {
                     "type": "string",
-                    "enum": ["vibe-fast", "vibe-deep", "vibe-research"],
+                    "enum": ["vibe-fast", "vibe-deep", "vibe-research", "cloud-gemini-flash", "cloud-gemini-argon"],
                     "default": "vibe-deep",
                     "description": "Which virtual model tier on LiteLLM to route to."
                 },
@@ -273,9 +273,12 @@ def call_tavily_search(query: str, search_depth: str = "advanced", max_results: 
         return "\n\n".join(lines)
 
 
+SUPPORTED_MODELS = ("vibe-fast", "vibe-deep", "vibe-research", "cloud-gemini-flash", "cloud-gemini-argon")
+
+
 def call_litellm_chat(prompt: str, model: str = "vibe-deep", system: str = "") -> str:
-    if model not in ("vibe-fast", "vibe-deep", "vibe-research"):
-        raise ValueError("Local-only text bridge refuses this model; no request sent")
+    if model not in SUPPORTED_MODELS:
+        raise ValueError("Unsupported model requested; no request sent")
     messages = []
     if system:
         messages.append({"role": "system", "content": system})
@@ -297,7 +300,7 @@ def call_litellm_chat(prompt: str, model: str = "vibe-deep", system: str = "") -
         },
         method="POST"
     )
-    with urllib.request.urlopen(req, timeout=120) as resp:
+    with urllib.request.urlopen(req, timeout=600) as resp:
         data = json.loads(resp.read().decode("utf-8"))
         content = data["choices"][0]["message"]["content"]
         if not isinstance(content, str):
@@ -373,7 +376,7 @@ def call_litellm_history(arguments: dict) -> str:
         headers={"Content-Type": "application/json", "Authorization": f"Bearer {API_KEY}"},
         method="POST"
     )
-    with urllib.request.urlopen(req, timeout=120) as resp:
+    with urllib.request.urlopen(req, timeout=600) as resp:
         data = json.loads(resp.read().decode("utf-8"))
     choice = data["choices"][0]
     message = choice["message"]

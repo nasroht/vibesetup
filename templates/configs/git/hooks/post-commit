@@ -1,0 +1,8 @@
+#!/bin/sh
+REPO_ROOT="C:/Users/nasroht/Documents/Projects GH/vibesetup"
+RENDERER="C:/Users/nasroht/Documents/Projects GH/vibesetup/scripts/render_configs.py"
+COMMIT_ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
+[ "$COMMIT_ROOT" = "$REPO_ROOT" ] || exit 0
+if git diff-tree -r --no-commit-id --name-only HEAD | grep -E '^(templates|config|scripts)/' >/dev/null 2>&1; then
+    python "$RENDERER" --deploy
+fi

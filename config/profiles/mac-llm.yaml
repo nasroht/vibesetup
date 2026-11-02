@@ -1,0 +1,42 @@
+name: mac-llm
+role: brain_gateway
+os: macos
+tailscale_ip: 100.105.134.125
+hardware:
+  architecture: "Apple Silicon (M2 Pro)"
+  unified_memory_mb: 32768
+  wired_limit_mb: 28672
+models:
+  primary:
+    name: vibe-deep
+    identifier: "qwen3-coder-30b-a3b-instruct-mlx"
+    type: moe
+    total_params: 30.5B
+    active_params: 3.3B
+    context_length: 24576 # 24k: 32k grew the MLX worker to ~29 GB and caused Metal OOM on 32 GB
+    parallel: 1 # Single-user setup: each extra slot costs ~4.8 GB at 48k context
+    port: 1234
+    stream_timeout: 180
+    timeout: 300
+  research:
+    name: vibe-research
+    identifier: "endless-frontier_bigbang-v1"
+    type: dense
+    quant: "q4"
+    context_length: 24576 # Match the dispatcher's bounded research load; avoid 32k unified-memory OOM risk
+    parallel: 1
+    port: 1234
+    stream_timeout: 75
+    timeout: 3600
+    swap_mode: "jit"
+  embedding:
+    name: vibe-embed
+    identifier: "text-embedding-nomic-embed-text-v1.5"
+    port: 1234
+features:
+  primary_gateway: true
+  standby_gateway: false
+  vram_guard: false
+  wired_limit_daemon: true
+  idle_app_guard: true
+  battery_limit_percent: 80

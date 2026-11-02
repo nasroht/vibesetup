@@ -1,0 +1,77 @@
+[
+  {
+    "path": "bootstrap.sh",
+    "passed": true,
+    "error": null
+  },
+  {
+    "path": "iac/macos/defaults.sh",
+    "passed": true,
+    "error": null
+  },
+  {
+    "path": "iac/macos/setup.sh",
+    "passed": true,
+    "error": null
+  },
+  {
+    "path": "scripts/prepare-commit-msg",
+    "passed": true,
+    "error": null
+  },
+  {
+    "path": "templates/configure-macos-keyboard.sh",
+    "passed": true,
+    "error": null
+  },
+  {
+    "path": "templates/git/hooks/pre-commit",
+    "passed": true,
+    "error": null
+  },
+  {
+    "path": "templates/git/hooks/pre-push",
+    "passed": true,
+    "error": null
+  },
+  {
+    "path": "templates/git/hooks/prepare-commit-msg",
+    "passed": true,
+    "error": null
+  },
+  {
+    "path": "templates/idle-app-guard.sh",
+    "passed": true,
+    "error": null
+  },
+  {
+    "path": "templates/raycast-cheatsheet.sh",
+    "passed": true,
+    "error": null
+  },
+  {
+    "path": "templates/start-ai-gateway.sh",
+    "passed": true,
+    "error": null
+  },
+  {
+    "path": "templates/vibe-notify.sh",
+    "passed": true,
+    "error": null
+  },
+  {
+    "path": "templates/vibe-search.sh",
+    "passed": true,
+    "error": null
+  },
+  {
+    "path": "templates/vibe-swap-mode.sh",
+    "passed": true,
+    "error": null
+  },
+  {
+    "path": "templates/vibe-sync.sh",
+    "passed": true,
+    "error": null
+  }
+]

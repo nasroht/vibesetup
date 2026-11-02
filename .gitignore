@@ -23,6 +23,9 @@ Thumbs.db
 
 __pycache__/
 *.pyc
+*.egg-info/
+build/
+dist/
 
 # Reproducible local test output (keep benchmark runs, oracles and journals).
 .pytest_cache/
@@ -44,13 +47,16 @@ scripts/Sync-GDriveToLocal.ps1
 # VibeSetup - Generated audit execution data
 # ==========================================================
 
-/cleanup-audit-local/raw/
-/cleanup-audit-local/chunks/
-/cleanup-audit-local/current-batch.json
-/cleanup-audit-local/audit.lock
+/archive/cleanup-audit-local/raw/
+/archive/cleanup-audit-local/chunks/
+/archive/cleanup-audit-local/current-batch.json
+/archive/cleanup-audit-local/audit.lock
 
 # Internal chunk-controller state
-/cleanup-audit-local/CHUNK_MANIFEST.json
+/archive/cleanup-audit-local/CHUNK_MANIFEST.json
+/archive/cleanup-audit-local/findings/
+/archive/cleanup-audit-local/AUDIT_PROGRESS_V2.json
+/archive/cleanup-audit-local/controller-v2.lock
 
 
 # ==========================================================
@@ -66,6 +72,12 @@ scripts/Sync-GDriveToLocal.ps1
 # ==========================================================
 
 /.audit-report.json
+
+# ==========================================================
+# VibeSetup - Archived Historical Benchmark & Evaluation Runs
+# ==========================================================
+/archive/overnight/
+/archive/backups/
 
 # Transient worker state
 /LLM_Tasks/claims/

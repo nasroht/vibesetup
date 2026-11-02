@@ -33,7 +33,7 @@ Case 'abandoned mutex requires durable reconciliation' {
     Assert-Admission ($fake.disposed -and $fake.released) 'Abandoned handle leaked'
 }
 Case 'create-new durable intent rejects owner overwrite' {
-    $path=Join-Path "$PSScriptRoot/../overnight/architecture-confidence/evidence" ('admission-fixture-'+[guid]::NewGuid()+'.json')
+    $path=Join-Path "$PSScriptRoot/../archive/overnight/architecture-confidence/evidence" ('admission-fixture-'+[guid]::NewGuid()+'.json')
     try {
         $intent=New-GuardLaunchIntent -Path $path -Owner 'fixture-owner'
         try {New-GuardLaunchIntent -Path $path -Owner 'foreign';throw 'Intent overwrite allowed'}

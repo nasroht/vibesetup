@@ -113,7 +113,7 @@ $script:Loop=$tree.Find({param($n) $n -is [System.Management.Automation.Language
 $journalFunction=$tree.Find({param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Save-GuardRecoveryJournal'},$true)
 Invoke-Expression $journalFunction.Extent.Text
 Run-Case 'durable journal restart gate and verified completion' {
-    $RecoveryJournal=Join-Path "$PSScriptRoot/../overnight/architecture-confidence/evidence" ('guard-journal-fixture-'+[guid]::NewGuid()+'.json')
+    $RecoveryJournal=Join-Path "$PSScriptRoot/../archive/overnight/architecture-confidence/evidence" ('guard-journal-fixture-'+[guid]::NewGuid()+'.json')
     try {
         Save-GuardRecoveryJournal 'STARTED' $cfg
         $record=Get-Content -LiteralPath $RecoveryJournal -Raw | ConvertFrom-Json

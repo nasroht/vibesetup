@@ -28,7 +28,7 @@ def category(name):
         return 'HISTORICAL', 'Legacy manual/archived-node utility; retain path because external use is unverified'
     if name.startswith(('docs/archive/', 'backups/', 'inventory/archive/')):
         return 'HISTORICAL', 'Historical reference or rollback material; retain'
-    if name.startswith('overnight/'):
+    if name.startswith(('overnight/', 'archive/overnight/')):
         return 'HISTORICAL', 'Completed investigation, reproduction or recovery evidence; paths remain stable'
     return 'ACTIVE', 'Current source/configuration/documentation; no runtime usage inferred'
 
@@ -55,7 +55,7 @@ def collect():
         if data:
             duplicates[digest].append(name)
         # Generated/model-produced fixture Python is evidence, not repository source.
-        fixture = name.startswith('overnight/final-evaluation/') and (
+        fixture = name.startswith(('overnight/final-evaluation/', 'archive/overnight/final-evaluation/')) and (
             any(part.startswith(('fixtures', *SCRATCH)) for part in p.relative_to(ROOT).parts)
             or '/runs/' in name or '/oracle-work/' in name)
         if p.suffix == '.py' and kind != 'GENERATED' and not fixture:
@@ -74,7 +74,7 @@ def collect():
         name = r['path']; p = ROOT / name
         if p.suffix not in TEXT or r.get('bytes', 0) > 1_000_000:
             continue
-        if name.startswith('overnight/') and p.suffix not in ('.py', '.md'):
+        if name.startswith(('overnight/', 'archive/overnight/')) and p.suffix not in ('.py', '.md'):
             continue
         if any(part.startswith(('fixtures', *SCRATCH)) for part in p.parts) or '/runs/' in name or '/oracle-work/' in name:
             continue

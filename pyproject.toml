@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vibesetup"
+version = "0.2.0"
+description = "A private, production-engineered, local-first AI workshop for coding, creativity, and autonomous work."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "pyyaml>=6.0",
+]
+
+[project.scripts]
+vibe-sync = "vibesetup.tools.sync:main"
+vibe-search = "vibesetup.tools.search:main"
+vibe-notify = "vibesetup.tools.notify:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

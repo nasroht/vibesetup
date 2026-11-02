@@ -12,7 +12,7 @@ class GuardBundleTests(unittest.TestCase):
     def test_generated_miniwin_wrapper_delegates_and_fails_closed(self):
         tree = ast.parse((ROOT / 'scripts/render_configs.py').read_text(encoding='utf-8'))
         fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == 'render_vram_guard')
-        with tempfile.TemporaryDirectory(dir=ROOT / 'overnight/architecture-confidence/evidence') as tmp:
+        with tempfile.TemporaryDirectory(dir=ROOT / 'archive/overnight/architecture-confidence/evidence') as tmp:
             ns = {'os': os, 'TEMPLATES_DIR': tmp}
             exec(compile(ast.Module(body=[fn], type_ignores=[]), 'isolated-guard-renderer', 'exec'), ns)
             ns['render_vram_guard']({'name': 'miniwin'})

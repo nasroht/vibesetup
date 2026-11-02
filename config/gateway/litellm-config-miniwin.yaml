@@ -1,0 +1,104 @@
+# ==============================================================================
+# LiteLLM Standby Gateway Configuration (miniwin - Windows RTX 5080 node)
+# Mirror of mac-llm gateway for zero-single-point-of-failure redundancy.
+# ==============================================================================
+
+model_list:
+  # Tier 1: Ultra-fast 14B on local RTX 5080
+  - model_name: vibe-fast
+    litellm_params:
+      model: openai/qwen3-14b
+      api_base: "http://127.0.0.1:1234/v1"
+      api_key: lm-studio
+      stream_timeout: 15
+      timeout: 45
+      max_retries: 0
+      max_input_tokens: 24576
+      extra_body:
+        reasoning_effort: none  # Qwen3: disable thinking for low-latency vibe-fast
+
+  # Tier 2: Deep 30B MoE on MacBook M2 Pro via Tailscale
+  - model_name: vibe-deep
+    litellm_params:
+      model: openai/qwen3-coder-30b-a3b-instruct-mlx
+      api_base: "http://mac-llm:1234/v1"
+      api_key: lm-studio
+      stream_timeout: 45
+      timeout: 120
+      max_retries: 1
+      max_input_tokens: 32768
+
+  # Cloud Safety Net 1: Gemini 3.8 Flash (Free Tier: 20 RPD per model pool)
+  - model_name: cloud-gemini-flash
+    litellm_params:
+      model: gemini/gemini-3.8-flash
+      api_key: os.environ/GEMINI_API_KEY
+      timeout: 30
+      max_retries: 0
+
+  # Cloud Safety Net 2: Gemini 3.7 Flash
+  - model_name: cloud-gemini-flash-37
+    litellm_params:
+      model: gemini/gemini-3.7-flash
+      api_key: os.environ/GEMINI_API_KEY
+      timeout: 30
+      max_retries: 0
+
+  # Cloud Safety Net 3: Gemini 3.6 Flash
+  - model_name: cloud-gemini-flash-36
+    litellm_params:
+      model: gemini/gemini-3.6-flash
+      api_key: os.environ/GEMINI_API_KEY
+      timeout: 30
+      max_retries: 0
+
+  # Cloud Safety Net 4: Gemini 3.5 Flash
+  - model_name: cloud-gemini-flash-35
+    litellm_params:
+      model: gemini/gemini-3.5-flash
+      api_key: os.environ/GEMINI_API_KEY
+      timeout: 30
+      max_retries: 0
+
+  # Cloud Safety Net 5: Gemini 4 Argon (Paid Tier)
+  - model_name: cloud-gemini-argon
+    litellm_params:
+      model: gemini/gemini-4-argon
+      api_key: os.environ/GEMINI_API_KEY
+      timeout: 30
+      max_retries: 0
+
+  # Local Embeddings (Nomic Embed Text v1.5 on miniwin)
+  - model_name: vibe-embed
+    litellm_params:
+      model: openai/text-embedding-nomic-embed-text-v1.5
+      api_base: "http://127.0.0.1:1234/v1"
+      api_key: lm-studio
+
+general_settings:
+  master_key: litellm-local
+  dangerously_permit_weak_or_unset_master_key: true
+  public_routes: ["/health", "/health/readiness", "/health/liveliness"]
+
+litellm_settings:
+  request_timeout: 120
+  enable_pre_call_checks: false
+  max_budget: 15.0
+  budget_duration: 30d
+
+router_settings:
+  allowed_fails: 1
+  cooldown_time: 60
+  model_group_alias:
+    gpt-4o: vibe-fast
+    gpt-4o-mini: vibe-fast
+  fallbacks:
+    - vibe-fast: ["vibe-deep", "cloud-gemini-flash", "cloud-gemini-flash-37", "cloud-gemini-flash-36", "cloud-gemini-flash-35"]
+    - vibe-deep: ["cloud-gemini-flash", "cloud-gemini-flash-37", "cloud-gemini-flash-36", "cloud-gemini-flash-35"]
+    - cloud-gemini-argon: ["cloud-gemini-flash", "cloud-gemini-flash-37", "cloud-gemini-flash-36", "cloud-gemini-flash-35"]
+    - cloud-gemini-flash: ["cloud-gemini-flash-37", "cloud-gemini-flash-36", "cloud-gemini-flash-35"]
+    - cloud-gemini-flash-37: ["cloud-gemini-flash-36", "cloud-gemini-flash-35"]
+    - cloud-gemini-flash-36: ["cloud-gemini-flash-35"]
+  context_window_fallbacks:
+    - vibe-fast: ["vibe-deep", "cloud-gemini-flash", "cloud-gemini-flash-37", "cloud-gemini-flash-36", "cloud-gemini-flash-35"]
+    - vibe-deep: ["cloud-gemini-flash", "cloud-gemini-flash-37", "cloud-gemini-flash-36", "cloud-gemini-flash-35"]

@@ -6,7 +6,7 @@ import sys
 import unittest
 
 ROOT=Path(__file__).resolve().parents[1]
-path=ROOT/'overnight/architecture-confidence/image-coordination-002/reference_policy.py'
+path=ROOT/'archive/overnight/architecture-confidence/image-coordination-002/reference_policy.py'
 spec=importlib.util.spec_from_file_location('image_coordination_reference',path)
 ref=importlib.util.module_from_spec(spec);sys.modules[spec.name]=ref;spec.loader.exec_module(ref)
 

@@ -1,3 +1,10 @@
+#!/usr/bin/env pwsh
+<#
+.SYNOPSIS
+    Sovereign AI Mesh - Notification Dispatcher (Windows compatibility shim)
+.DESCRIPTION
+    Delegates to canonical vibesetup.tools.notify module.
+#>
 [CmdletBinding()]
 param(
     [Parameter(Position = 0)]
@@ -10,25 +17,4 @@ param(
     [int]$Sync = 1
 )
 
-# 1. Local Windows Toast Notification (WinRT Native)
-try {
-    [Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null
-    $template = [Windows.UI.Notifications.ToastTemplateType]::ToastText02
-    $xml = [Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent($template)
-    $textNodes = $xml.GetElementsByTagName("text")
-    $textNodes[0].AppendChild($xml.CreateTextNode($Title)) | Out-Null
-    $textNodes[1].AppendChild($xml.CreateTextNode($Message)) | Out-Null
-    $toast = [Windows.UI.Notifications.ToastNotification]::new($xml)
-    $notifier = [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier("Sovereign.AI.Mesh")
-    $notifier.Show($toast)
-} catch {
-    [System.Media.SystemSounds]::Asterisk.Play()
-}
-
-# 2. Forward to Mac Gateway if requested
-if ($Sync -eq 1) {
-    Start-Job -ScriptBlock {
-        param($t, $m)
-        ssh -o ConnectTimeout=2 -o BatchMode=yes mac "~/.local/bin/vibe-notify.sh '$t' '$m' 'Glass' 0" 2>$null
-    } -ArgumentList $Title, $Message | Out-Null
-}
+python -m vibesetup.tools.notify $Title $Message --sync $Sync

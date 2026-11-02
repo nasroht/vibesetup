@@ -1,0 +1,44 @@
+{
+  "python_security_unit_tests": {
+    "count": 25,
+    "result": "passed"
+  },
+  "renderer_limits_unit_test": {
+    "count": 1,
+    "result": "passed"
+  },
+  "results_resume_unit_test": {
+    "count": 1,
+    "result": "passed"
+  },
+  "powershell_mock_launcher": "passed; process/COM/task effects mocked",
+  "powershell_syntax": {
+    "files": 35,
+    "failed": 0
+  },
+  "shell_syntax": {
+    "files": 15,
+    "failed": 0,
+    "runtime": "existing Git Bash, -n only"
+  },
+  "configuration_parse": {
+    "files": 11,
+    "failed": 0,
+    "formats": [
+      "JSON",
+      "TOML",
+      "plist"
+    ]
+  },
+  "literal_reference_validation": {
+    "references": 46,
+    "missing": 0
+  },
+  "checker_write_guards": {
+    "cases": 3,
+    "passed": 3
+  },
+  "yaml_schema": "not run:PyYAML unavailable; no installation",
+  "gui_and_live_checks": "not run:unchanged GUI and runtime operations outside housekeeping scope",
+  "initial_ignore_probe": "failed due Windows text-mode CRLF; corrected NUL-delimited binary input passed"
+}

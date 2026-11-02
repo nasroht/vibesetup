@@ -1,0 +1,22 @@
+{
+  "entries": [
+    {
+      "original": "CODEX_REPORT.md",
+      "destination": "docs/archive/2026-10-29-final-evaluation/CODEX_REPORT.md",
+      "sha256": "ebf26e5055881fd05164aac0f3aed58d2b7da4f21d3a3cc0b5802b52cbca8d9c",
+      "action": "archive_copy_before_overwriting_latest_report"
+    }
+  ],
+  "actual_moves": [],
+  "deletions": [],
+  "allowed_original_changes": [
+    ".gitignore",
+    "README.md",
+    "OPERATIONS.md",
+    "STATUS.md",
+    "CODEX_REPORT.md",
+    "scripts/check_repository.py",
+    "ARCHITECTURE.md"
+  ],
+  "reason": "Historical utilities retain paths; no source/evidence movement is justified by static references alone."
+}

@@ -1,0 +1,16 @@
+{
+  "original_files_preserved_without_changes": 1956,
+  "unexpected_changes": [],
+  "missing_originals": [],
+  "protected_agents": {
+    "AGENTS.md": "b11f763f414792db17802735212ceda32c80af0be4bf4c8910c548c0cc5a2174",
+    "overnight/client-deep-windows/AGENTS.md": "f5cc0ee9032567c35aa0ef3b7af26af9b943a17f4fb35159a3f0fcaf36040665",
+    "overnight/client-fast/AGENTS.md": "f5cc0ee9032567c35aa0ef3b7af26af9b943a17f4fb35159a3f0fcaf36040665"
+  },
+  "archives_verified": {
+    "docs/archive/2026-10-29-final-evaluation/CODEX_REPORT.md": true
+  },
+  "head_unchanged": true,
+  "original_dirty_paths_retained": true,
+  "scope": "All original worktree files except explicit documentation/ignore/checker edits; includes ignored files and all evaluation evidence."
+}

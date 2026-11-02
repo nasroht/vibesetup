@@ -1,0 +1,46 @@
+[
+  {
+    "path": "eval/tasks.json",
+    "passed": true
+  },
+  {
+    "path": "iac/macos/launchd/com.vibesetup.ai-gateway.plist",
+    "passed": true
+  },
+  {
+    "path": "iac/macos/launchd/com.vibesetup.iogpu-wired-limit.plist",
+    "passed": true
+  },
+  {
+    "path": "iac/windows/scoop-manifest.json",
+    "passed": true
+  },
+  {
+    "path": "templates/cheatsheet.json",
+    "passed": true
+  },
+  {
+    "path": "templates/com.vibesetup.idle-app-guard.plist",
+    "passed": true
+  },
+  {
+    "path": "templates/com.vibesetup.model-dispatcher.plist",
+    "passed": true
+  },
+  {
+    "path": "templates/guard.miniwin.json",
+    "passed": true
+  },
+  {
+    "path": "templates/opencode.json",
+    "passed": true
+  },
+  {
+    "path": "templates/starship.toml",
+    "passed": true
+  },
+  {
+    "path": "templates/windows-terminal-settings.json",
+    "passed": true
+  }
+]

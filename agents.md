@@ -12,7 +12,7 @@ VibeSetup is a private, production-quality, local-first AI development and creat
 
 ## Work and authorization
 
-- Start from `README.md`, `ARCHITECTURE.md`, `OPERATIONS.md`, `STATUS.md`, and the latest relevant checkpoint. Verify current state before asserting deployment facts; historical reports are not current proof.
+- Start from `README.md`, `ARCHITECTURE.md`, `OPERATIONS.md`, `docs/status.md`, and the latest relevant checkpoint. Verify current state before asserting deployment facts; historical reports are not current proof.
 - During bootstrap, Codex/cloud work is owner-initiated and individually scoped. Local tasks may run unattended only after worker ownership, isolation, testing, checkpointing and rollback gates pass. No automatic cloud use, including free routes.
 - Work on isolated branches/worktrees for development. Keep commits small and attributable; don't merge, restart services or deploy until the specific project's current policy permits it. Owner-facing morning summaries must link changes, tests and rollback.
 - Keep the image, guard, LM Studio, Open WebUI, Tailscale/SSH and other live services operational unless an authorized, bounded task explicitly coordinates them. Do not assume that network binding alone proves access control.

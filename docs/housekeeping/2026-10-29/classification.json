@@ -1,0 +1,88 @@
+{
+  "candidates": [
+    {
+      "path": "scripts/update_task_robust.ps1",
+      "classification": "HISTORICAL",
+      "purpose": "Manual legacy OpenWebUI user-task repair using PowerShell5.1, fixed path and999restarts",
+      "references": [],
+      "decision": "Retain stable path; repository callers absent, external/manual use unverified. Not equivalent to SYSTEM boot-task template; do not run."
+    },
+    {
+      "path": "templates/vram-guard-win-aux.ps1",
+      "classification": "HISTORICAL",
+      "purpose": "Generated RTX3080Ti guard for archived win-aux inventory",
+      "references": [],
+      "decision": "Retain for archived-node reproducibility; renderer constructs guard filenames dynamically and may reproduce this file."
+    },
+    {
+      "path": "scripts/install_git_hooks.py",
+      "classification": "ACTIVE",
+      "purpose": "Manual hook installer preferring templates with scripts fallback",
+      "references": [],
+      "decision": "Retain; no repository caller does not imply obsolete. Execution changes global Git settings and is out of scope."
+    },
+    {
+      "path": "scripts/prepare-commit-msg* and templates/git/hooks/prepare-commit-msg*",
+      "classification": "ACTIVE",
+      "purpose": "Identical hook payloads in preferred deployment and compatibility-fallback locations",
+      "decision": "Retain duplicates; installer explicitly depends on both locations (scripts/install_git_hooks.py)."
+    },
+    {
+      "path": "templates/vibe-image.ps1 and templates/vibe-img.ps1",
+      "classification": "ACTIVE",
+      "purpose": "Legacy direct FLUX preemption runner versus current image CLI wrapper",
+      "decision": "Retain both: render_configs.py deploys both; current API/Mac/GUI use vibe-img. Do not consolidate behavior during housekeeping."
+    },
+    {
+      "path": "overnight/*.py and overnight/architecture_acceptance/*.py",
+      "classification": "HISTORICAL",
+      "purpose": "Completed diagnostic/benchmark utilities and offline regression tests",
+      "decision": "Retain paths; sys.path/ROOT calculations, imports and reports depend on location. Some utilities contact services; never broadly execute."
+    },
+    {
+      "path": "overnight/final-evaluation/",
+      "classification": "HISTORICAL",
+      "purpose": "Completed final comparison, frozen sources/oracle, immutable cases, exact recovery journals and manifests",
+      "decision": "Preserve every original byte and path, including failed preflight/output evidence. No benchmark execution."
+    },
+    {
+      "path": "overnight/final-evaluation/{runner,budget,ceiling}-control-*/",
+      "classification": "GENERATED",
+      "purpose": "Disposable offline unit-control copies, separate from actual scored runs and oracle-work",
+      "decision": "Ignore future/untracked copies; preserve all existing copies and hashes. Do not delete automatically."
+    },
+    {
+      "path": "**/__pycache__/*.pyc",
+      "classification": "SAFE-TO-REMOVE",
+      "purpose": "Regenerable Python bytecode, already ignored",
+      "decision": "No deletion performed; source/evidence unaffected. Classification is not an automatic cleanup action."
+    },
+    {
+      "path": "overnight/progress.md and overnight/baseline.md",
+      "classification": "HISTORICAL",
+      "purpose": "Dated chronological evidence and initial runtime snapshot",
+      "decision": "Retain because PLAN.md and results reference these paths. Current decisions belong in STATUS.md; do not rewrite history."
+    },
+    {
+      "path": "eval/results.md, PLAN.md, FINAL_EVALUATION_PLAN.md, ARCHITECTURE_ACCEPTANCE.md",
+      "classification": "HISTORICAL",
+      "purpose": "Completed plans/measurements and production acceptance evidence",
+      "decision": "Retain active paths for references, resume and reproducibility. Acceptance remains authoritative for recorded defects."
+    },
+    {
+      "path": "backups/VibeSetup-Hyprland-Workspaces-20261028.xml",
+      "classification": "HISTORICAL",
+      "purpose": "Recovery export of an abandoned task",
+      "decision": "Retain rollback evidence; do not restore the abandoned task."
+    },
+    {
+      "path": "all AGENTS.md/agents.md",
+      "classification": "ACTIVE",
+      "purpose": "Protected agent instructions, including nested fixture copies",
+      "decision": "Never modify/move/rename/delete; even identical nested copies retained."
+    }
+  ],
+  "runtime_usage_verified": false,
+  "source_deletions": 0,
+  "source_moves": 0
+}

@@ -12,7 +12,7 @@ w=importlib.util.module_from_spec(spec);spec.loader.exec_module(w)
 
 class WorkerReactivationTests(unittest.TestCase):
     def setUp(self):
-        self.tmp=tempfile.TemporaryDirectory(dir=ROOT/'overnight/architecture-confidence/scheduler')
+        self.tmp=tempfile.TemporaryDirectory(dir=ROOT/'archive/overnight/architecture-confidence/scheduler')
         self.home=Path(self.tmp.name)
     def tearDown(self):self.tmp.cleanup()
     def test_explicit_new_generation_unblocks_prior_denial(self):

@@ -1,0 +1,17 @@
+{
+  "status": "COMPLETE",
+  "scope": "Repository housekeeping only",
+  "original_protected_files_unchanged": 1956,
+  "original_paths_missing": 0,
+  "agents_unchanged": 3,
+  "new_markdown_reports": 0,
+  "source_or_evidence_moves": 0,
+  "files_deleted": 0,
+  "git_tracked_paths": 101,
+  "final_files": 1976,
+  "active_links_valid": true,
+  "authored_python_syntax_valid": true,
+  "benchmarks_or_downloads_or_service_actions": 0,
+  "report": "CODEX_REPORT.md",
+  "old_evaluation_report_archive": "docs/archive/2026-10-29-final-evaluation/CODEX_REPORT.md"
+}

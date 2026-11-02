@@ -25,7 +25,7 @@ Windows CIM reports~61.55GiB visible system memory; inventory still says32GiB. D
 
 ## Confidence boundaries
 
-[Acceptance](ARCHITECTURE_ACCEPTANCE.md) distinguishes live tests, deterministic mocks and untested behavior. Native tools, history, file editing/testing, streaming, owned-session cancellation and local errors worked through both coding paths. Dispatcher leases now cover complete streams; readiness and bounded recovery fail closed. Live same-model queueing and mocked cross-model exclusion passed. Actual Mac model-reload/fault recovery under the repaired dispatcher remains untested.
+[Acceptance](docs/architecture-acceptance.md) distinguishes live tests, deterministic mocks and untested behavior. Native tools, history, file editing/testing, streaming, owned-session cancellation and local errors worked through both coding paths. Dispatcher leases now cover complete streams; readiness and bounded recovery fail closed. Live same-model queueing and mocked cross-model exclusion passed. Actual Mac model-reload/fault recovery under the repaired dispatcher remains untested.
 
 Auxiliary title generation can use fast during a deep session; it is separate from coding inference. Scored fixtures supplied explicit titles. Direct context probes intentionally bypassed OpenCode/LiteLLM/dispatcher. The temporary `vibe-eval-local` route and client catalog entries were removed; production aliases were never reassigned.
 

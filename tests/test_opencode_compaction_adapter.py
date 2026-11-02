@@ -7,7 +7,7 @@ import sys
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-SPEC = importlib.util.spec_from_file_location('compaction_adapter', ROOT / 'overnight/architecture-confidence/evidence/s2-compaction-adapter-offline-008/adapter.py')
+SPEC = importlib.util.spec_from_file_location('compaction_adapter', ROOT / 'archive/overnight/architecture-confidence/evidence/s2-compaction-adapter-offline-008/adapter.py')
 a = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = a
 SPEC.loader.exec_module(a)
@@ -67,7 +67,7 @@ class CompactionAdapterTests(unittest.TestCase):
             ('POST', '/api/session/ses_owned/compact', {'id': 'msg_new', 'delivery': 'queue'}),
             ('observe', 'ses_owned', 'msg_new'), ('GET', '/api/session/ses_owned', None),
             ('recall', 'ses_owned')])
-        schema = json.loads((ROOT / 'overnight/architecture-confidence/evidence/opencode-openapi.json').read_text())
+        schema = json.loads((ROOT / 'archive/overnight/architecture-confidence/evidence/opencode-openapi.json').read_text())
         op = schema['paths']['/api/session/{sessionID}/compact']['post']
         self.assertEqual(op['operationId'], 'session.compact')
         body = op['requestBody']['content']['application/json']['schema']

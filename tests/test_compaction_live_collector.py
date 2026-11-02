@@ -1,9 +1,12 @@
 import importlib.util
+import sys
 from pathlib import Path
 import unittest
 
 ROOT=Path(__file__).resolve().parents[1]
-spec=importlib.util.spec_from_file_location('live_compaction_collector',ROOT/'overnight/architecture-confidence/evidence/s2-compaction-live-011/collector.py')
+if str(ROOT / 'scripts') not in sys.path:
+    sys.path.insert(0, str(ROOT / 'scripts'))
+spec=importlib.util.spec_from_file_location('live_compaction_collector',ROOT/'archive/overnight/architecture-confidence/evidence/s2-compaction-live-011/collector.py')
 c=importlib.util.module_from_spec(spec);spec.loader.exec_module(c)
 
 

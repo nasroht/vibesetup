@@ -1,0 +1,17 @@
+[
+  {
+    "target": "AGENTS.md",
+    "exit": 2,
+    "expected_refusal": true
+  },
+  {
+    "target": "../housekeeping-forbidden.json",
+    "exit": 2,
+    "expected_refusal": true
+  },
+  {
+    "target": "docs/housekeeping/2026-10-29/inventory-before.json",
+    "exit": 2,
+    "expected_refusal": true
+  }
+]

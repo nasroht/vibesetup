@@ -1,0 +1,5 @@
+{
+  "checked": 46,
+  "missing": [],
+  "note": "Explicit repository-path literals only; dynamic and deployed-host paths not certified."
+}

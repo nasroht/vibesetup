@@ -43,7 +43,7 @@ class SchedulerTests(unittest.TestCase):
                 w.auth_check('codex', {})
 
     def setUp(self):
-        self.tmp=tempfile.TemporaryDirectory(dir=ROOT/'overnight/architecture-confidence/scheduler')
+        self.tmp=tempfile.TemporaryDirectory(dir=ROOT/'archive/overnight/architecture-confidence/scheduler')
         self.home=Path(self.tmp.name)
         self.original=w.HOME
     def tearDown(self):

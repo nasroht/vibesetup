@@ -1,0 +1,8 @@
+{
+  "protected_probes": 26,
+  "protected_ignored": 0,
+  "scratch_files_now_ignored": 856,
+  "files_deleted": 0,
+  "files_moved": 0,
+  "initial_probe_failure": "Text-mode Windows stdin added CR to paths; corrected using NUL-delimited binary input."
+}

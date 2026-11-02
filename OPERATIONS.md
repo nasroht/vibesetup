@@ -74,7 +74,7 @@ Security/network/SSH/identity changes, image remediation, downloads/packages and
 
 ## Inspect before acting
 
-Read [agent rules](agents.md), [status](STATUS.md) and the [checkpoint](overnight/CHECKPOINT.md). Inspect Git and preserve dirty work. Never run bootstrap, deployment, hooks or mesh synchronization merely to inspect or produce a report.
+Read [agent rules](agents.md), [status](docs/status.md) and the [checkpoint](archive/overnight/CHECKPOINT.md). Inspect Git and preserve dirty work. Never run bootstrap, deployment, hooks or mesh synchronization merely to inspect or produce a report.
 
 Read-only examples: `lms ps --json`, `git status --short`, `ssh mac 'hostname'`. Use PowerShell7 for Windows automation. Never print environment secrets or raw credential-bearing configuration.
 
@@ -95,7 +95,7 @@ These are recovery instructions, not commands to run blindly. Unload only owned 
 
 Read stable [PLAN](PLAN.md), [final plan](FINAL_EVALUATION_PLAN.md), [checkpoint](overnight/CHECKPOINT.md), [results](overnight/RESULTS.md) and approval queue. Reconcile actual state. Recover an open host window first. Continue partial owned downloads after checking identity/hash/progress; never redownload verified weights or rerun completed scored case IDs. All AGENTS paths/content remain immutable, including fixture copies from earlier work.
 
-The final evaluation checkpoint is COMPLETE. Historical progress/baseline documents are dated evidence, not the current task queue. Current work belongs in STATUS.md; completed model records stay unchanged.
+The final evaluation checkpoint is COMPLETE. Historical progress/baseline documents are dated evidence, not the current task queue. Current work belongs in docs/status.md; completed model records stay unchanged.
 
 ## Separate security remediation
 

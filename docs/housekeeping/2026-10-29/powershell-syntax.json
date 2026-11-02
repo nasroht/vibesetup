@@ -1,0 +1,142 @@
+[
+  {
+    "path": "bootstrap.ps1",
+    "errors": []
+  },
+  {
+    "path": "iac/windows/setup.ps1",
+    "errors": []
+  },
+  {
+    "path": "scripts/setup_video.ps1",
+    "errors": []
+  },
+  {
+    "path": "scripts/update_task_robust.ps1",
+    "errors": []
+  },
+  {
+    "path": "scripts/update_vibe_server_task.ps1",
+    "errors": []
+  },
+  {
+    "path": "templates/Microsoft.PowerShell_profile.ps1",
+    "errors": []
+  },
+  {
+    "path": "templates/cheatsheet.ps1",
+    "errors": []
+  },
+  {
+    "path": "templates/fix-keyboard-and-accessibility.ps1",
+    "errors": []
+  },
+  {
+    "path": "templates/gpu-guard.ps1",
+    "errors": []
+  },
+  {
+    "path": "templates/manage-secrets.ps1",
+    "errors": []
+  },
+  {
+    "path": "templates/register-open-webui-task.ps1",
+    "errors": []
+  },
+  {
+    "path": "templates/run-comfyui.ps1",
+    "errors": []
+  },
+  {
+    "path": "templates/run-open-webui.ps1",
+    "errors": []
+  },
+  {
+    "path": "templates/run-vibe-server.ps1",
+    "errors": []
+  },
+  {
+    "path": "templates/start-ai-gateway.ps1",
+    "errors": []
+  },
+  {
+    "path": "templates/start-comfyui.ps1",
+    "errors": []
+  },
+  {
+    "path": "templates/start-open-webui.ps1",
+    "errors": []
+  },
+  {
+    "path": "templates/start-vibe-server.ps1",
+    "errors": []
+  },
+  {
+    "path": "templates/vibe-gui.ps1",
+    "errors": []
+  },
+  {
+    "path": "templates/vibe-image.ps1",
+    "errors": []
+  },
+  {
+    "path": "templates/vibe-img.ps1",
+    "errors": []
+  },
+  {
+    "path": "templates/vibe-notify.ps1",
+    "errors": []
+  },
+  {
+    "path": "templates/vibe-search.ps1",
+    "errors": []
+  },
+  {
+    "path": "templates/vibe-sync.ps1",
+    "errors": []
+  },
+  {
+    "path": "templates/vram-guard-miniwin.ps1",
+    "errors": []
+  },
+  {
+    "path": "templates/vram-guard-win-aux.ps1",
+    "errors": []
+  },
+  {
+    "path": "templates/vram-guard.ps1",
+    "errors": []
+  },
+  {
+    "path": "tests/gui/01-GlobalControls.Tests.ps1",
+    "errors": []
+  },
+  {
+    "path": "tests/gui/02-LocalAiControls.Tests.ps1",
+    "errors": []
+  },
+  {
+    "path": "tests/gui/03-NetworkingControls.Tests.ps1",
+    "errors": []
+  },
+  {
+    "path": "tests/gui/04-DevControls.Tests.ps1",
+    "errors": []
+  },
+  {
+    "path": "tests/gui/05-PackageManagerControls.Tests.ps1",
+    "errors": []
+  },
+  {
+    "path": "tests/gui/GuiMockHarness.psm1",
+    "errors": []
+  },
+  {
+    "path": "tests/gui/Run-GuiTests.ps1",
+    "errors": []
+  },
+  {
+    "path": "tests/security/Test-ImageLauncher.ps1",
+    "errors": []
+  }
+]

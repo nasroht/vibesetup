@@ -21,7 +21,7 @@ import tomllib
 import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
-MISSION = ROOT/'overnight/architecture-confidence'
+MISSION = ROOT/'archive/overnight/architecture-confidence'
 HOME = MISSION/'scheduler'
 MIN_CODEX_VERSION = (0, 165, 0)
 
@@ -123,7 +123,7 @@ def reconcile_owned_child(control):
     if identity != 'UNKNOWN' and terminal_event(Path(record['stdout'])):
         record['status']='TERMINAL'; record['reconciled']=now(); atomic(path, record)
         return None
-    return 'BLOCKED_OWNED_CHILD_UNRECONCILED
+    return 'BLOCKED_OWNED_CHILD_UNRECONCILED'
 
 
 def slot_for(config, timestamp):
@@ -243,13 +243,13 @@ def snapshot(unit, workspace):
     digests = {}
     inputs = workspace/'inputs'; inputs.mkdir(parents=True)
     names = unit['resources'] + [
-        'overnight/architecture-confidence/CHECKPOINT.md',
-        'overnight/architecture-confidence/state.json',
-        'overnight/architecture-confidence/operations.json',
-        'overnight/architecture-confidence/changes.json',
-        'overnight/architecture-confidence/baseline.json',
-        'overnight/architecture-confidence/results/autonomous-execution-policy.json',
-        'overnight/architecture-confidence/results/resume-backlog.json']
+        'archive/overnight/architecture-confidence/CHECKPOINT.md',
+        'archive/overnight/architecture-confidence/state.json',
+        'archive/overnight/architecture-confidence/operations.json',
+        'archive/overnight/architecture-confidence/changes.json',
+        'archive/overnight/architecture-confidence/baseline.json',
+        'archive/overnight/architecture-confidence/results/autonomous-execution-policy.json',
+        'archive/overnight/architecture-confidence/results/resume-backlog.json']
     for name in names:
         if name.startswith('runtime:'):continue
         source = (ROOT/name).resolve()

@@ -43,12 +43,17 @@ features:
 cloud:
   flash:
     name: cloud-gemini-flash
-    model: gemini/gemini-3.8-flash
+    model: openrouter/google/gemini-3.8-flash
     timeout: 90
     max_retries: 0
   argon:
     name: cloud-gemini-argon
-    model: gemini/gemini-4-argon
+    model: openrouter/google/gemini-4-argon
+    timeout: 180
+    max_retries: 0
+  sonnet:
+    name: cloud-claude-sonnet
+    model: openrouter/anthropic/claude-sonnet-4.5
     timeout: 180
     max_retries: 0
 timeouts:

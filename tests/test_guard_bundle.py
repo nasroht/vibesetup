@@ -29,7 +29,7 @@ class GuardBundleTests(unittest.TestCase):
                       if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == 'win_files' for t in n.targets))
         required = {'gpu-guard.ps1', 'guard-lifecycle.ps1', 'guard.miniwin.json', 'vram-guard.ps1'}
         self.assertTrue(required <= set(bundle))
-        setup = (ROOT / 'iac/windows/setup.ps1').read_text(encoding='utf-8')
+        setup = (ROOT / 'adapters/os-windows/setup.ps1').read_text(encoding='utf-8')
         for name in required:
             self.assertIn("'" + name + "'", setup)
             self.assertTrue((ROOT / 'templates' / name).is_file())

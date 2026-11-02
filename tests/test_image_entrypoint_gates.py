@@ -100,7 +100,7 @@ class ImageEntrypointGateTests(unittest.TestCase):
     def test_all_repository_provisioning_bundles_include_shared_guard(self):
         for filename in (
             "scripts/render_configs.py",
-            "iac/windows/setup.ps1",
+            "adapters/os-windows/setup.ps1",
             "scripts/update_vibe_server_task.ps1",
             "scripts/setup_video.ps1",
         ):

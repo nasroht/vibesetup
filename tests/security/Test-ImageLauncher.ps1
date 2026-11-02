@@ -118,7 +118,7 @@ try {
     $global:VibeImageLauncherFixture.Gate=$true; $global:VibeImageLauncherFixture.Pause=$true
     try { Invoke-Expression $loop.Extent.Text } catch { Assert-Fixture ($_.Exception.Message -eq 'fixture-pause') 'Supervisor maintenance gate failed' }
     Assert-Fixture ($global:VibeImageLauncherFixture.Runs -eq 2) 'Supervisor launched while gated'
-    foreach($file in @('templates/start-vibe-server.ps1','templates/run-vibe-server.ps1','templates/gpu-guard.ps1','iac/windows/setup.ps1','scripts/update_vibe_server_task.ps1')) {
+    foreach($file in @('templates/start-vibe-server.ps1','templates/run-vibe-server.ps1','templates/gpu-guard.ps1','adapters/os-windows/setup.ps1','scripts/update_vibe_server_task.ps1')) {
         [void][System.Management.Automation.Language.Parser]::ParseFile((Join-Path $repo $file),[ref]$tokens,[ref]$errors)
         Assert-Fixture (-not $errors.Count) "Syntax error in $file"
     }

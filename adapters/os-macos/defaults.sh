@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# iac/macos/defaults.sh
+# adapters/os-macos/defaults.sh
 # Declarative macOS system configuration for always-on clamshell AI gateway.
 # ==============================================================================
 

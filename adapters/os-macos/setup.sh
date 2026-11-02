@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# iac/macos/setup.sh
+# adapters/os-macos/setup.sh
 # Idempotent provisioning runner for macOS AI Gateway nodes.
 # ==============================================================================
 

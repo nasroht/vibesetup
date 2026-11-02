@@ -3,7 +3,7 @@
 Sovereign AI Mesh - Mac Model JIT Dispatcher & Proxy (with Coffee Mode Queuing)
 Runs on 127.0.0.1:1235 on mac-llm.
 Intercepts requests from LiteLLM (:4000) and automatically swaps between
-vibe-deep (Qwen3-Coder-30B) and vibe-research (BigBang-v1) in LM Studio (:1234).
+vibe-deep (Qwen3-14B MLX) and vibe-research (BigBang-v1) in LM Studio (:1234).
 Notifies user on queue delays (Coffee Mode) and triggers Cloud Parachute on 60s timeout.
 """
 
@@ -25,15 +25,15 @@ logger = logging.getLogger("model-dispatcher")
 LM_STUDIO_URL = "http://127.0.0.1:1234"
 DISPATCHER_PORT = 1235
 
-DEEP_MODEL_ID = "qwen3-coder-30b-a3b-instruct-mlx"
+DEEP_MODEL_ID = "qwen3-14b-mlx"
 RESEARCH_MODEL_ID = "endless-frontier_bigbang-v1"
 # Keep in sync with config/profiles/mac-llm.yaml models.primary.context_length.
-DEEP_CONTEXT_LENGTH = 24576
+DEEP_CONTEXT_LENGTH = 32768
 RESEARCH_CONTEXT_LENGTH = 24576
 
 # Max silence (seconds) from LM Studio before aborting a stream. Must stay below
 # LiteLLM's vibe-deep stream_timeout so the dispatcher, not LiteLLM, cleans up first.
-UPSTREAM_SOCK_READ_TIMEOUT = 170
+UPSTREAM_SOCK_READ_TIMEOUT = 260
 # Byte signatures LM Studio emits when MLX runs out of unified memory.
 OOM_SIGNATURES = (b"kIOGPUCommandBufferCallbackErrorOutOfMemory",)
 

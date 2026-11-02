@@ -1,0 +1,224 @@
+{
+  "Suite": "vibe-deep Candidates Scalability, Speed & Head-to-Head Comparison",
+  "Timestamp": "2026-11-02T10:24:51.8592782+01:00",
+  "TargetHost": "mac-llm",
+  "ContextProgression": "24k, 32k",
+  "Runs": [
+    {
+      "Name": "Qwen3-14B (24k Context)",
+      "ModelTag": "qwen3-14b-mlx",
+      "Identifier": "qwen3-14b-mlx",
+      "ContextLength": 24576,
+      "Tests": [
+        {
+          "ElapsedMs": 17479,
+          "HasToolCalls": true,
+          "ValidJson": true,
+          "DecodeTokPerSec": 17.5,
+          "NoThinkInArgs": true,
+          "Details": "Tool called: read_file_range, Args: {\"start_line\":1,\"end_line\":25,\"file_path\":\"src/main.py\"}",
+          "TestName": "ToolCalling",
+          "Passed": true
+        },
+        {
+          "Turn2ElapsedMs": 74351,
+          "TestName": "MultiTurnRecovery",
+          "Repaired": true,
+          "Turn1ElapsedMs": 2030,
+          "TtftMs": 1501,
+          "DecodeTokPerSec": 22.2,
+          "Passed": true
+        },
+        {
+          "FoundNeedle": true,
+          "TestName": "LongContextRetrieval",
+          "TtftMs": 162868,
+          "DecodeTokPerSec": 14.8,
+          "Passed": true,
+          "PromptChars": 57329,
+          "PrefillTokPerSec": 96.7,
+          "MemoryFreePctBefore": 66,
+          "ElapsedMs": 173131,
+          "MemoryFreePctAfter": 51,
+          "PromptTokens": 15746
+        },
+        {
+          "HasDiffHeader": true,
+          "TestName": "UnifiedDiffFormatting",
+          "ElapsedMs": 4069,
+          "DecodeTokPerSec": 22.3,
+          "HasHunk": true,
+          "Passed": true
+        }
+      ],
+      "Summary": {
+        "OomAborted": false,
+        "Total": 4,
+        "Passed": 4,
+        "ScorePct": 100.0
+      }
+    },
+    {
+      "Name": "DeepSeek-R1-Distill-14B (24k Context)",
+      "ModelTag": "deepseek-r1-distill-qwen-14b",
+      "Identifier": "deepseek-r1-14b",
+      "ContextLength": 24576,
+      "Tests": [
+        {
+          "ElapsedMs": 12976,
+          "HasToolCalls": true,
+          "ValidJson": true,
+          "DecodeTokPerSec": 14.9,
+          "NoThinkInArgs": true,
+          "Details": "Tool called: read_file_range, Args: {\"start_line\":1,\"end_line\":25,\"file_path\":\"src/main.py\"}",
+          "TestName": "ToolCalling",
+          "Passed": true
+        },
+        {
+          "Turn2ElapsedMs": 74285,
+          "TestName": "MultiTurnRecovery",
+          "Repaired": true,
+          "Turn1ElapsedMs": 38292,
+          "TtftMs": 3585,
+          "DecodeTokPerSec": 20.1,
+          "Passed": true
+        },
+        {
+          "FoundNeedle": true,
+          "TestName": "LongContextRetrieval",
+          "TtftMs": 123609,
+          "DecodeTokPerSec": 14.8,
+          "Passed": true,
+          "PromptChars": 57329,
+          "PrefillTokPerSec": 127.4,
+          "MemoryFreePctBefore": 64,
+          "ElapsedMs": 131638,
+          "MemoryFreePctAfter": 45,
+          "PromptTokens": 15743
+        },
+        {
+          "HasDiffHeader": true,
+          "TestName": "UnifiedDiffFormatting",
+          "ElapsedMs": 27024,
+          "DecodeTokPerSec": 20.8,
+          "HasHunk": true,
+          "Passed": true
+        }
+      ],
+      "Summary": {
+        "OomAborted": false,
+        "Total": 4,
+        "Passed": 4,
+        "ScorePct": 100.0
+      }
+    },
+    {
+      "Name": "Qwen3-14B (32k Context)",
+      "ModelTag": "qwen3-14b-mlx",
+      "Identifier": "qwen3-14b-mlx",
+      "ContextLength": 32768,
+      "Tests": [
+        {
+          "ElapsedMs": 13301,
+          "HasToolCalls": true,
+          "ValidJson": true,
+          "DecodeTokPerSec": 16.5,
+          "NoThinkInArgs": true,
+          "Details": "Tool called: read_file_range, Args: {\"start_line\":1,\"file_path\":\"src/main.py\",\"end_line\":25}",
+          "TestName": "ToolCalling",
+          "Passed": true
+        },
+        {
+          "Turn2ElapsedMs": 74341,
+          "TestName": "MultiTurnRecovery",
+          "Repaired": true,
+          "Turn1ElapsedMs": 2026,
+          "TtftMs": 1513,
+          "DecodeTokPerSec": 22.2,
+          "Passed": true
+        },
+        {
+          "FoundNeedle": true,
+          "TestName": "LongContextRetrieval",
+          "TtftMs": 231038,
+          "DecodeTokPerSec": 13.5,
+          "Passed": true,
+          "PromptChars": 76439,
+          "PrefillTokPerSec": 90.9,
+          "MemoryFreePctBefore": 66,
+          "ElapsedMs": 240453,
+          "MemoryFreePctAfter": 46,
+          "PromptTokens": 20996
+        },
+        {
+          "HasDiffHeader": true,
+          "TestName": "UnifiedDiffFormatting",
+          "ElapsedMs": 4307,
+          "DecodeTokPerSec": 22.3,
+          "HasHunk": true,
+          "Passed": true
+        }
+      ],
+      "Summary": {
+        "OomAborted": false,
+        "Total": 4,
+        "Passed": 4,
+        "ScorePct": 100.0
+      }
+    },
+    {
+      "Name": "DeepSeek-R1-Distill-14B (32k Context)",
+      "ModelTag": "deepseek-r1-distill-qwen-14b",
+      "Identifier": "deepseek-r1-14b",
+      "ContextLength": 32768,
+      "Tests": [
+        {
+          "ElapsedMs": 8757,
+          "HasToolCalls": true,
+          "ValidJson": true,
+          "DecodeTokPerSec": 12.3,
+          "NoThinkInArgs": true,
+          "Details": "Tool called: read_file_range, Args: {\"file_path\":\"src/main.py\",\"start_line\":1,\"end_line\":25}",
+          "TestName": "ToolCalling",
+          "Passed": true
+        },
+        {
+          "Turn2ElapsedMs": 79056,
+          "TestName": "MultiTurnRecovery",
+          "Repaired": true,
+          "Turn1ElapsedMs": 42544,
+          "TtftMs": 3182,
+          "DecodeTokPerSec": 20.2,
+          "Passed": true
+        },
+        {
+          "FoundNeedle": true,
+          "TestName": "LongContextRetrieval",
+          "TtftMs": 177360,
+          "DecodeTokPerSec": 13.0,
+          "Passed": true,
+          "PromptChars": 76439,
+          "PrefillTokPerSec": 118.4,
+          "MemoryFreePctBefore": 64,
+          "ElapsedMs": 194547,
+          "MemoryFreePctAfter": 38,
+          "PromptTokens": 20993
+        },
+        {
+          "HasDiffHeader": true,
+          "TestName": "UnifiedDiffFormatting",
+          "ElapsedMs": 24288,
+          "DecodeTokPerSec": 20.8,
+          "HasHunk": true,
+          "Passed": true
+        }
+      ],
+      "Summary": {
+        "OomAborted": false,
+        "Total": 4,
+        "Passed": 4,
+        "ScorePct": 100.0
+      }
+    }
+  ]
+}

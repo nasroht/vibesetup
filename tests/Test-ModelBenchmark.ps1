@@ -11,7 +11,7 @@
       4. Strict Output Formatting: Unified diff syntax adherence.
 
 .EXAMPLE
-    .\tests\Test-ModelBenchmark.ps1 -ModelKey "qwen3-14b-mlx" -Identifier "qwen3-14b-mlx" -ContextLength 24576 -ManageModelLoad
+    .\tests\Test-ModelBenchmark.ps1 -ModelName "qwen3-14b-mlx" -Identifier "qwen3-14b-mlx" -ContextLength 24576 -ManageModelLoad
 #>
 
 [CmdletBinding()]

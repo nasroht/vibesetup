@@ -2,7 +2,7 @@ name: Sovereign AI Vibe Coding Setup
 version: 1.0.0
 schema: v1
 models:
-  - name: vibe-deep (Qwen3-Coder-30B MLX -> Gemini)
+  - name: vibe-deep (Qwen3-14B MLX 32k -> Gemini)
     provider: openai
     model: vibe-deep
     apiBase: http://100.105.134.125:4000/v1
@@ -12,9 +12,9 @@ models:
       - edit
       - apply
     defaultCompletionOptions:
-      contextLength: 24576
+      contextLength: 32768
       temperature: 0.2
-  - name: vibe-fast (RTX 5080 14B -> Mac 30B -> Gemini)
+  - name: vibe-fast (RTX 5080 14B -> Mac 14B -> Gemini)
     provider: openai
     model: vibe-fast
     apiBase: http://100.105.134.125:4000/v1

@@ -23,16 +23,16 @@ model_list:
   # Tier 2: Deep MoE Reasoning (Apple Silicon Unified Memory via JIT Dispatcher)
   - model_name: vibe-deep
     litellm_params:
-      model: openai/qwen3-coder-30b-a3b-instruct-mlx
+      model: openai/qwen3-14b-mlx
       api_base: "http://127.0.0.1:1235/v1"
       api_key: lm-studio
-      stream_timeout: 180
-      timeout: 300
+      stream_timeout: 270
+      timeout: 360
       max_retries: 0
-      max_input_tokens: 24576
+      max_input_tokens: 32768
       max_tokens: 4096
     model_info:
-      base_model: openai/qwen3-coder-30b-a3b-instruct-mlx
+      base_model: openai/qwen3-14b-mlx
 
   # Tier 2b: Sovereign Deep Research (On-Demand JIT Swap in Unified Memory)
   - model_name: vibe-research

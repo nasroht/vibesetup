@@ -228,7 +228,7 @@ def render_continue_config(nodes):
 version: 1.0.0
 schema: v1
 models:
-  - name: vibe-deep (Qwen3-Coder-30B MLX -> Gemini)
+  - name: vibe-deep (Qwen3-14B MLX 32k -> Gemini)
     provider: openai
     model: vibe-deep
     apiBase: http://{gateway_ip}:4000/v1
@@ -240,7 +240,7 @@ models:
     defaultCompletionOptions:
       contextLength: {deep_ctx}
       temperature: 0.2
-  - name: vibe-fast (RTX 5080 14B -> Mac 30B -> Gemini)
+  - name: vibe-fast (RTX 5080 14B -> Mac 14B -> Gemini)
     provider: openai
     model: vibe-fast
     apiBase: http://{gateway_ip}:4000/v1
@@ -333,11 +333,11 @@ def render_opencode_config(nodes):
                 },
                 "models": {
                     "vibe-deep": {
-                        "name": "vibe-deep (Mac 30B MLX -> Gemini)",
+                        "name": "vibe-deep (Mac 14B MLX 32k -> Gemini)",
                         "limit": {"context": deep_ctx, "output": 4096}
                     },
                     "vibe-fast": {
-                        "name": "vibe-fast (Win 14B -> Mac 30B -> Gemini)",
+                        "name": "vibe-fast (Win 14B -> Mac 14B -> Gemini)",
                         "limit": {"context": fast_ctx, "output": 4096}
                     },
                     "vibe-research": {

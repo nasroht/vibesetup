@@ -124,7 +124,7 @@ Individual repositories—VibeSetup, ForeverAlts and future projects—own their
 
 Keep secrets, private prompts, private host/network details and raw logs out of GitHub Issues/PRs and other externally visible task metadata. Restrict Kandev access to the owner: the UI and API are privileged because workspaces can launch shell-capable CLIs.
 
-`docs/cleanup-log.md` (formerly root `CLEANUP_LOG.md`, with historical runner audit logs in `archive/cleanup-audit-local/`) remains persistent **architecture/audit working memory** for Codex, with phases, file maps and `RESUME HERE` checkpoints. It is not a task queue; proposed deletions need reachability/tests and owner review. Match agents to project and resource needs, not permanent project personalities. Codex is initially preferred for difficult planning/review; OpenCode with local models is a candidate for bounded unattended execution, subject to measured reliability.
+`docs/cleanup-log.md` (formerly root `CLEANUP_LOG.md`) remains persistent **architecture/audit working memory** for Codex, with phases, file maps and `RESUME HERE` checkpoints. It is not a task queue; proposed deletions need reachability/tests and owner review. Match agents to project and resource needs, not permanent project personalities. Codex is initially preferred for difficult planning/review; OpenCode with local models is a candidate for bounded unattended execution, subject to measured reliability.
 
 ## Preferred agent control plane: Kandev (pilot, not production acceptance)
 
@@ -208,7 +208,7 @@ Engineering readiness is not the same as public launch or a requirement for full
 
 Historical reports establish working bounded OpenCode tools/feedback, local authenticated inference, gateway/MCP acceptance, and the **Phase 3A contained image API** with generation admission closed. The owner reports a functioning separate Open WebUI image workflow. The Mac 30B model produced a Metal out-of-memory error during an OpenCode run. The local worker queue still has documented claim/liveness/retry/result-persistence defects and is **not accepted for unattended/concurrent use**. A newer acceptance document records a partial architecture ledger of **36 PASS / 7 BLOCKED** at its dated scope audit; that is not a fresh runtime probe or a declaration of overall production GO. Never overwrite older evidence or assume a planned feature works simply because it appears here.
 
-Refer to [Architecture](ARCHITECTURE.md), [Operations](OPERATIONS.md), [Status](docs/status.md), [Architecture acceptance](docs/architecture-acceptance.md), root [Agent rules](agents.md), and `archive/overnight/architecture-confidence/CHECKPOINT.md` for historical operational truth and resumption. Preserve existing services, accounts, model aliases, guards, security containment and rollback records during migration. The miniwin guard's hidden-window startup change is recorded in current operating docs and was tested in a running session, not across reboot.
+Refer to [Architecture](ARCHITECTURE.md), [Operations](OPERATIONS.md), [Status](docs/status.md), [Architecture acceptance](docs/architecture-acceptance.md), and root [Agent rules](agents.md) for current operational truth and system policies. Preserve existing services, accounts, model aliases, guards, security containment and rollback records during migration. The miniwin guard's hidden-window startup change is recorded in current operating docs and was tested in a running session, not across reboot.
 
 ## Next practical milestone
 

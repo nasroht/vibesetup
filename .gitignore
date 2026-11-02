@@ -44,22 +44,6 @@ htmlcov/
 scripts/Sync-GDriveToLocal.ps1
 
 # ==========================================================
-# VibeSetup - Generated audit execution data
-# ==========================================================
-
-/archive/cleanup-audit-local/raw/
-/archive/cleanup-audit-local/chunks/
-/archive/cleanup-audit-local/current-batch.json
-/archive/cleanup-audit-local/audit.lock
-
-# Internal chunk-controller state
-/archive/cleanup-audit-local/CHUNK_MANIFEST.json
-/archive/cleanup-audit-local/findings/
-/archive/cleanup-audit-local/AUDIT_PROGRESS_V2.json
-/archive/cleanup-audit-local/controller-v2.lock
-
-
-# ==========================================================
 # VibeSetup - Temporary experiments and execution artifacts
 # ==========================================================
 

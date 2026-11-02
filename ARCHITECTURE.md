@@ -1,6 +1,6 @@
 # VibeSetup architecture
 
-Current reconciliation: 2026-10-30. The four-stage architecture-confidence mission is **PARTIAL**. Some scheduled capabilities are blocked by SSH configuration visibility and PowerShell script policy; these are not blanket blockers for all work. Both production model assignments are preserved. Resume from [the mission checkpoint](archive/overnight/architecture-confidence/CHECKPOINT.md). Historical benchmark conclusions remain unchanged in their original evidence.
+Current reconciliation: 2026-10-30. The four-stage architecture-confidence mission is **PARTIAL**. Some scheduled capabilities are blocked by SSH configuration visibility and PowerShell script policy; these are not blanket blockers for all work. Both production model assignments are preserved. Historical benchmark conclusions and evaluation logs remain preserved in the archive.
 
 ## Coding paths — historical acceptance plus current deployment deltas
 
@@ -55,4 +55,4 @@ flowchart LR
   R -. allowed deployment after acceptance .-> D
 ```
 
-Codex scheduler inference itself uses ChatGPT subscription, not a LiteLLM model alias. Local MCP/OpenCode delegation must be tested separately; no measured cloud-credit savings are claimed. Complete end-to-end workflow acceptance and practical image/coding coexistence remain pending. Evidence is under `archive/overnight/architecture-confidence/evidence/four-stage-*` and `archive/overnight/architecture-confidence/results/s1-*`.
+Codex scheduler inference itself uses ChatGPT subscription, not a LiteLLM model alias. Local MCP/OpenCode delegation must be tested separately; no measured cloud-credit savings are claimed. Complete end-to-end workflow acceptance and practical image/coding coexistence remain pending.

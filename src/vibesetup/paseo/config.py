@@ -83,6 +83,12 @@ def sync_paseo_config(
         data["daemon"]["relay"] = {}
     data["daemon"]["relay"]["enabled"] = False
 
+    if not isinstance(data.get("features"), dict):
+        data["features"] = {}
+    if not isinstance(data["features"].get("webUi"), dict):
+        data["features"]["webUi"] = {}
+    data["features"]["webUi"]["enabled"] = True
+
     config_path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     return data
 

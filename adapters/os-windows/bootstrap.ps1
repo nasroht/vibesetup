@@ -44,9 +44,9 @@ Write-Host "====================================================================
 Write-Host "Sovereign AI Mesh Bootstrap - Node: $Node" -ForegroundColor Cyan
 Write-Host "====================================================================" -ForegroundColor Cyan
 
-$NodeFile = Join-Path $RepoRoot "inventory\$Node.yaml"
+$NodeFile = Join-Path $RepoRoot "config\profiles\$Node.yaml"
 if (-not (Test-Path $NodeFile)) {
-    Write-Error "Node manifest not found: $NodeFile. Check inventory/ directory."
+    Write-Error "Node manifest not found: $NodeFile. Check config\profiles\ directory."
     exit 1
 }
 

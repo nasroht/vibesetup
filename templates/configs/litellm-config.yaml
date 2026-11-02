@@ -1,6 +1,6 @@
 # ==============================================================================
 # LiteLLM Mesh Gateway Configuration (mac-llm primary)
-# Generated automatically from inventory/*.yaml by scripts/render_configs.py
+# Generated automatically from config/profiles/*.yaml by scripts/render_configs.py
 # ==============================================================================
 
 model_list:
@@ -29,7 +29,7 @@ model_list:
       stream_timeout: 180
       timeout: 300
       max_retries: 0
-      max_input_tokens: 24576 # 24k: 32k grew the MLX worker to ~29 GB and caused Metal OOM on 32 GB
+      max_input_tokens: 24576
       max_tokens: 4096
     model_info:
       base_model: openai/qwen3-coder-30b-a3b-instruct-mlx

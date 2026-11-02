@@ -45,9 +45,9 @@ scoop install starship eza clink mods aichat opencode go luacheck gitleaks uv 2>
 Write-Host "--> Configuring global Git secret hooks..." -ForegroundColor Yellow
 $gitHooksDir = "$HOME\.config\git\hooks"
 New-Item -ItemType Directory -Path $gitHooksDir -Force | Out-Null
-Copy-Item -Path "$RepoRoot\templates\git\ignore" -Destination "$HOME\.config\git\ignore" -Force
-Copy-Item -Path "$RepoRoot\templates\git\hooks\pre-commit" -Destination "$gitHooksDir\pre-commit" -Force
-Copy-Item -Path "$RepoRoot\templates\git\hooks\pre-push" -Destination "$gitHooksDir\pre-push" -Force
+Copy-Item -Path "$RepoRoot\templates\configs\git\ignore" -Destination "$HOME\.config\git\ignore" -Force
+Copy-Item -Path "$RepoRoot\templates\configs\git\hooks\pre-commit" -Destination "$gitHooksDir\pre-commit" -Force
+Copy-Item -Path "$RepoRoot\templates\configs\git\hooks\pre-push" -Destination "$gitHooksDir\pre-push" -Force
 git config --global core.hooksPath $gitHooksDir
 git config --global core.excludesFile "$HOME\.config\git\ignore"
 
@@ -57,7 +57,7 @@ $scriptsDir = "C:\Scripts"
 New-Item -ItemType Directory -Path $scriptsDir -Force | Out-Null
 # Install the complete shared guard bundle; do not run this broad setup just to update it.
 foreach ($guardFile in @('vram-guard.ps1', 'gpu-guard.ps1', 'guard-lifecycle.ps1', 'guard.miniwin.json')) {
-    Copy-Item -LiteralPath "$RepoRoot\templates\$guardFile" -Destination "$scriptsDir\$guardFile" -Force
+    Copy-Item -LiteralPath "$RepoRoot\templates\guards\$guardFile" -Destination "$scriptsDir\$guardFile" -Force
 }
 
 $taskAction = New-ScheduledTaskAction -Execute "pwsh.exe" -Argument "-WindowStyle Hidden -ExecutionPolicy Bypass -File C:\Scripts\vram-guard.ps1"
@@ -71,17 +71,17 @@ Write-Host "VRAM Guard scheduled task registered successfully." -ForegroundColor
 
 # 4b. Install vibe-img Mobile Gateway & Register Scheduled Task
 Write-Host "--> Installing vibe-img Mobile Gateway..." -ForegroundColor Yellow
-Copy-Item -Path "$RepoRoot\templates\vibe-server.py" -Destination "$scriptsDir\vibe-server.py" -Force
-Copy-Item -Path "$RepoRoot\templates\image_admission.py" -Destination "$scriptsDir\image_admission.py" -Force
-Copy-Item -Path "$RepoRoot\templates\sdxl_runner.py" -Destination "$scriptsDir\sdxl_runner.py" -Force
-Copy-Item -Path "$RepoRoot\templates\run-vibe-server.ps1" -Destination "$scriptsDir\run-vibe-server.ps1" -Force
+Copy-Item -Path "$RepoRoot\templates\services\vibe-server.py" -Destination "$scriptsDir\vibe-server.py" -Force
+Copy-Item -Path "$RepoRoot\templates\services\image_admission.py" -Destination "$scriptsDir\image_admission.py" -Force
+Copy-Item -Path "$RepoRoot\templates\services\sdxl_runner.py" -Destination "$scriptsDir\sdxl_runner.py" -Force
+Copy-Item -Path "$RepoRoot\templates\services\run-vibe-server.ps1" -Destination "$scriptsDir\run-vibe-server.ps1" -Force
 $vibeAction = New-ScheduledTaskAction -Execute "pwsh.exe" -Argument '-NoProfile -File "C:\Scripts\run-vibe-server.ps1"'
 Register-ScheduledTask -TaskName "VibeSetup-VibeServer-Boot" -Action $vibeAction -Trigger @($triggerBoot, $triggerLogon) -Settings $taskSettings -Principal $principal -Force | Out-Null
 Write-Host "vibe-img Mobile Gateway scheduled task registered successfully." -ForegroundColor Green
 
 # 4c. Install Open WebUI & Register Scheduled Task (Runs at machine BOOT)
 Write-Host "--> Installing Open WebUI Boot Service..." -ForegroundColor Yellow
-Copy-Item -Path "$RepoRoot\templates\run-open-webui.ps1" -Destination "$scriptsDir\run-open-webui.ps1" -Force
+Copy-Item -Path "$RepoRoot\templates\services\run-open-webui.ps1" -Destination "$scriptsDir\run-open-webui.ps1" -Force
 $webuiAction = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-WindowStyle Hidden -ExecutionPolicy Bypass -File C:\Scripts\run-open-webui.ps1"
 Register-ScheduledTask -TaskName "VibeSetup-OpenWebUI-Boot" -Action $webuiAction -Trigger @($triggerBoot) -Settings $taskSettings -Principal $principal -Force | Out-Null
 Write-Host "Open WebUI scheduled task registered successfully." -ForegroundColor Green

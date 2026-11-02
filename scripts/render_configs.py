@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Sovereign AI Config Renderer (Infrastructure as Code)
-Reads machine definitions from inventory/*.yaml and renders:
+Reads machine definitions from config/profiles/*.yaml and renders:
 1. Multi-node LiteLLM gateway routing configs (with multi-node vibe-fast pooling)
 2. Node-specific VRAM Guard scripts
 3. Client configs: Continue (~/.continue/config.yaml) & OpenCode (~/.config/opencode/opencode.json)
@@ -39,6 +39,8 @@ except ImportError:
                 key, val = content.split(':', 1)
                 key = key.strip()
                 val = val.strip()
+                if ' #' in val:
+                    val = val.split(' #', 1)[0].strip()
                 if not val:
                     new_dict = {}
                     current_dict[key] = new_dict
@@ -56,8 +58,19 @@ except ImportError:
         return root
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-INVENTORY_DIR = os.path.join(REPO_ROOT, "inventory")
+INVENTORY_DIR = os.path.join(REPO_ROOT, "config", "profiles")
 TEMPLATES_DIR = os.path.join(REPO_ROOT, "templates")
+
+def find_template(name):
+    """Find a template across categorized subdirectories or direct paths."""
+    direct = os.path.join(TEMPLATES_DIR, name)
+    if os.path.exists(direct):
+        return direct
+    for sub in ("guards", "services", "apps", "configs"):
+        p = os.path.join(TEMPLATES_DIR, sub, name)
+        if os.path.exists(p):
+            return p
+    return direct
 
 def load_inventory():
     nodes = {}
@@ -75,7 +88,7 @@ def render_mac_litellm_config(nodes):
     lines = [
         "# ==============================================================================",
         "# LiteLLM Mesh Gateway Configuration (mac-llm primary)",
-        "# Generated automatically from inventory/*.yaml by scripts/render_configs.py",
+        "# Generated automatically from config/profiles/*.yaml by scripts/render_configs.py",
         "# ==============================================================================",
         "",
         "model_list:"
@@ -181,7 +194,7 @@ def render_mac_litellm_config(nodes):
         ""
     ])
     
-    out_path = os.path.join(TEMPLATES_DIR, "litellm-config.yaml")
+    out_path = os.path.join(TEMPLATES_DIR, "configs", "litellm-config.yaml")
     with open(out_path, "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
     print(f"Rendered: {out_path} (Pooled nodes: {[w['name'] for w in win_nodes]})")
@@ -196,7 +209,8 @@ def render_vram_guard(node_data):
                '$ErrorActionPreference = "Stop"\n'
                '& "$PSScriptRoot/gpu-guard.ps1"\n')
     filename = f"vram-guard-{node_data['name']}.ps1"
-    out_path = os.path.join(TEMPLATES_DIR, filename)
+    out_dir = os.path.join(TEMPLATES_DIR, "guards") if os.path.isdir(os.path.join(TEMPLATES_DIR, "guards")) else TEMPLATES_DIR
+    out_path = os.path.join(out_dir, filename)
     with open(out_path, "w", encoding="utf-8") as f:
         f.write(content.strip() + "\n")
     print(f"Rendered: {out_path} (Shared guard.miniwin.json lifecycle)")
@@ -266,7 +280,7 @@ context:
   - provider: folder
   - provider: codebase
 """
-    out_path = os.path.join(TEMPLATES_DIR, "continue-config.yaml")
+    out_path = os.path.join(TEMPLATES_DIR, "configs", "continue-config.yaml")
     with open(out_path, "w", encoding="utf-8") as f:
         f.write(content)
     print(f"Rendered: {out_path} (Gateway: {gateway_ip}:4000)")
@@ -357,7 +371,7 @@ def render_opencode_config(nodes):
         "mcp": mcp_servers
     }
 
-    out_path = os.path.join(TEMPLATES_DIR, "opencode.json")
+    out_path = os.path.join(TEMPLATES_DIR, "configs", "opencode.json")
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(cfg, f, indent=2)
         f.write("\n")
@@ -400,7 +414,7 @@ compress_threshold: 12000
 summarize_prompt: 'Summarize the discussion concisely in 200 words or less to preserve key decisions, context, and code state for future turns.'
 summary_prompt: 'This is a summary of earlier conversation history: '
 """
-    out_path = os.path.join(TEMPLATES_DIR, "aichat-config.yaml")
+    out_path = os.path.join(TEMPLATES_DIR, "configs", "aichat-config.yaml")
     with open(out_path, "w", encoding="utf-8") as f:
         f.write(content)
     print(f"Rendered: {out_path} (Compress Threshold: 12,000 tokens)")
@@ -433,7 +447,7 @@ apis:
         aliases: ["cloud", "gemini"]
         max-input-chars: 4000000
 """
-    out_path = os.path.join(TEMPLATES_DIR, "mods.yml")
+    out_path = os.path.join(TEMPLATES_DIR, "configs", "mods.yml")
     with open(out_path, "w", encoding="utf-8") as f:
         f.write(content)
     print(f"Rendered: {out_path} (Gateway: {gateway_ip}:4000, Max Input Chars: 4M)")
@@ -449,12 +463,12 @@ def deploy_configs():
     os.makedirs(opencode_dir, exist_ok=True)
     os.makedirs(aichat_dir, exist_ok=True)
     
-    src_continue = os.path.join(TEMPLATES_DIR, "continue-config.yaml")
+    src_continue = find_template("configs/continue-config.yaml")
     dst_continue = os.path.join(continue_dir, "config.yaml")
     shutil.copy2(src_continue, dst_continue)
     print(f"Deployed -> {dst_continue}")
 
-    src_opencode = os.path.join(TEMPLATES_DIR, "opencode.json")
+    src_opencode = find_template("configs/opencode.json")
     dst_opencode = os.path.join(opencode_dir, "opencode.json")
     if sys.platform == "win32":
         try:
@@ -477,7 +491,7 @@ def deploy_configs():
         shutil.copy2(src_opencode, dst_opencode)
         print(f"Deployed -> {dst_opencode}")
 
-    src_aichat = os.path.join(TEMPLATES_DIR, "aichat-config.yaml")
+    src_aichat = find_template("configs/aichat-config.yaml")
     dst_aichat = os.path.join(aichat_dir, "config.yaml")
     shutil.copy2(src_aichat, dst_aichat)
     print(f"Deployed -> {dst_aichat}")
@@ -485,7 +499,7 @@ def deploy_configs():
     # Mods deployment
     mods_dir = os.path.join(home, ".config", "mods")
     os.makedirs(mods_dir, exist_ok=True)
-    src_mods = os.path.join(TEMPLATES_DIR, "mods.yml")
+    src_mods = find_template("configs/mods.yml")
     dst_mods = os.path.join(mods_dir, "mods.yml")
     shutil.copy2(src_mods, dst_mods)
     print(f"Deployed -> {dst_mods}")
@@ -504,7 +518,7 @@ def deploy_configs():
                 "run-comfyui.ps1", "start-comfyui.ps1"
             ]
             for f in win_files:
-                s = os.path.join(TEMPLATES_DIR, f)
+                s = find_template(f)
                 if os.path.exists(s):
                     shutil.copy2(s, os.path.join(scripts_dir, f))
                     print(f"Deployed -> {os.path.join(scripts_dir, f)}")
@@ -553,7 +567,7 @@ def deploy_configs():
 
         # Deploy Windows Terminal settings if installed
         wt_dir = os.path.join(local_app_data, "Packages", "Microsoft.WindowsTerminal_8wekyb3d8bbwe", "LocalState")
-        wt_src = os.path.join(TEMPLATES_DIR, "windows-terminal-settings.json")
+        wt_src = find_template("configs/windows-terminal-settings.json")
         if os.path.exists(wt_dir) and os.path.exists(wt_src):
             shutil.copy2(wt_src, os.path.join(wt_dir, "settings.json"))
             print(f"Deployed Windows Terminal settings -> {os.path.join(wt_dir, 'settings.json')}")
@@ -561,7 +575,7 @@ def deploy_configs():
         # Deploy PowerShell 7 profile with dynamic tab titles
         pwsh_prof_dir = os.path.join(home, "Documents", "PowerShell")
         os.makedirs(pwsh_prof_dir, exist_ok=True)
-        pwsh_prof_src = os.path.join(TEMPLATES_DIR, "Microsoft.PowerShell_profile.ps1")
+        pwsh_prof_src = find_template("configs/Microsoft.PowerShell_profile.ps1")
         if os.path.exists(pwsh_prof_src):
             shutil.copy2(pwsh_prof_src, os.path.join(pwsh_prof_dir, "Microsoft.PowerShell_profile.ps1"))
             print(f"Deployed PowerShell profile -> {os.path.join(pwsh_prof_dir, 'Microsoft.PowerShell_profile.ps1')}")
@@ -571,14 +585,14 @@ def deploy_configs():
         litellm_dir = os.path.join(home, ".config", "litellm")
         os.makedirs(litellm_dir, exist_ok=True)
         # Install callback before any config activation.
-        shutil.copy2(os.path.join(TEMPLATES_DIR, "litellm_local_policy.py"),
+        shutil.copy2(find_template("services/litellm_local_policy.py"),
                      os.path.join(litellm_dir, "litellm_local_policy.py"))
-        src_litellm = os.path.join(TEMPLATES_DIR, "litellm-config.yaml")
+        src_litellm = find_template("configs/litellm-config.yaml")
         dst_litellm = os.path.join(litellm_dir, "config.yaml")
         shutil.copy2(src_litellm, dst_litellm)
         print(f"Deployed -> {dst_litellm}")
 
-        src_gateway = os.path.join(TEMPLATES_DIR, "start-ai-gateway.sh")
+        src_gateway = find_template("services/start-ai-gateway.sh")
         dst_gateway = os.path.join(home, "start-ai-gateway.sh")
         shutil.copy2(src_gateway, dst_gateway)
         os.chmod(dst_gateway, 0o755)
@@ -586,7 +600,7 @@ def deploy_configs():
 
         local_bin = os.path.join(home, ".local", "bin")
         os.makedirs(local_bin, exist_ok=True)
-        src_idle_guard = os.path.join(TEMPLATES_DIR, "idle-app-guard.sh")
+        src_idle_guard = find_template("guards/idle-app-guard.sh")
         dst_idle_guard = os.path.join(local_bin, "idle-app-guard.sh")
         shutil.copy2(src_idle_guard, dst_idle_guard)
         os.chmod(dst_idle_guard, 0o755)
@@ -594,20 +608,20 @@ def deploy_configs():
 
         launch_agents = os.path.join(home, "Library", "LaunchAgents")
         os.makedirs(launch_agents, exist_ok=True)
-        src_guard_plist = os.path.join(TEMPLATES_DIR, "com.vibesetup.idle-app-guard.plist")
+        src_guard_plist = find_template("guards/com.vibesetup.idle-app-guard.plist")
         dst_guard_plist = os.path.join(launch_agents, "com.vibesetup.idle-app-guard.plist")
         shutil.copy2(src_guard_plist, dst_guard_plist)
         print(f"Deployed -> {dst_guard_plist}")
 
         # Deploy mac-model-dispatcher and vibe-swap-mode
-        src_dispatcher = os.path.join(TEMPLATES_DIR, "mac-model-dispatcher.py")
+        src_dispatcher = find_template("services/mac-model-dispatcher.py")
         dst_dispatcher = os.path.join(local_bin, "mac-model-dispatcher.py")
         if os.path.exists(src_dispatcher):
             shutil.copy2(src_dispatcher, dst_dispatcher)
             os.chmod(dst_dispatcher, 0o755)
             print(f"Deployed -> {dst_dispatcher}")
 
-        src_swap_mode = os.path.join(TEMPLATES_DIR, "vibe-swap-mode.sh")
+        src_swap_mode = find_template("services/vibe-swap-mode.sh")
         dst_swap_mode = os.path.join(local_bin, "vibe-swap-mode.sh")
         if os.path.exists(src_swap_mode):
             shutil.copy2(src_swap_mode, dst_swap_mode)
@@ -615,7 +629,7 @@ def deploy_configs():
             print(f"Deployed -> {dst_swap_mode}")
 
         for script_name in ["vibe-notify.sh", "litellm_notify_callback.py"]:
-            s = os.path.join(TEMPLATES_DIR, script_name)
+            s = find_template(script_name)
             d = os.path.join(local_bin, script_name)
             if os.path.exists(s):
                 shutil.copy2(s, d)
@@ -623,30 +637,30 @@ def deploy_configs():
                 print(f"Deployed -> {d}")
 
         # Deploy vibe-img and cheatsheet CLI clients to ~/.local/bin
-        if os.path.exists(os.path.join(TEMPLATES_DIR, "vibe-img-mac.py")):
+        if os.path.exists(find_template("apps/vibe-img-mac.py")):
             d = os.path.join(local_bin, "vibe-img")
-            shutil.copy2(os.path.join(TEMPLATES_DIR, "vibe-img-mac.py"), d)
+            shutil.copy2(find_template("apps/vibe-img-mac.py"), d)
             os.chmod(d, 0o755)
             print(f"Deployed -> {d}")
 
-        if os.path.exists(os.path.join(TEMPLATES_DIR, "cheatsheet-mac.py")):
+        if os.path.exists(find_template("apps/cheatsheet-mac.py")):
             d = os.path.join(local_bin, "cheatsheet")
-            shutil.copy2(os.path.join(TEMPLATES_DIR, "cheatsheet-mac.py"), d)
+            shutil.copy2(find_template("apps/cheatsheet-mac.py"), d)
             os.chmod(d, 0o755)
             print(f"Deployed -> {d}")
 
-        if os.path.exists(os.path.join(TEMPLATES_DIR, "vibe-sync.sh")):
+        if os.path.exists(find_template("apps/vibe-sync.sh")):
             d = os.path.join(local_bin, "vibe-sync")
-            shutil.copy2(os.path.join(TEMPLATES_DIR, "vibe-sync.sh"), d)
+            shutil.copy2(find_template("apps/vibe-sync.sh"), d)
             os.chmod(d, 0o755)
             print(f"Deployed -> {d}")
 
 
-        if os.path.exists(os.path.join(TEMPLATES_DIR, "vibe-search.sh")):
+        if os.path.exists(find_template("apps/vibe-search.sh")):
 
             d = os.path.join(local_bin, "vibe-search")
 
-            shutil.copy2(os.path.join(TEMPLATES_DIR, "vibe-search.sh"), d)
+            shutil.copy2(find_template("apps/vibe-search.sh"), d)
 
             os.chmod(d, 0o755)
 
@@ -657,7 +671,7 @@ def deploy_configs():
         share_dir = os.path.join(home, ".local", "share", "vibesetup")
         os.makedirs(share_dir, exist_ok=True)
         for asset in ["cheatsheet.json", "cheatsheet.html"]:
-            s = os.path.join(TEMPLATES_DIR, asset)
+            s = find_template(asset)
             if os.path.exists(s):
                 shutil.copy2(s, os.path.join(share_dir, asset))
                 print(f"Deployed -> {os.path.join(share_dir, asset)}")
@@ -666,14 +680,14 @@ def deploy_configs():
         raycast_cmds = os.path.join(home, ".config", "raycast", "commands")
         if os.path.exists(os.path.join(home, ".config", "raycast")):
             os.makedirs(raycast_cmds, exist_ok=True)
-            s_ray = os.path.join(TEMPLATES_DIR, "raycast-cheatsheet.sh")
+            s_ray = find_template("apps/raycast-cheatsheet.sh")
             if os.path.exists(s_ray):
                 d_ray = os.path.join(raycast_cmds, "cheatsheet.sh")
                 shutil.copy2(s_ray, d_ray)
                 os.chmod(d_ray, 0o755)
                 print(f"Deployed -> {d_ray}")
 
-        src_disp_plist = os.path.join(TEMPLATES_DIR, "com.vibesetup.model-dispatcher.plist")
+        src_disp_plist = find_template("services/com.vibesetup.model-dispatcher.plist")
         dst_disp_plist = os.path.join(launch_agents, "com.vibesetup.model-dispatcher.plist")
         if os.path.exists(src_disp_plist):
             shutil.copy2(src_disp_plist, dst_disp_plist)

@@ -2,12 +2,12 @@
 $ErrorActionPreference = "Stop"
 
 $repoDir = Split-Path -Parent $PSScriptRoot
-Copy-Item "$repoDir\templates\vibe-server.py" C:\Scripts\vibe-server.py -Force
-Copy-Item "$repoDir\templates\image_admission.py" C:\Scripts\image_admission.py -Force
-Copy-Item "$repoDir\templates\sdxl_runner.py" C:\Scripts\sdxl_runner.py -Force
-Copy-Item "$repoDir\templates\start-vibe-server.ps1" C:\Scripts\start-vibe-server.ps1 -Force
-Copy-Item "$repoDir\templates\run-vibe-server.ps1" C:\Scripts\run-vibe-server.ps1 -Force
-Copy-Item "$repoDir\templates\flux-studio-pipe.py" C:\Scripts\flux-studio-pipe.py -Force
+Copy-Item "$repoDir\templates\services\vibe-server.py" C:\Scripts\vibe-server.py -Force
+Copy-Item "$repoDir\templates\services\image_admission.py" C:\Scripts\image_admission.py -Force
+Copy-Item "$repoDir\templates\services\sdxl_runner.py" C:\Scripts\sdxl_runner.py -Force
+Copy-Item "$repoDir\templates\services\start-vibe-server.ps1" C:\Scripts\start-vibe-server.ps1 -Force
+Copy-Item "$repoDir\templates\services\run-vibe-server.ps1" C:\Scripts\run-vibe-server.ps1 -Force
+Copy-Item "$repoDir\templates\services\flux-studio-pipe.py" C:\Scripts\flux-studio-pipe.py -Force
 
 # Re-register Open WebUI functions in SQLite
 python scripts/register_openwebui_actions.py

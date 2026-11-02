@@ -1,6 +1,6 @@
 # Dependency-free offline tests. No LM Studio processes or HTTP requests are run.
 $ErrorActionPreference = 'Stop'
-. "$PSScriptRoot/../templates/guard-lifecycle.ps1"
+. "$PSScriptRoot/../templates/guards/guard-lifecycle.ps1"
 $cfg = [pscustomobject]@{ model_key='qwen/qwen3-14b'; model_identifier='qwen3-14b'; context_length=24576; expected_quantization='Q4_K_M' }
 $script:Passed = @()
 function Assert-Guard($Condition, $Message) { if (-not $Condition) { throw $Message } }
@@ -107,11 +107,12 @@ function Get-FreeVRAM { return $script:FreeVRAM }
 function Test-GameOrExclusiveWorkload { return $script:Workload }
 function Start-Sleep { param($Seconds); throw 'fixture-loop-boundary' }
 $tokens=$null;$errors=$null
-$tree=[System.Management.Automation.Language.Parser]::ParseFile("$PSScriptRoot/../templates/gpu-guard.ps1",[ref]$tokens,[ref]$errors)
+$tree=[System.Management.Automation.Language.Parser]::ParseFile("$PSScriptRoot/../templates/guards/gpu-guard.ps1",[ref]$tokens,[ref]$errors)
 Assert-Guard ($errors.Count -eq 0) 'Guard parse failed'
 $script:Loop=$tree.Find({param($n) $n -is [System.Management.Automation.Language.WhileStatementAst]},$true).Extent.Text
 $journalFunction=$tree.Find({param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Save-GuardRecoveryJournal'},$true)
 Invoke-Expression $journalFunction.Extent.Text
+$RecoveryJournal=Join-Path "$PSScriptRoot/../archive/overnight/architecture-confidence/evidence" ('guard-journal-fixture-'+[guid]::NewGuid()+'.json')
 Run-Case 'durable journal restart gate and verified completion' {
     $RecoveryJournal=Join-Path "$PSScriptRoot/../archive/overnight/architecture-confidence/evidence" ('guard-journal-fixture-'+[guid]::NewGuid()+'.json')
     try {
@@ -149,7 +150,7 @@ Run-Case 'watcher workload and pressure wait without mutation' {
     }
 }
 Run-Case 'watcher ordinary active inference remains observing' {
-    $GuardState=$script:State;$GuardState.Ready=$true;$script:Workload=$null;$LastBusyTime=$null
+    $GuardState=$script:State;$GuardState.Ready=$true;$script:Workload=$null;$LastBusyTime=$null;$script:FreeVRAM=5000
     $script:Models=@(New-Model);$script:Models[0].status='busy'
     try {Invoke-Expression $script:Loop;throw 'Loop exited during inference'}
     catch {Assert-Guard ($_.Exception.Message -eq 'fixture-loop-boundary') 'Active request stopped observer'}
@@ -162,7 +163,7 @@ Run-Case 'watcher missing API waits without load' {
     Assert-Guard ($script:Commands.Count -eq 0) 'Missing API triggered lifecycle mutation'
 }
 Run-Case 'watcher disappeared target rechecks rather than exiting' {
-    $GuardState=$script:State;$GuardState.Ready=$true;$script:Workload=$null;$LastBusyTime=$null
+    $GuardState=$script:State;$GuardState.Ready=$true;$script:Workload=$null;$LastBusyTime=$null;$script:FreeVRAM=5000
     try {Invoke-Expression $script:Loop;throw 'Loop exited'}
     catch {Assert-Guard ($_.Exception.Message -eq 'fixture-loop-boundary') 'Missing target stopped observer'}
     Assert-Guard (-not $GuardState.Ready -and -not $GuardState.Halted) 'Missing target not reconciled'

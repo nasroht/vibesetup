@@ -27,7 +27,7 @@ DISPATCHER_PORT = 1235
 
 DEEP_MODEL_ID = "qwen3-coder-30b-a3b-instruct-mlx"
 RESEARCH_MODEL_ID = "endless-frontier_bigbang-v1"
-# Keep in sync with inventory/mac-llm.yaml models.primary.context_length.
+# Keep in sync with config/profiles/mac-llm.yaml models.primary.context_length.
 DEEP_CONTEXT_LENGTH = 24576
 RESEARCH_CONTEXT_LENGTH = 24576
 

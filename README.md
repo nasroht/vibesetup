@@ -42,6 +42,7 @@ vibesetup/
   config/                      # Declarative configuration & node profiles
     profiles/                  # Node hardware/model profiles (miniwin.yaml, mac-llm.yaml)
     gateway/                   # LiteLLM routing configurations
+  templates/                   # Component templates (apps/, configs/, guards/, services/)
   tests/                       # Unit, integration, and security test suites
   archive/                     # Historical benchmark runs, evaluation outputs, and debris
 ```
@@ -123,7 +124,7 @@ Individual repositories—VibeSetup, ForeverAlts and future projects—own their
 
 Keep secrets, private prompts, private host/network details and raw logs out of GitHub Issues/PRs and other externally visible task metadata. Restrict Kandev access to the owner: the UI and API are privileged because workspaces can launch shell-capable CLIs.
 
-`CLEANUP_LOG.md` (when established in the repo root) remains persistent **architecture/audit working memory** for Codex, with phases, file maps and `RESUME HERE` checkpoints. It is not a task queue; proposed deletions need reachability/tests and owner review. Match agents to project and resource needs, not permanent project personalities. Codex is initially preferred for difficult planning/review; OpenCode with local models is a candidate for bounded unattended execution, subject to measured reliability.
+`docs/cleanup-log.md` (formerly root `CLEANUP_LOG.md`, with historical runner audit logs in `archive/cleanup-audit-local/`) remains persistent **architecture/audit working memory** for Codex, with phases, file maps and `RESUME HERE` checkpoints. It is not a task queue; proposed deletions need reachability/tests and owner review. Match agents to project and resource needs, not permanent project personalities. Codex is initially preferred for difficult planning/review; OpenCode with local models is a candidate for bounded unattended execution, subject to measured reliability.
 
 ## Preferred agent control plane: Kandev (pilot, not production acceptance)
 

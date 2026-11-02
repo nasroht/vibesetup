@@ -39,7 +39,7 @@ fi
 echo "--> Installing user LaunchAgents and state directories..."
 mkdir -p "$HOME/.local/bin" "$HOME/.local/state" "$HOME/.config/litellm" "$HOME/Library/LaunchAgents"
 
-cp "$REPO_ROOT/templates/start-ai-gateway.sh" "$HOME/start-ai-gateway.sh"
+cp "$REPO_ROOT/templates/services/start-ai-gateway.sh" "$HOME/start-ai-gateway.sh"
 chmod +x "$HOME/start-ai-gateway.sh"
 
 cp "$SCRIPT_DIR/launchd/com.vibesetup.ai-gateway.plist" "$HOME/Library/LaunchAgents/"
@@ -48,9 +48,9 @@ launchctl bootstrap gui/"$(id -u)" "$HOME/Library/LaunchAgents/com.vibesetup.ai-
 # 5. Git Secrets & Global Pre-commit Protection
 echo "--> Configuring machine-wide Git secret protection..."
 mkdir -p "$HOME/.config/git/hooks"
-cp "$REPO_ROOT/templates/git/ignore" "$HOME/.config/git/ignore"
-cp "$REPO_ROOT/templates/git/hooks/pre-commit" "$HOME/.config/git/hooks/pre-commit"
-cp "$REPO_ROOT/templates/git/hooks/pre-push" "$HOME/.config/git/hooks/pre-push"
+cp "$REPO_ROOT/templates/configs/git/ignore" "$HOME/.config/git/ignore"
+cp "$REPO_ROOT/templates/configs/git/hooks/pre-commit" "$HOME/.config/git/hooks/pre-commit"
+cp "$REPO_ROOT/templates/configs/git/hooks/pre-push" "$HOME/.config/git/hooks/pre-push"
 chmod +x "$HOME/.config/git/hooks/pre-commit" "$HOME/.config/git/hooks/pre-push"
 git config --global core.hooksPath "$HOME/.config/git/hooks"
 git config --global core.excludesFile "$HOME/.config/git/ignore"

@@ -24,9 +24,9 @@ def category(name):
         return 'ACTIVE', 'Immutable agent instructions; retain exact path and bytes'
     if '__pycache__' in p.parts or p.suffix == '.pyc' or any(part.startswith(SCRATCH) for part in p.parts):
         return 'GENERATED', 'Reproducible local test/cache output; preserve bytes, ignore new output'
-    if name in ('scripts/update_task_robust.ps1', 'templates/vram-guard-win-aux.ps1'):
+    if name in ('scripts/update_task_robust.ps1', 'templates/vram-guard-win-aux.ps1', 'templates/guards/vram-guard-win-aux.ps1'):
         return 'HISTORICAL', 'Legacy manual/archived-node utility; retain path because external use is unverified'
-    if name.startswith(('docs/archive/', 'backups/', 'inventory/archive/')):
+    if name.startswith(('docs/archive/', 'backups/', 'inventory/archive/', 'config/profiles/archive/')):
         return 'HISTORICAL', 'Historical reference or rollback material; retain'
     if name.startswith(('overnight/', 'archive/overnight/')):
         return 'HISTORICAL', 'Completed investigation, reproduction or recovery evidence; paths remain stable'
@@ -38,16 +38,29 @@ def collect():
         return subprocess.check_output(['git', *args], cwd=ROOT).decode('utf-8', errors='replace')
     tracked = set(git('ls-files', '-z').split('\0')) - {''}
     tracked_keys = {x.casefold() if os.name == 'nt' else x for x in tracked}
-    names = subprocess.check_output(['rg', '--files', '--hidden', '--no-ignore', '-g', '!.git'], cwd=ROOT, text=True).splitlines()
+    try:
+        names = subprocess.check_output(['rg', '--files', '--hidden', '--no-ignore', '-g', '!.git'], cwd=ROOT, text=True).splitlines()
+    except (FileNotFoundError, subprocess.CalledProcessError):
+        names = []
+        for root, dirs, files in os.walk(ROOT):
+            if '.git' in dirs:
+                dirs.remove('.git')
+            for f in files:
+                rel = os.path.relpath(os.path.join(root, f), ROOT)
+                names.append(rel)
     records = []
     duplicates = defaultdict(list)
     syntax = []
     for name in sorted(x.replace('\\', '/') for x in names):
         p = ROOT / name
-        if p.is_symlink():
+        if os.path.islink(p) or p.is_symlink():
             records.append({'path': name, 'symlink': True, 'classification': 'ACTIVE', 'reason': 'Retain; target not followed'})
             continue
-        data = p.read_bytes()
+        try:
+            data = p.read_bytes()
+        except OSError:
+            records.append({'path': name, 'symlink': True, 'classification': 'HISTORICAL', 'reason': 'Unreachable target or broken link; retain'})
+            continue
         digest = hashlib.sha256(data).hexdigest()
         kind, reason = category(name)
         records.append({'path': name, 'bytes': len(data), 'sha256': digest, 'tracked': (name.casefold() if os.name == 'nt' else name) in tracked_keys,

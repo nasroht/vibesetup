@@ -8,7 +8,7 @@ from unittest.mock import patch
 import urllib.error
 
 ROOT=Path(__file__).resolve().parents[1]
-spec=importlib.util.spec_from_file_location('bridge_fixture',ROOT/'templates/litellm-mcp.py')
+spec=importlib.util.spec_from_file_location('bridge_fixture',ROOT/'templates/services/litellm-mcp.py')
 m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
 
 

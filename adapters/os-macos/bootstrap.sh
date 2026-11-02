@@ -35,11 +35,11 @@ echo "===================================================================="
 echo "Sovereign AI Mesh Bootstrap - Node: $TARGET_NODE"
 echo "===================================================================="
 
-NODE_FILE="$REPO_ROOT/inventory/${TARGET_NODE}.yaml"
+NODE_FILE="$REPO_ROOT/config/profiles/${TARGET_NODE}.yaml"
 if [ ! -f "$NODE_FILE" ]; then
     echo "ERROR: Node manifest not found: $NODE_FILE"
-    echo "Available nodes in inventory/:"
-    ls "$REPO_ROOT/inventory"
+    echo "Available nodes in config/profiles/:"
+    ls "$REPO_ROOT/config/profiles"
     exit 1
 fi
 

@@ -12,9 +12,9 @@ clients:
     api_key: litellm-local
     models:
       - name: vibe-fast
-        max_input_tokens: 16384
+        max_input_tokens: 24576
       - name: vibe-deep
-        max_input_tokens: 32768
+        max_input_tokens: 24576
       - name: vibe-research
         max_input_tokens: 32768
       - name: cloud-gemini-flash

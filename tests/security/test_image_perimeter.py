@@ -16,7 +16,7 @@ import urllib.request
 import ast
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "templates"))
+sys.path.insert(0, str(ROOT / "templates/services"))
 
 
 def load(name, path):
@@ -26,7 +26,7 @@ def load(name, path):
     return module
 
 
-api = load("image_api_fixture", "templates/vibe-server.py")
+api = load("image_api_fixture", "templates/services/vibe-server.py")
 check = load("image_check_fixture", "scripts/check_image_perimeter.py")
 
 
@@ -246,7 +246,7 @@ class ClientAndIsolationTests(unittest.TestCase):
                     thread.join()
 
     def test_mac_cli_uses_ssh_not_image_http(self):
-        mac = load("mac_image_fixture", "templates/vibe-img-mac.py")
+        mac = load("mac_image_fixture", "templates/apps/vibe-img-mac.py")
         with patch.object(mac.sys, "argv", ["vibe-img", "generate", "fixture", "--dry-run"]), \
              patch.object(mac.subprocess, "run", return_value=Mock(returncode=0)) as run, \
              patch.object(mac, "notify"), contextlib.redirect_stdout(io.StringIO()):

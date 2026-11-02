@@ -134,14 +134,14 @@ for filename, target_dir in files:
 $scriptsDir = "C:\Scripts"
 New-Item -ItemType Directory -Path $scriptsDir -Force | Out-Null
 $RepoRoot = Split-Path -Parent $PSScriptRoot
-if (Test-Path "$RepoRoot\templates\run-comfyui.ps1") {
-    Copy-Item "$RepoRoot\templates\run-comfyui.ps1" "$scriptsDir\run-comfyui.ps1" -Force
+if (Test-Path "$RepoRoot\templates\services\run-comfyui.ps1") {
+    Copy-Item "$RepoRoot\templates\services\run-comfyui.ps1" "$scriptsDir\run-comfyui.ps1" -Force
 }
-if (Test-Path "$RepoRoot\templates\image_admission.py") {
-    Copy-Item "$RepoRoot\templates\image_admission.py" "$scriptsDir\image_admission.py" -Force
+if (Test-Path "$RepoRoot\templates\services\image_admission.py") {
+    Copy-Item "$RepoRoot\templates\services\image_admission.py" "$scriptsDir\image_admission.py" -Force
 }
-if (Test-Path "$RepoRoot\templates\start-comfyui.ps1") {
-    Copy-Item "$RepoRoot\templates\start-comfyui.ps1" "$scriptsDir\start-comfyui.ps1" -Force
+if (Test-Path "$RepoRoot\templates\services\start-comfyui.ps1") {
+    Copy-Item "$RepoRoot\templates\services\start-comfyui.ps1" "$scriptsDir\start-comfyui.ps1" -Force
 }
 
 Write-Host "`nSUCCESS: ComfyUI + Wan 2.1 video generation stack is installed and verified." -ForegroundColor Green

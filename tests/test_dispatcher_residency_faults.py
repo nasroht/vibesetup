@@ -33,7 +33,7 @@ class ResidencyFaultTests(unittest.IsolatedAsyncioTestCase):
                      swap_lock=asyncio.Lock(),LMS_BIN='mock-lms',DEEP_MODEL_ID='deep',RESEARCH_MODEL_ID='research',
                      DEEP_CONTEXT_LENGTH=24576,RESEARCH_CONTEXT_LENGTH=24576,
                      current_model_info=None,current_loaded_model=None)
-        tree=ast.parse((ROOT/'templates/mac-model-dispatcher.py').read_text())
+        tree=ast.parse((ROOT/'templates/services/mac-model-dispatcher.py').read_text())
         nodes=[n for n in tree.body if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef)) and n.name in ('check_active_model','build_load_args','ensure_model_loaded')]
         exec(compile(ast.Module(body=nodes,type_ignores=[]),'real-dispatcher-readiness','exec'),self.ns)
     async def ensure(self,target='research'):return await self.ns['ensure_model_loaded'](target)

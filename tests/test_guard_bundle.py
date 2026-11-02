@@ -32,11 +32,11 @@ class GuardBundleTests(unittest.TestCase):
         setup = (ROOT / 'adapters/os-windows/setup.ps1').read_text(encoding='utf-8')
         for name in required:
             self.assertIn("'" + name + "'", setup)
-            self.assertTrue((ROOT / 'templates' / name).is_file())
+            self.assertTrue((ROOT / 'templates/guards' / name).is_file())
 
     def test_compatibility_paths_cannot_restore_old_loop(self):
         for name in ('vram-guard.ps1', 'vram-guard-miniwin.ps1'):
-            text = (ROOT / 'templates' / name).read_text(encoding='utf-8')
+            text = (ROOT / 'templates/guards' / name).read_text(encoding='utf-8')
             self.assertIn('& "$PSScriptRoot/gpu-guard.ps1"', text)
             self.assertNotIn('lms ', text)
             self.assertNotIn('while (', text)

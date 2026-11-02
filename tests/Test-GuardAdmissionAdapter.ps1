@@ -1,6 +1,6 @@
 # Offline adapter tests. No model calls, child termination, ACL or policy changes.
 $ErrorActionPreference='Stop'
-. "$PSScriptRoot/../templates/guard-lifecycle.ps1"
+. "$PSScriptRoot/../templates/guards/guard-lifecycle.ps1"
 $passed=@()
 function Assert-Admission($Condition,$Message) { if(-not $Condition){throw $Message} }
 function Case($Name,[scriptblock]$Body) { & $Body; $script:passed += $Name }

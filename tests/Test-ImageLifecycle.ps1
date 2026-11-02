@@ -8,7 +8,7 @@ function lms {throw 'Unexpected LM Studio operation'}
 function nvidia-smi {throw 'Unexpected GPU query'}
 function Stop-Process {throw 'Unexpected process termination'}
 foreach($name in @('vibe-img.ps1','vibe-image.ps1')){
-    $path=Join-Path $repo "templates/$name"
+    $path=Join-Path $repo "templates/apps/$name"
     $tokens=$null;$errors=$null
     $tree=[System.Management.Automation.Language.Parser]::ParseFile($path,[ref]$tokens,[ref]$errors)
     Assert-Image ($errors.Count -eq 0) "$name parse failed"

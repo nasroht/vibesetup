@@ -88,9 +88,9 @@ class SchedulerTests(unittest.TestCase):
         self.assertIsNone(w.slot_for(c,anchor-1))
         for n in range(40):self.assertEqual(w.slot_for(c,anchor+n*18000),n)
     def test_other_owner_conflict_does_not_block_independent_unit(self):
-        op={'active':[{'owner':'interactive-codex','resources':['templates/litellm-mcp.py']}]}
-        self.assertTrue(w.conflicts({'resources':['templates/litellm-mcp.py']},op))
-        self.assertFalse(w.conflicts({'resources':['templates/cheatsheet.json']},op))
+        op={'active':[{'owner':'interactive-codex','resources':['templates/services/litellm-mcp.py']}]}
+        self.assertTrue(w.conflicts({'resources':['templates/services/litellm-mcp.py']},op))
+        self.assertFalse(w.conflicts({'resources':['templates/apps/cheatsheet.json']},op))
     def test_child_environment_cannot_select_api_key_billing(self):
         with patch.dict(w.os.environ,{'OPENAI_API_KEY':'dummy','CODEX_API_KEY':'dummy','CODEX_ACCESS_TOKEN':'dummy'}):
             env=w.billing_environment()

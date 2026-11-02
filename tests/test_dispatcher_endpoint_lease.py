@@ -12,7 +12,7 @@ ROOT=Path(__file__).resolve().parents[1]
 
 class EndpointLeaseTests(unittest.IsolatedAsyncioTestCase):
     def setup_handler(self, callback):
-        tree=ast.parse((ROOT/'templates/mac-model-dispatcher.py').read_text())
+        tree=ast.parse((ROOT/'templates/services/mac-model-dispatcher.py').read_text())
         fn=next(n for n in tree.body if isinstance(n,ast.AsyncFunctionDef) and n.name=='proxy_handler')
         self.lock=asyncio.Lock()
         ns={'asyncio':asyncio,'inference_lease':self.lock,'_proxy_under_lease':callback,
@@ -143,7 +143,7 @@ class LegacyForwardingLeaseTests(unittest.IsolatedAsyncioTestCase):
             'ClientSession': lambda **kwargs: Context('session', session),
             'OOM_SIGNATURES': (b'offline-oom',), 'schedule_oom_recovery': self.recovery,
         }
-        tree = ast.parse((ROOT / 'templates/mac-model-dispatcher.py').read_text())
+        tree = ast.parse((ROOT / 'templates/services/mac-model-dispatcher.py').read_text())
         nodes = [node for node in tree.body if
                  (isinstance(node, ast.AsyncFunctionDef) and
                   node.name in ('proxy_handler', '_proxy_under_lease')) or

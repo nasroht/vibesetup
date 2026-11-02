@@ -10,13 +10,13 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES = ROOT / "templates"
-sys.path.insert(0, str(TEMPLATES))
+sys.path.insert(0, str(TEMPLATES / "services"))
 
 import image_admission
 
 
 def load_server():
-    spec = importlib.util.spec_from_file_location("vibe_server_gate_fixture", TEMPLATES / "vibe-server.py")
+    spec = importlib.util.spec_from_file_location("vibe_server_gate_fixture", TEMPLATES / "services" / "vibe-server.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -79,7 +79,7 @@ class ImageEntrypointGateTests(unittest.TestCase):
 
     def test_python_gpu_runners_gate_before_heavy_imports(self):
         for filename, heavy in (("flux_runner.py", "import torch"), ("sdxl_runner.py", "import torch")):
-            source = (TEMPLATES / filename).read_text(encoding="utf-8")
+            source = (TEMPLATES / "services" / filename).read_text(encoding="utf-8")
             with self.subTest(file=filename):
                 gate_import = source.index("from image_admission import require_live_image_admission")
                 gate_call = source.index("require_live_image_admission(")
@@ -88,8 +88,8 @@ class ImageEntrypointGateTests(unittest.TestCase):
                 self.assertLess(gate_call, heavy_import)
 
     def test_comfy_launchers_gate_before_stop_or_start(self):
-        start = (TEMPLATES / "start-comfyui.ps1").read_text(encoding="utf-8")
-        run = (TEMPLATES / "run-comfyui.ps1").read_text(encoding="utf-8")
+        start = (TEMPLATES / "services" / "start-comfyui.ps1").read_text(encoding="utf-8")
+        run = (TEMPLATES / "services" / "run-comfyui.ps1").read_text(encoding="utf-8")
         start_gate = start.index("image_admission.py")
         self.assertLess(start_gate, start.index("# Stop any older instance"))
         self.assertLess(start_gate, start.index("Start-Process"))
@@ -112,7 +112,7 @@ class ImageEntrypointGateTests(unittest.TestCase):
 
     def test_existing_powerShell_clients_remain_closed(self):
         for filename in ("vibe-img.ps1", "vibe-image.ps1"):
-            source = (TEMPLATES / filename).read_text(encoding="utf-8")
+            source = (TEMPLATES / "apps" / filename).read_text(encoding="utf-8")
             with self.subTest(file=filename):
                 self.assertIn("function Assert-VibeImageAdmission", source)
                 self.assertIn("throw 'Image generation blocked:", source)

@@ -54,13 +54,13 @@ function FixtureImageRunner {
     $global:LASTEXITCODE=1
 }
 try {
-    & "$repo/templates/start-vibe-server.ps1" -Background -Port 18801
+    & "$repo/templates/services/start-vibe-server.ps1" -Background -Port 18801
     Assert-Fixture ($global:VibeImageLauncherFixture.Launch -match '--port 18801$') 'Background port lost'
-    & "$repo/templates/start-vibe-server.ps1" -Port 18802
+    & "$repo/templates/services/start-vibe-server.ps1" -Port 18802
     Assert-Fixture (($global:VibeImageLauncherFixture.Foreground -join ' ') -match '--port 18802$') 'Foreground port lost'
-    & "$repo/templates/start-vibe-server.ps1" -AutoStart -Port 18803
+    & "$repo/templates/services/start-vibe-server.ps1" -AutoStart -Port 18803
     Assert-Fixture ($global:VibeImageLauncherFixture.Shortcut -match '--port 18803$') 'Shortcut port lost'
-    try { & "$repo/templates/start-vibe-server.ps1" -Stop; throw 'Gate bypassed' }
+    try { & "$repo/templates/services/start-vibe-server.ps1" -Stop; throw 'Gate bypassed' }
     catch { Assert-Fixture ($_.Exception.Message -like 'Set the image maintenance*') 'Missing gate accepted' }
     Assert-Fixture ($global:VibeImageLauncherFixture.Queries -eq 0) 'Stop queried processes without gate'
     $global:VibeImageLauncherFixture.Gate=$true
@@ -79,26 +79,26 @@ try {
         [pscustomobject]@{ProcessId=$id;Name=$line[0];CommandLine=$line[1];CreationDate=[datetime]'2026-10-28'}
         $id++
     })
-    & "$repo/templates/start-vibe-server.ps1" -Stop
+    & "$repo/templates/services/start-vibe-server.ps1" -Stop
     Assert-Fixture (($global:VibeImageLauncherFixture.Killed -join ',') -eq '101,100') 'Unrelated process selected, supervisor not stopped first, or expected image process missed'
     $global:VibeImageLauncherFixture.Killed=@()
     $global:VibeImageLauncherFixture.Fresh=[pscustomobject]@{Name='python.exe';CommandLine=$lines[0][1];CreationDate=[datetime]'2026-10-29'}
-    try { & "$repo/templates/start-vibe-server.ps1" -Stop; throw 'PID reuse accepted' }
+    try { & "$repo/templates/services/start-vibe-server.ps1" -Stop; throw 'PID reuse accepted' }
     catch { Assert-Fixture ($_.Exception.Message -like 'Image process identity changed*') 'PID reuse did not fail safely' }
     Assert-Fixture ($global:VibeImageLauncherFixture.Killed.Count -eq 0) 'Reused PID killed'
     $global:VibeImageLauncherFixture.Fresh=$null
     $global:VibeImageLauncherFixture.Vanished=$true
     $global:VibeImageLauncherFixture.StillPresent=$false
-    & "$repo/templates/start-vibe-server.ps1" -Stop
+    & "$repo/templates/services/start-vibe-server.ps1" -Stop
     Assert-Fixture ($global:VibeImageLauncherFixture.Killed.Count -eq 0) 'Exited PID triggered termination'
     $global:VibeImageLauncherFixture.StillPresent=$true
-    try { & "$repo/templates/start-vibe-server.ps1" -Stop; throw 'Unverified disappearance accepted' }
+    try { & "$repo/templates/services/start-vibe-server.ps1" -Stop; throw 'Unverified disappearance accepted' }
     catch { Assert-Fixture ($_.Exception.Message -like 'Image process identity changed*') 'Remaining/reused PID did not fail safely' }
     Assert-Fixture ($global:VibeImageLauncherFixture.Killed.Count -eq 0) 'Remaining/reused PID killed'
     $global:VibeImageLauncherFixture.Vanished=$false
     $global:VibeImageLauncherFixture.Candidates=@()
     $tokens=$null; $errors=$null
-    $guard=[System.Management.Automation.Language.Parser]::ParseFile("$repo/templates/gpu-guard.ps1",[ref]$tokens,[ref]$errors)
+    $guard=[System.Management.Automation.Language.Parser]::ParseFile("$repo/templates/guards/gpu-guard.ps1",[ref]$tokens,[ref]$errors)
     $ensure=$guard.Find({param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Ensure-VibeServer'},$true)
     Invoke-Expression $ensure.Extent.Text
     $global:VibeImageLauncherFixture.Launch=$null
@@ -110,7 +110,7 @@ try {
     Ensure-VibeServer
     Assert-Fixture ($global:VibeImageLauncherFixture.Launch -match '--port 8801$') 'Guard recovery lost port 8801'
     function Test-Path { param($Path); return $global:VibeImageLauncherFixture.Gate }
-    $tree=[System.Management.Automation.Language.Parser]::ParseFile("$repo/templates/run-vibe-server.ps1",[ref]$tokens,[ref]$errors)
+    $tree=[System.Management.Automation.Language.Parser]::ParseFile("$repo/templates/services/run-vibe-server.ps1",[ref]$tokens,[ref]$errors)
     $loop=$tree.Find({param($n) $n -is [System.Management.Automation.Language.WhileStatementAst]},$true)
     $py='FixtureImageRunner'; $serverScript='C:\Scripts\vibe-server.py'; $port=8801; $logFile='fixture-log'
     try { Invoke-Expression $loop.Extent.Text } catch { Assert-Fixture ($_.Exception.Message -eq 'fixture-restart-complete') 'Supervisor retry failed' }
@@ -118,7 +118,7 @@ try {
     $global:VibeImageLauncherFixture.Gate=$true; $global:VibeImageLauncherFixture.Pause=$true
     try { Invoke-Expression $loop.Extent.Text } catch { Assert-Fixture ($_.Exception.Message -eq 'fixture-pause') 'Supervisor maintenance gate failed' }
     Assert-Fixture ($global:VibeImageLauncherFixture.Runs -eq 2) 'Supervisor launched while gated'
-    foreach($file in @('templates/start-vibe-server.ps1','templates/run-vibe-server.ps1','templates/gpu-guard.ps1','adapters/os-windows/setup.ps1','scripts/update_vibe_server_task.ps1')) {
+    foreach($file in @('templates/services/start-vibe-server.ps1','templates/services/run-vibe-server.ps1','templates/guards/gpu-guard.ps1','adapters/os-windows/setup.ps1','scripts/update_vibe_server_task.ps1')) {
         [void][System.Management.Automation.Language.Parser]::ParseFile((Join-Path $repo $file),[ref]$tokens,[ref]$errors)
         Assert-Fixture (-not $errors.Count) "Syntax error in $file"
     }

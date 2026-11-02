@@ -1,6 +1,6 @@
 # VibeSetup architecture
 
-Current reconciliation: 2026-10-30. The four-stage architecture-confidence mission is **PARTIAL**. Some scheduled capabilities are blocked by SSH configuration visibility and PowerShell script policy; these are not blanket blockers for all work. Both production model assignments are preserved. Resume from [the mission checkpoint](overnight/architecture-confidence/CHECKPOINT.md). Historical benchmark conclusions remain unchanged in their original evidence.
+Current reconciliation: 2026-10-30. The four-stage architecture-confidence mission is **PARTIAL**. Some scheduled capabilities are blocked by SSH configuration visibility and PowerShell script policy; these are not blanket blockers for all work. Both production model assignments are preserved. Resume from [the mission checkpoint](archive/overnight/architecture-confidence/CHECKPOINT.md). Historical benchmark conclusions remain unchanged in their original evidence.
 
 ## Coding paths — historical acceptance plus current deployment deltas
 
@@ -21,7 +21,7 @@ Both normal client configurations retain the aliases and defaults. LiteLLM uses 
 | LiteLLM/Mac dispatcher | Original user jobs running; original bindings retained | gateway Tailscale IPv4; dispatcher/backend loopback |
 | Candidate, currently unloaded | Cached Qwen3.5-9B Q6_K passed6/7 full agent cases and7/7 independent patch checks | 64k loaded with~5.5GiB free VRAM;50k recall failed;32k validation NOT RUN |
 
-Windows CIM reports~61.55GiB visible system memory; inventory still says32GiB. Do not use that inventory value as verified hardware evidence.
+Windows CIM reports~61.55GiB visible system memory; node profile (`config/profiles/miniwin.yaml`, formerly inventory) still says32GiB. Do not use that profile value as verified hardware evidence.
 
 ## Confidence boundaries
 
@@ -29,7 +29,7 @@ Windows CIM reports~61.55GiB visible system memory; inventory still says32GiB. D
 
 Auxiliary title generation can use fast during a deep session; it is separate from coding inference. Scored fixtures supplied explicit titles. Direct context probes intentionally bypassed OpenCode/LiteLLM/dispatcher. The temporary `vibe-eval-local` route and client catalog entries were removed; production aliases were never reassigned.
 
-The repaired explicit MCP history/tool contract is now deployed to Windows C:/Scripts/litellm-mcp.py and Mac ~/.local/bin/litellm-mcp.py. Eleven mocked protocol tests and actual deployed stdio tool-list checks passed. This does not establish installed-client multi-turn/compaction acceptance; that remains pending. Research/BigBang, external research tools, image/video generation, Open WebUI actions and synchronization remain outside this acceptance scope. Research inventory/runtime context alignment still needs review; the renderer now limits generated research metadata to24k, while historical configuration may advertise32k.
+The repaired explicit MCP history/tool contract is now deployed to Windows C:/Scripts/litellm-mcp.py and Mac ~/.local/bin/litellm-mcp.py. Eleven mocked protocol tests and actual deployed stdio tool-list checks passed. This does not establish installed-client multi-turn/compaction acceptance; that remains pending. Research/BigBang, external research tools, image/video generation, Open WebUI actions and synchronization remain outside this acceptance scope. Research profile (`config/profiles/mac-llm.yaml`)/runtime context alignment still needs review; the renderer now limits generated research metadata to24k, while historical configuration may advertise32k.
 
 ## Security and reproducibility
 
@@ -55,4 +55,4 @@ flowchart LR
   R -. allowed deployment after acceptance .-> D
 ```
 
-Codex scheduler inference itself uses ChatGPT subscription, not a LiteLLM model alias. Local MCP/OpenCode delegation must be tested separately; no measured cloud-credit savings are claimed. Complete end-to-end workflow acceptance and practical image/coding coexistence remain pending. Evidence is under overnight/architecture-confidence/evidence/four-stage-* and results/s1-*.
+Codex scheduler inference itself uses ChatGPT subscription, not a LiteLLM model alias. Local MCP/OpenCode delegation must be tested separately; no measured cloud-credit savings are claimed. Complete end-to-end workflow acceptance and practical image/coding coexistence remain pending. Evidence is under `archive/overnight/architecture-confidence/evidence/four-stage-*` and `archive/overnight/architecture-confidence/results/s1-*`.

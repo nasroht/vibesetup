@@ -9,6 +9,7 @@ Reads machine definitions from config/profiles/*.yaml and renders:
 """
 
 import glob
+import hashlib
 import json
 import os
 import subprocess
@@ -727,6 +728,100 @@ def deploy_configs():
             pass
         print(f"Configured Git post-merge auto-deployment hook -> {post_merge}")
 
+        post_commit = os.path.join(hooks_dir, "post-commit")
+        with open(post_commit, "w", encoding="utf-8", newline="\n") as f:
+            f.write("#!/bin/sh\n")
+            f.write(f'REPO_ROOT="{repo_root}"\n')
+            f.write(f'RENDERER="{renderer}"\n')
+            f.write('COMMIT_ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0\n')
+            f.write('[ "$COMMIT_ROOT" = "$REPO_ROOT" ] || exit 0\n')
+            f.write("if git diff-tree -r --no-commit-id --name-only HEAD | grep -E '^(templates|config|scripts)/' >/dev/null 2>&1; then\n")
+            if sys.platform == "win32":
+                f.write('    python "$RENDERER" --deploy\n')
+            else:
+                f.write('    python3 "$RENDERER" --deploy\n')
+            f.write("fi\n")
+        try:
+            os.chmod(post_commit, 0o755)
+        except OSError:
+            pass
+        print(f"Configured Git post-commit auto-deployment hook -> {post_commit}")
+
+def check_drift():
+    """Checks whether deployed host scripts and client configs match repo templates."""
+    print("=== Sovereign AI Mesh Drift Check ===")
+    home = os.path.expanduser("~")
+    drifted = []
+    checked = 0
+
+    if sys.platform == "win32":
+        scripts_dir = "C:\\Scripts"
+        win_files = [
+            "gpu-guard.ps1", "gpu-guard-hidden.vbs", "guard-lifecycle.ps1", "vram-guard.ps1", "guard.miniwin.json", "vibe-image.ps1", "vibe-notify.ps1",
+            "vibe-img.ps1", "image_admission.py", "flux_runner.py", "sdxl_runner.py", "cheatsheet.ps1", "cheatsheet.json",
+            "cheatsheet.html", "vibe-sync.ps1", "vibe-gui.ps1",
+            "vibe-server.py", "run-vibe-server.ps1", "start-vibe-server.ps1", "litellm-mcp.py", "run-open-webui.ps1", "register-open-webui-task.ps1",
+            "vibe-search.ps1", "vibe-search.cmd", "openwebui-action-run-windows.py", "openwebui-action-run-mac.py",
+            "run-comfyui.ps1", "start-comfyui.ps1", "start-ai-gateway.ps1"
+        ]
+        for f in win_files:
+            tmpl = find_template(f)
+            deployed = os.path.join(scripts_dir, f)
+            checked += 1
+            if not os.path.exists(deployed):
+                drifted.append((f, "MISSING_ON_HOST", tmpl, deployed))
+            elif not os.path.exists(tmpl):
+                drifted.append((f, "MISSING_IN_REPO", tmpl, deployed))
+            else:
+                with open(tmpl, "rb") as t_fp, open(deployed, "rb") as d_fp:
+                    if hashlib.sha256(t_fp.read()).hexdigest() != hashlib.sha256(d_fp.read()).hexdigest():
+                        drifted.append((f, "CONTENT_DRIFT", tmpl, deployed))
+
+    elif sys.platform == "darwin":
+        local_bin = os.path.join(home, ".local", "bin")
+        mac_files = [
+            ("start-ai-gateway.sh", os.path.join(home, "start-ai-gateway.sh")),
+            ("idle-app-guard.sh", os.path.join(local_bin, "idle-app-guard.sh")),
+            ("mac-model-dispatcher.py", os.path.join(local_bin, "mac-model-dispatcher.py")),
+            ("vibe-swap-mode.sh", os.path.join(local_bin, "vibe-swap-mode.sh")),
+            ("vibe-notify.sh", os.path.join(local_bin, "vibe-notify.sh")),
+            ("litellm_notify_callback.py", os.path.join(local_bin, "litellm_notify_callback.py")),
+            ("vibe-img", os.path.join(local_bin, "vibe-img")),
+            ("cheatsheet", os.path.join(local_bin, "cheatsheet")),
+            ("vibe-sync", os.path.join(local_bin, "vibe-sync")),
+            ("vibe-search", os.path.join(local_bin, "vibe-search")),
+        ]
+        mac_mappings = {
+            "vibe-img": "apps/vibe-img-mac.py",
+            "cheatsheet": "apps/cheatsheet-mac.py",
+            "vibe-sync": "apps/vibe-sync.sh",
+            "vibe-search": "apps/vibe-search.sh",
+        }
+        for name, deployed in mac_files:
+            tmpl_name = mac_mappings.get(name, name)
+            tmpl = find_template(tmpl_name)
+            checked += 1
+            if not os.path.exists(deployed):
+                drifted.append((name, "MISSING_ON_HOST", tmpl, deployed))
+            elif not os.path.exists(tmpl):
+                drifted.append((name, "MISSING_IN_REPO", tmpl, deployed))
+            else:
+                with open(tmpl, "rb") as t_fp, open(deployed, "rb") as d_fp:
+                    if hashlib.sha256(t_fp.read()).hexdigest() != hashlib.sha256(d_fp.read()).hexdigest():
+                        drifted.append((name, "CONTENT_DRIFT", tmpl, deployed))
+
+    print(f"Checked {checked} scripts on host ({sys.platform}).")
+    if not drifted:
+        print("SUCCESS: 0 drift detected. Host is 100% in sync with repository.")
+        return 0
+    else:
+        print(f"FAILED: Found {len(drifted)} drifted script(s):")
+        for name, status, tmpl, deployed in drifted:
+            print(f"  - [{status}] {name}")
+            print(f"      Template: {tmpl}")
+            print(f"      Deployed: {deployed}")
+        return 1
+
 def main():
     print("=== Sovereign AI Mesh Config Renderer ===")
     nodes = load_inventory()
@@ -741,6 +836,9 @@ def main():
     for name, node in nodes.items():
         if node.get("features", {}).get("vram_guard") or node.get("features", {}).get("gpu_guard"):
             render_vram_guard(node)
+
+    if "--check-drift" in sys.argv:
+        sys.exit(check_drift())
 
     if "--deploy" in sys.argv:
         print("\n=== Deploying Client Configs to Host ===")

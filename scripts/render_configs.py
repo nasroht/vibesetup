@@ -510,12 +510,12 @@ def deploy_configs():
         try:
             os.makedirs(scripts_dir, exist_ok=True)
             win_files = [
-                "gpu-guard.ps1", "guard-lifecycle.ps1", "vram-guard.ps1", "guard.miniwin.json", "vibe-image.ps1", "vibe-notify.ps1",
+                "gpu-guard.ps1", "gpu-guard-hidden.vbs", "guard-lifecycle.ps1", "vram-guard.ps1", "guard.miniwin.json", "vibe-image.ps1", "vibe-notify.ps1",
                 "vibe-img.ps1", "image_admission.py", "flux_runner.py", "sdxl_runner.py", "cheatsheet.ps1", "cheatsheet.json",
                 "cheatsheet.html", "vibe-sync.ps1", "vibe-gui.ps1",
                 "vibe-server.py", "run-vibe-server.ps1", "start-vibe-server.ps1", "litellm-mcp.py", "run-open-webui.ps1", "register-open-webui-task.ps1",
                 "vibe-search.ps1", "vibe-search.cmd", "openwebui-action-run-windows.py", "openwebui-action-run-mac.py",
-                "run-comfyui.ps1", "start-comfyui.ps1"
+                "run-comfyui.ps1", "start-comfyui.ps1", "start-ai-gateway.ps1"
             ]
             for f in win_files:
                 s = find_template(f)

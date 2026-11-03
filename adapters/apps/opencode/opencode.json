@@ -1,0 +1,12 @@
+{
+  "gateway": "http://localhost:4000/v1",
+  "default_models": [
+    "vibe-deep",
+    "vibe-fast",
+    "cloud-gemini-flash"
+  ],
+  "permissions": {
+    "allow_model_switching": true,
+    "max_concurrency": 4
+  }
+}

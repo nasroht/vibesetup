@@ -1,0 +1,3 @@
+models:
+  ComfyUI:
+    - ~/.cache/comfyui/models

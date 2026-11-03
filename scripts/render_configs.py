@@ -959,7 +959,7 @@ def main():
     render_mods_config(nodes)
     
     for name, node in nodes.items():
-        if node.get("features", {}).get("vram_guard") or node.get("features", {}).get("gpu_guard"):
+        if (node.get("features", {}).get("vram_guard") or node.get("features", {}).get("gpu_guard")) and node.get("os") == "windows":
             render_vram_guard(node)
 
     if "--check-drift" in sys.argv:

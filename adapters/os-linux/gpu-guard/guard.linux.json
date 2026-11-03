@@ -1,0 +1,1 @@
+{"node": "cachy-node","required_free_vram_mb": 13000,"poll_interval_seconds": 5,"resume_after_seconds": 30,"target_games": ["wine64-preloader","proton","steam","gamescope","Wow.exe"],"log_file": "~/.local/state/vibesetup/gpu-guard.log"}

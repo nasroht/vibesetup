@@ -1,0 +1,59 @@
+name: cachy-node
+role: speed_node_linux
+os: linux
+tailscale_ip: 100.96.121.80 # Update with actual tailscale ip upon join
+hardware:
+  gpu: "NVIDIA GeForce RTX"
+  vram_mb: 16303
+  system_ram_mb: 32768
+models:
+  primary:
+    name: vibe-fast
+    identifier: "qwen3-14b"
+    model_key: "qwen/qwen3-14b"
+    quant: "q4_k_m"
+    type: dense
+    context_length: 24576
+    port: 1234
+    stream_timeout: 45
+    timeout: 120
+    vram_required_mb: 13000
+  image:
+    name: vibe-image
+    identifier: "FLUX.2-Klein-4B"
+    type: diffusion
+    quant: "fp8"
+    vram_required_mb: 8000
+    preemption: true
+  video:
+    name: vibe-video
+    identifier: "Wan2_1-I2V-14B-480P"
+    engine: comfyui
+    port: 8188
+    quant: "fp8"
+    vram_required_mb: 15000
+    preemption: true
+features:
+  architecture: hybrid_linux # Docker for Open WebUI, ComfyUI, LiteLLM; Native for inference, GameMode & CLI
+  primary_gateway: false
+  standby_gateway: true
+  gpu_guard: true
+  gpu_guard_config: "~/.config/vibesetup/guard.linux.json"
+  gpu_guard_log: "~/.local/state/vibesetup/gpu-guard.log"
+  gamemode_hooks: true
+  docker_enabled: true
+  docker_services:
+    - open_webui
+    - comfyui
+    - litellm
+  native_services:
+    - vibe-fast
+    - tailscale
+    - gamemode
+    - gpu-guard
+    - opencode
+    - vscode
+  open_webui: true
+  open_webui_port: 8080
+  comfyui: true
+  comfyui_port: 8188

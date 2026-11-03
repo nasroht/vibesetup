@@ -1,0 +1,25 @@
+# Mesh Host Definitions
+# Mac LLM Gateway (Always available on Tailscale)
+Host mac-llm
+  HostName 100.105.134.125
+  User nasroht
+  IdentityFile ~/.ssh/id_ed25519
+
+# Primary Speed Node (MiniWin / CachyOS dual-boot / bare-metal)
+# When CachyOS is booted, this physical machine is localhost (or cachy-node).
+# When Windows is booted, miniwin is reachable via this Tailscale IP.
+Host miniwin
+  HostName 100.96.121.73
+  User nasroht
+  IdentityFile ~/.ssh/id_ed25519
+
+# CachyOS Local/Mesh Alias
+Host cachy-node
+  HostName 127.0.0.1
+  User nasroht
+  IdentityFile ~/.ssh/id_ed25519
+
+# GitHub VCS
+Host github.com
+  User git
+  IdentityFile ~/.ssh/id_ed25519

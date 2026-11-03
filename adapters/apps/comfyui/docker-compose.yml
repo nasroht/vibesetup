@@ -1,0 +1,17 @@
+version: '3'
+services:
+  comfyui:
+    image: runpod/comfyui
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    ports:
+      - "8188:8188"
+    volumes:
+      - ~/.cache/comfyui/models:/models
+    environment:
+      - "COMFYUI_MODEL_DIR=/models"

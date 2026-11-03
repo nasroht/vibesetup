@@ -1,0 +1,12 @@
+{
+  "liteLLM": {
+    "baseUrl": "http://localhost:4000/v1"
+  },
+  "worktree": {
+    "basePath": "~/workspace",
+    "defaultBranch": "main"
+  },
+  "testGates": {
+    "required": ["unittest", "gitleaks", "render_configs.py"]
+  }
+}

@@ -1,0 +1,16 @@
+---
+models:
+  vibe-fast:
+    model: "vibe-fast"
+    base_url: "http://localhost:1234/v1"
+  vibe-deep:
+    model: "vibe-deep"
+    base_url: "http://100.105.134.125:1234/v1"
+  cloud-gemini-flash:
+    model: "cloud-gemini-flash"
+    base_url: "https://api.gemini-flash.com/v1"
+
+router:
+  allowed_fails: 3
+  cooldown_time: 60
+  default_model: "vibe-fast"

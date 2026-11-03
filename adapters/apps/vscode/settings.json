@@ -1,0 +1,11 @@
+{
+  "editor.formatOnSave": true,
+  "editor.tabSize": 2,
+  "editor.insertSpaces": true,
+  "go.formattool": "gopls",
+  "python formatting.provider": "auto",
+  "python.linting.pylanceEnabled": true,
+  "terminal.integrated.shell.windows": "cmd",
+  "terminal.integrated.shell.osx": "/bin/zsh",
+  "terminal.integrated.shell.linux": "/bin/bash"
+}

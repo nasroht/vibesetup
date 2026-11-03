@@ -151,12 +151,49 @@ $#Space::{
         Run(flowExe)
 }
 
-; Dropdown Quick Terminal (Alt+Space handled natively by Windows Terminal globalSummon)
-~!Space::{
-    if (!ProcessExist("WindowsTerminal.exe")) {
-        Run('wt.exe -w _quake')
+; =====================================================================
+; Dropdown Quick Terminal (Alt+Space Quake Terminal)
+; =====================================================================
+GetQuakeHwnd() {
+    hwnd := WinExist("Quake Terminal ahk_class CASCADIA_HOSTING_WINDOW_CLASS")
+    if (hwnd)
+        return hwnd
+    hwnd := WinExist("_quake ahk_class CASCADIA_HOSTING_WINDOW_CLASS")
+    if (hwnd)
+        return hwnd
+
+    for h in WinGetList("ahk_class CASCADIA_HOSTING_WINDOW_CLASS") {
+        try {
+            WinGetPos(&X, &Y, &W, &H, "ahk_id " . h)
+            if (Y <= 10 && H < 1000)
+                return h
+        }
+    }
+    return 0
+}
+
+ToggleQuake() {
+    quakeHwnd := GetQuakeHwnd()
+    if (!quakeHwnd) {
+        Run('wt.exe -w _quake --title "Quake Terminal" --suppressApplicationTitle')
+        if WinWait("ahk_class CASCADIA_HOSTING_WINDOW_CLASS",, 2) {
+            h := WinExist("ahk_class CASCADIA_HOSTING_WINDOW_CLASS")
+            WinSetAlwaysOnTop(1, "ahk_id " . h)
+            WinActivate("ahk_id " . h)
+        }
+        return
+    }
+
+    if (WinActive("ahk_id " . quakeHwnd)) {
+        WinMinimize("ahk_id " . quakeHwnd)
+    } else {
+        WinSetAlwaysOnTop(1, "ahk_id " . quakeHwnd)
+        WinRestore("ahk_id " . quakeHwnd)
+        WinActivate("ahk_id " . quakeHwnd)
     }
 }
+
+$!Space::ToggleQuake()
 
 ; Cheatsheet & Keybinds HUD (Norwegian < / \ and US \)
 $#SC056::ToggleHUD()

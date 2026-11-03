@@ -40,34 +40,82 @@ ShowOSD(displayText, duration := -1200) {
         if (OSD_Gui != "")
             OSD_Gui.Destroy()
     }
-    OSD_Gui := Gui("+AlwaysOnTop -Caption +ToolWindow +E0x20")
+    OSD_Gui := Gui("+AlwaysOnTop -Caption +ToolWindow +Border +E0x20", "VibeOSD")
     OSD_Gui.BackColor := "181825"
-    OSD_Gui.MarginX := 16
-    OSD_Gui.MarginY := 8
-    OSD_Gui.SetFont("s11 bold c89b4fa", "Cascadia Code")
+    OSD_Gui.MarginX := 18
+    OSD_Gui.MarginY := 7
+
+    ; Native Windows 11 rounded corners (Catppuccin floating pill)
+    try {
+        cornerPref := Buffer(4, 0)
+        NumPut("UInt", 2, cornerPref) ; DWMWCP_ROUND
+        DllCall("dwmapi\DwmSetWindowAttribute", "Ptr", OSD_Gui.Hwnd, "UInt", 33, "Ptr", cornerPref, "UInt", 4)
+    }
+
+    OSD_Gui.SetFont("s10 bold c89b4fa", "Cascadia Code")
     OSD_Gui.Add("Text",, displayText)
-    OSD_Gui.Show("y12 NoActivate AutoSize Center")
+
+    ; Measure offscreen to calculate dynamic horizontal center
+    OSD_Gui.Show("x-10000 y-10000 AutoSize NoActivate")
+    OSD_Gui.GetPos(&gx, &gy, &gw, &gh)
+    MonitorGetWorkArea(, &monL, &monT, &monR, &monB)
+    targetX := monL + ((monR - monL - gw) // 2)
+    OSD_Gui.Show("x" . targetX . " y16 NoActivate")
+
     SetTimer(HideOSD, duration)
 }
 
 HideOSD() {
     global OSD_Gui
     try {
-        if (OSD_Gui != "")
-            OSD_Gui.Hide()
+        if (OSD_Gui != "") {
+            OSD_Gui.Destroy()
+            OSD_Gui := ""
+        }
     }
 }
 
 ShowWorkspaceOSD(activeIdx) {
-    global WorkspaceNames
-    displayText := "  "
-    for idx, name in WorkspaceNames {
-        if (idx == activeIdx)
-            displayText .= "[" . name . "]  "
-        else
-            displayText .= " " . name . "   "
+    global OSD_Gui, WorkspaceNames
+    try {
+        if (OSD_Gui != "")
+            OSD_Gui.Destroy()
     }
-    ShowOSD(displayText, -1200)
+    OSD_Gui := Gui("+AlwaysOnTop -Caption +ToolWindow +Border +E0x20", "VibeWorkspaceOSD")
+    OSD_Gui.BackColor := "181825"
+    OSD_Gui.MarginX := 16
+    OSD_Gui.MarginY := 7
+
+    ; Native Windows 11 rounded corners (Catppuccin floating pill)
+    try {
+        cornerPref := Buffer(4, 0)
+        NumPut("UInt", 2, cornerPref) ; DWMWCP_ROUND
+        DllCall("dwmapi\DwmSetWindowAttribute", "Ptr", OSD_Gui.Hwnd, "UInt", 33, "Ptr", cornerPref, "UInt", 4)
+    }
+
+    for idx, name in WorkspaceNames {
+        isCur := (idx == activeIdx)
+        posOpt := (idx == 1) ? "Section" : "ys x+12"
+
+        if (isCur) {
+            ; Active workspace: Catppuccin Blue with filled indicator
+            OSD_Gui.SetFont("s10 bold c89b4fa", "Cascadia Code")
+            OSD_Gui.Add("Text", posOpt, "● " . name)
+        } else {
+            ; Inactive workspaces: Subtle Catppuccin Overlay0 with hollow indicator
+            OSD_Gui.SetFont("s10 c6c7086", "Cascadia Code")
+            OSD_Gui.Add("Text", posOpt, "○ " . name)
+        }
+    }
+
+    ; Measure offscreen to calculate dynamic horizontal center
+    OSD_Gui.Show("x-10000 y-10000 AutoSize NoActivate")
+    OSD_Gui.GetPos(&gx, &gy, &gw, &gh)
+    MonitorGetWorkArea(, &monL, &monT, &monR, &monB)
+    targetX := monL + ((monR - monL - gw) // 2)
+    OSD_Gui.Show("x" . targetX . " y16 NoActivate")
+
+    SetTimer(HideOSD, -1300)
 }
 
 SwitchWorkspace(idx) {

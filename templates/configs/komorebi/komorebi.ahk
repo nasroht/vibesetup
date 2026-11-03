@@ -33,6 +33,7 @@ Komorebic(args) {
 ; =====================================================================
 WorkspaceNames := ["1:web", "2:code", "3:term", "4:gaming", "5:discord", "6:spotify"]
 OSD_Gui := ""
+CurrentWorkspaceIdx := 0
 
 ; Click anywhere on OSD to dismiss immediately
 HandleOSDClick(wParam, lParam, msg, hwnd) {
@@ -134,8 +135,17 @@ ShowWorkspaceOSD(activeIdx) {
 }
 
 SwitchWorkspace(idx) {
+    global CurrentWorkspaceIdx
+    CurrentWorkspaceIdx := idx
     Komorebic("focus-workspace " . idx)
     ShowWorkspaceOSD(idx + 1)
+}
+
+CycleWorkspace(direction) {
+    global CurrentWorkspaceIdx, WorkspaceNames
+    numWorkspaces := WorkspaceNames.Length
+    CurrentWorkspaceIdx := Mod(CurrentWorkspaceIdx + direction + numWorkspaces, numWorkspaces)
+    SwitchWorkspace(CurrentWorkspaceIdx)
 }
 
 MoveToWorkspace(idx) {
@@ -181,7 +191,7 @@ ToggleHUD(*) {
     HUD_Gui.SetFont("s10 bold cfab387", "Cascadia Code")
     HUD_Gui.Add("Text", "w340 Section", "🚀 WORKSPACES & NAVIGATION")
     HUD_Gui.SetFont("s9 cCDD6F4", "Cascadia Code")
-    HUD_Gui.Add("Text", "w340", "Win + 1..6        Switch to Desktop 1-6`nWin + Shift + 1..6 Move window to Desktop`nWin + Arrows      Navigate window focus`nWin + Shift + Arr Move window direction`nWin + Shift + Ret Promote to master")
+    HUD_Gui.Add("Text", "w340", "Win + 1..6        Switch to Desktop 1-6`nWin + Ctrl + Arr  Cycle Desktop Left/Right`nWin + Wheel       Cycle Desktop Left/Right`nWin + Shift + 1..6 Move window to Desktop`nWin + Arrows      Navigate window focus`nWin + Shift + Arr Move window direction`nWin + Shift + Ret Promote to master")
 
     HUD_Gui.SetFont("s10 bold ca6e3a1", "Cascadia Code")
     HUD_Gui.Add("Text", "ys w340", "🪟 WINDOWS & LAYOUT")
@@ -330,12 +340,18 @@ $#+4::MoveToWorkspace(3)
 $#+5::MoveToWorkspace(4)
 $#+6::MoveToWorkspace(5)
 
-$#PgDn::{
-    Komorebic("cycle-workspace next")
-}
-$#PgUp::{
-    Komorebic("cycle-workspace previous")
-}
+; Cycle Workspaces Left / Right with Wraparound (1 <-> 6)
+; Mouse: Win + Scroll Wheel
+$#WheelDown::CycleWorkspace(1)
+$#WheelUp::CycleWorkspace(-1)
+
+; Keyboard: Win + Ctrl + Left / Right
+$#^Right::CycleWorkspace(1)
+$#^Left::CycleWorkspace(-1)
+
+; PageDown / PageUp
+$#PgDn::CycleWorkspace(1)
+$#PgUp::CycleWorkspace(-1)
 
 ; =====================================================================
 ; Management / Reload

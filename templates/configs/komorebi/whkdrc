@@ -2,7 +2,7 @@
 
 # Reload hotkey & window manager configuration
 alt + o                 : taskkill /f /im whkd.exe & start whkd
-alt + shift + o         : cmd /c "%USERPROFILE%\launch_workspaces.cmd"
+alt + shift + o         : wscript.exe "%USERPROFILE%\launch_workspaces.vbs"
 alt + shift + b         : taskkill /f /im komorebi-bar.exe & start "" "C:\Program Files\komorebi\bin\komorebi-bar.exe" --config "C:\Users\nasroht\komorebi.bar.json"
 
 # Application & window operations

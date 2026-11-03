@@ -138,6 +138,7 @@ if (Test-Path $flowSettingsDir) {
 }
 
 Copy-Item -Path "$RepoRoot\templates\configs\windows\launch_workspaces.cmd" -Destination "$HOME\launch_workspaces.cmd" -Force
+Copy-Item -Path "$RepoRoot\templates\configs\windows\launch_workspaces.vbs" -Destination "$HOME\launch_workspaces.vbs" -Force
 
 # Disable Windows Aero Shake (prevent window drags from minimizing background windows / topbar)
 Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Name 'DisallowShaking' -Value 1 -Type DWord -Force | Out-Null

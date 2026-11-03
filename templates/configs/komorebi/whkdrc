@@ -46,12 +46,12 @@ alt + oem_6                : komorebic cycle-workspace next
 
 # 2. Numbered Workspace Switching (Alt + 1..6)
 # 1: web, 2: code, 3: term, 4: gaming, 5: discord, 6: spotify
-alt + 1                 : komorebic focus-workspace 0
-alt + 2                 : komorebic focus-workspace 1
-alt + 3                 : komorebic focus-workspace 2
-alt + 4                 : komorebic focus-workspace 3
-alt + 5                 : komorebic focus-workspace 4
-alt + 6                 : komorebic focus-workspace 5
+alt + 1                 : komorebic focus-workspace 0 & start "" "%USERPROFILE%\.config\komorebi\summon.exe" chrome
+alt + 2                 : komorebic focus-workspace 1 & start "" "%USERPROFILE%\.config\komorebi\summon.exe" Paseo Antigravity Code
+alt + 3                 : komorebic focus-workspace 2 & start "" "%USERPROFILE%\.config\komorebi\summon.exe" WindowsTerminal
+alt + 4                 : komorebic focus-workspace 3 & start "" "%USERPROFILE%\.config\komorebi\summon.exe" steam Battle.net
+alt + 5                 : komorebic focus-workspace 4 & start "" "%USERPROFILE%\.config\komorebi\summon.exe" Discord
+alt + 6                 : komorebic focus-workspace 5 & start "" "%USERPROFILE%\.config\komorebi\summon.exe" Spotify
 
 # Move active window to numbered workspace (Alt + Shift + 1..6)
 alt + shift + 1         : komorebic move-to-workspace 0

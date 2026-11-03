@@ -1,62 +1,82 @@
 .shell cmd
 
+# =====================================================================
+# WHKD Configuration - Hyprland-Compatible Keybindings
+# Modifier: win (SUPER) matches default Hyprland navigation & actions
+# =====================================================================
+
 # Reload hotkey & window manager configuration
-alt + o                 : taskkill /f /im whkd.exe & start whkd
-alt + shift + o         : wscript.exe "%USERPROFILE%\launch_workspaces.vbs"
-alt + shift + b         : taskkill /f /im komorebi-bar.exe & start "" "C:\Program Files\komorebi\bin\komorebi-bar.exe" --config "C:\Users\nasroht\komorebi.bar.json"
+win + o                 : taskkill /f /im whkd.exe & start whkd
+win + shift + o         : wscript.exe "%USERPROFILE%\launch_workspaces.vbs"
+win + shift + b         : taskkill /f /im komorebi-bar.exe & start "" "C:\Program Files\komorebi\bin\komorebi-bar.exe" --config "C:\Users\nasroht\komorebi.bar.json"
 
-# Application & window operations
-alt + q                 : komorebic close
-alt + m                 : komorebic minimize
-alt + t                 : komorebic toggle-float
-alt + shift + f         : komorebic toggle-monocle
-alt + shift + r         : komorebic retile
-alt + p                 : komorebic toggle-pause
+# =====================================================================
+# Application & Window Operations (Hyprland Defaults)
+# =====================================================================
+win + c                 : komorebic close
+win + v                 : komorebic toggle-float
+win + m                 : komorebic toggle-monocle
+win + shift + r         : komorebic retile
+win + p                 : komorebic toggle-pause
 
-# Focus windows (Vim style)
-alt + h                 : komorebic focus left
-alt + j                 : komorebic focus down
-alt + k                 : komorebic focus up
-alt + l                 : komorebic focus right
+# Launch Terminal (Hyprland default: Super+Q)
+win + q                 : wt.exe
 
-# Move windows (Vim style)
-alt + shift + h         : komorebic move left
-alt + shift + j         : komorebic move down
-alt + shift + k         : komorebic move up
-alt + shift + l         : komorebic move right
-alt + shift + return    : komorebic promote
+# Launch App Search (Hyprland default: Super+Space)
+win + space             : start "" "%LOCALAPPDATA%\FlowLauncher\Flow.Launcher.exe"
+
+# Dropdown Quick Terminal (Alt+Space matches Linux Ghostty dropdown)
+alt + space             : wt.exe -w _quake
+
+# =====================================================================
+# Audio Controls (EarTrumpet + SoundSwitch)
+# =====================================================================
+# EarTrumpet per-app volume mixer flyout
+win + a                 : explorer.exe shell:AppsFolder\40459SteveMertens.EarTrumpet_1tsfaktrv2eet!App
+# SoundSwitch toggle audio playback device (Headphones / Speakers)
+win + ctrl + a          : start "" "%LOCALAPPDATA%\SoundSwitch\SoundSwitch.exe" /cycle
+
+# =====================================================================
+# Window Navigation (Hyprland Arrow Defaults)
+# =====================================================================
+# Focus windows (Hyprland default arrows)
+win + left              : komorebic focus left
+win + down              : komorebic focus down
+win + up                : komorebic focus up
+win + right             : komorebic focus right
+
+# Move windows (Hyprland default arrows)
+win + shift + left      : komorebic move left
+win + shift + down      : komorebic move down
+win + shift + up        : komorebic move up
+win + shift + right     : komorebic move right
+win + shift + return    : komorebic promote
 
 # Resize active container
-alt + oem_plus          : komorebic resize-axis horizontal increase
-alt + oem_minus         : komorebic resize-axis horizontal decrease
-alt + shift + oem_plus  : komorebic resize-axis vertical increase
-alt + shift + oem_minus : komorebic resize-axis vertical decrease
+win + oem_plus          : komorebic resize-axis horizontal increase
+win + oem_minus         : komorebic resize-axis horizontal decrease
+win + shift + oem_plus  : komorebic resize-axis vertical increase
+win + shift + oem_minus : komorebic resize-axis vertical decrease
 
 # =====================================================================
-# Workspaces Navigation
-# =====================================================================
-
-# Workspace Cycling (Alt + Left / Right, Alt + [ / ])
-alt + left                 : komorebic cycle-workspace previous
-alt + right                : komorebic cycle-workspace next
-alt + shift + left         : komorebic cycle-move-to-workspace previous
-alt + shift + right        : komorebic cycle-move-to-workspace next
-alt + oem_4                : komorebic cycle-workspace previous
-alt + oem_6                : komorebic cycle-workspace next
-
-# 2. Numbered Workspace Switching (Alt + 1..6)
+# Workspaces Navigation (Workspaces 1..6)
 # 1: web, 2: code, 3: term, 4: gaming, 5: discord, 6: spotify
-alt + 1                 : komorebic focus-workspace 0 & start "" "%USERPROFILE%\.config\komorebi\summon.exe" chrome
-alt + 2                 : komorebic focus-workspace 1 & start "" "%USERPROFILE%\.config\komorebi\summon.exe" Paseo Antigravity Code
-alt + 3                 : komorebic focus-workspace 2 & start "" "%USERPROFILE%\.config\komorebi\summon.exe" WindowsTerminal
-alt + 4                 : komorebic focus-workspace 3 & start "" "%USERPROFILE%\.config\komorebi\summon.exe" steam Battle.net
-alt + 5                 : komorebic focus-workspace 4 & start "" "%USERPROFILE%\.config\komorebi\summon.exe" Discord
-alt + 6                 : komorebic focus-workspace 5 & start "" "%USERPROFILE%\.config\komorebi\summon.exe" Spotify
+# =====================================================================
+win + 1                 : komorebic focus-workspace 0
+win + 2                 : komorebic focus-workspace 1
+win + 3                 : komorebic focus-workspace 2
+win + 4                 : komorebic focus-workspace 3
+win + 5                 : komorebic focus-workspace 4
+win + 6                 : komorebic focus-workspace 5
 
-# Move active window to numbered workspace (Alt + Shift + 1..6)
-alt + shift + 1         : komorebic move-to-workspace 0
-alt + shift + 2         : komorebic move-to-workspace 1
-alt + shift + 3         : komorebic move-to-workspace 2
-alt + shift + 4         : komorebic move-to-workspace 3
-alt + shift + 5         : komorebic move-to-workspace 4
-alt + shift + 6         : komorebic move-to-workspace 5
+# Move active window to numbered workspace (Win + Shift + 1..6)
+win + shift + 1         : komorebic move-to-workspace 0
+win + shift + 2         : komorebic move-to-workspace 1
+win + shift + 3         : komorebic move-to-workspace 2
+win + shift + 4         : komorebic move-to-workspace 3
+win + shift + 5         : komorebic move-to-workspace 4
+win + shift + 6         : komorebic move-to-workspace 5
+
+# Cycle workspaces
+win + oem_4             : komorebic cycle-workspace previous
+win + oem_6             : komorebic cycle-workspace next

@@ -85,13 +85,17 @@ fi
 # Step 6: Configure Hyprland Integration
 echo "=== Configuring Hyprland Integration ==="
 HYPR_DIR="$HOME/.config/hypr"
-mkdir -p "$HYPR_DIR"
+mkdir -p "$HYPR_DIR/scripts"
+if [ -f "$SCRIPT_DIR/hyprland/scripts/toggle-audio-sink.sh" ]; then
+  cp "$SCRIPT_DIR/hyprland/scripts/toggle-audio-sink.sh" "$HYPR_DIR/scripts/toggle-audio-sink.sh"
+  chmod +x "$HYPR_DIR/scripts/toggle-audio-sink.sh"
+fi
 if [ -f "$SCRIPT_DIR/hyprland/vibesetup.conf" ]; then
   cp "$SCRIPT_DIR/hyprland/vibesetup.conf" "$HYPR_DIR/vibesetup.conf"
   # Ensure hyprland.conf sources vibesetup.conf if present
   if [ -f "$HYPR_DIR/hyprland.conf" ]; then
     if ! grep -q "vibesetup.conf" "$HYPR_DIR/hyprland.conf"; then
-      echo -e "\n# VibeSetup Additions (Ghostty Alt+Space, Blur, Gaming VRR)\nsource = ~/.config/hypr/vibesetup.conf" >> "$HYPR_DIR/hyprland.conf"
+      echo -e "\n# VibeSetup Additions (Ghostty Alt+Space, Blur, Gaming VRR, Audio)\nsource = ~/.config/hypr/vibesetup.conf" >> "$HYPR_DIR/hyprland.conf"
       echo "Appended vibesetup.conf source directive to $HYPR_DIR/hyprland.conf"
     fi
   else

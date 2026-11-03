@@ -28,6 +28,11 @@
   ],
   "ignore_rules": [
     {
+      "kind": "Class",
+      "id": "DiscordDesktopOverlayInputTrap",
+      "matching_strategy": "Equals"
+    },
+    {
       "kind": "Exe",
       "id": "SpotifyLauncher.exe",
       "matching_strategy": "Equals"
@@ -64,6 +69,11 @@
     }
   ],
   "floating_applications": [
+    {
+      "kind": "Class",
+      "id": "DiscordDesktopOverlayInputTrap",
+      "matching_strategy": "Equals"
+    },
     {
       "kind": "Title",
       "id": "_quake",

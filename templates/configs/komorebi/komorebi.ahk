@@ -34,13 +34,25 @@ Komorebic(args) {
 WorkspaceNames := ["1:web", "2:code", "3:term", "4:gaming", "5:discord", "6:spotify"]
 OSD_Gui := ""
 
+; Click anywhere on OSD to dismiss immediately
+HandleOSDClick(wParam, lParam, msg, hwnd) {
+    global OSD_Gui
+    if (OSD_Gui != "") {
+        if (hwnd == OSD_Gui.Hwnd || DllCall("IsChild", "Ptr", OSD_Gui.Hwnd, "Ptr", hwnd)) {
+            HideOSD()
+            return 0
+        }
+    }
+}
+OnMessage(0x0201, HandleOSDClick) ; WM_LBUTTONDOWN
+
 ShowOSD(displayText, duration := -1200) {
     global OSD_Gui
     try {
         if (OSD_Gui != "")
             OSD_Gui.Destroy()
     }
-    OSD_Gui := Gui("+AlwaysOnTop -Caption +ToolWindow +Border +E0x20", "VibeOSD")
+    OSD_Gui := Gui("+AlwaysOnTop -Caption +ToolWindow +Border", "VibeOSD")
     OSD_Gui.BackColor := "181825"
     OSD_Gui.MarginX := 18
     OSD_Gui.MarginY := 7
@@ -53,7 +65,8 @@ ShowOSD(displayText, duration := -1200) {
     }
 
     OSD_Gui.SetFont("s10 bold c89b4fa", "Cascadia Code")
-    OSD_Gui.Add("Text",, displayText)
+    ctrl := OSD_Gui.Add("Text",, displayText)
+    ctrl.OnEvent("Click", (*) => HideOSD())
 
     ; Measure offscreen to calculate dynamic horizontal center
     OSD_Gui.Show("x-10000 y-10000 AutoSize NoActivate")
@@ -81,7 +94,7 @@ ShowWorkspaceOSD(activeIdx) {
         if (OSD_Gui != "")
             OSD_Gui.Destroy()
     }
-    OSD_Gui := Gui("+AlwaysOnTop -Caption +ToolWindow +Border +E0x20", "VibeWorkspaceOSD")
+    OSD_Gui := Gui("+AlwaysOnTop -Caption +ToolWindow +Border", "VibeWorkspaceOSD")
     OSD_Gui.BackColor := "181825"
     OSD_Gui.MarginX := 16
     OSD_Gui.MarginY := 7
@@ -100,11 +113,13 @@ ShowWorkspaceOSD(activeIdx) {
         if (isCur) {
             ; Active workspace: Catppuccin Blue with filled indicator
             OSD_Gui.SetFont("s10 bold c89b4fa", "Cascadia Code")
-            OSD_Gui.Add("Text", posOpt, "● " . name)
+            ctrl := OSD_Gui.Add("Text", posOpt, "● " . name)
+            ctrl.OnEvent("Click", (*) => HideOSD())
         } else {
             ; Inactive workspaces: Subtle Catppuccin Overlay0 with hollow indicator
             OSD_Gui.SetFont("s10 c6c7086", "Cascadia Code")
-            OSD_Gui.Add("Text", posOpt, "○ " . name)
+            ctrl := OSD_Gui.Add("Text", posOpt, "○ " . name)
+            ctrl.OnEvent("Click", (*) => HideOSD())
         }
     }
 

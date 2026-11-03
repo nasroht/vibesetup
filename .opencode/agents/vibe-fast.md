@@ -1,6 +1,6 @@
 ---
 description: Fast local implementation agent (MiniWin RTX 5080 Qwen3-14B -> Mac 14B -> Failover)
-mode: primary
+mode: all
 model: litellm/vibe-fast
 ---
 

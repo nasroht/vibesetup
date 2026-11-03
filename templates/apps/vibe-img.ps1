@@ -78,7 +78,7 @@ function Log-VibeMsg ($msg) {
 function Send-MeshNotification ($title, $msg) {
     $notifyScript = "C:\Scripts\vibe-notify.ps1"
     if (Test-Path $notifyScript) {
-        powershell.exe -NoProfile -ExecutionPolicy Bypass -File $notifyScript -Title $title -Message $msg -Sync 1
+        powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File $notifyScript -Title $title -Message $msg -Sync 1
     }
 }
 

@@ -1,6 +1,6 @@
 ---
 description: Owner-authorized Cloud Flash burst agent (Gemini 3.8 Flash via LiteLLM)
-mode: primary
+mode: all
 model: litellm/cloud-gemini-flash
 ---
 

@@ -94,7 +94,7 @@ function Send-MeshNotification ($title, $msg) {
     if (Test-Path $notifyScript) {
         Start-Job -ScriptBlock {
             param($s, $t, $m)
-            powershell.exe -NoProfile -ExecutionPolicy Bypass -File $s -Title $t -Message $m -Sync 1
+            powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File $s -Title $t -Message $m -Sync 1
         } -ArgumentList $notifyScript, $title, $msg | Out-Null
     }
 }

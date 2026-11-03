@@ -1,3 +1,7 @@
+# Go binaries
+bin/
+*.exe
+
 # Environment & secrets
 # Operator-reviewed security evidence remains private; never feed it to the scheduler.
 /security-evidence-private/

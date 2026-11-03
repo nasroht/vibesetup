@@ -216,7 +216,7 @@ def render_mac_litellm_config(nodes):
         "    - gpt-4o: [\"vibe-deep\", \"cloud-gemini-flash\", \"cloud-gemini-argon\"]",
         "    - gpt-4o-mini: [\"vibe-deep\", \"cloud-gemini-flash\", \"cloud-gemini-argon\"]",
         "    - vibe-fast: [\"vibe-deep\", \"cloud-gemini-flash\", \"cloud-gemini-argon\"]",
-        "    - vibe-deep: [\"vibe-fast\", \"cloud-gemini-flash\", \"cloud-gemini-argon\"]",
+        "    - vibe-deep: [\"cloud-gemini-flash\", \"cloud-gemini-argon\"]",
         "    - vibe-research: [\"cloud-gemini-flash\", \"cloud-gemini-argon\"]",
         "    - cloud-gemini-flash: [\"cloud-gemini-argon\"]",
         "    - cloud-gemini-argon: [\"cloud-gemini-flash\"]",

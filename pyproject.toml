@@ -1,4 +1,4 @@
-﻿[build-system]
+[build-system]
 requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
 
@@ -19,6 +19,7 @@ vibe-notify = "vibesetup.tools.notify:main"
 vibe-ask = "vibesetup.inference.ask:main"
 vibe-drift = "vibesetup.node_agent.drift:main"
 vibe-paseo-merge = "vibesetup.paseo.merge_gate:main"
+vibe-openrouter-rotate = "vibesetup.tools.openrouter_rotator:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

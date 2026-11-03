@@ -62,7 +62,7 @@ class TestTimeoutEnvelope(unittest.TestCase):
 
         fallbacks = _parse_router_fallbacks(self.gateway_text)
         self.assertEqual(fallbacks["vibe-fast"], ["vibe-deep", "cloud-gemini-flash", "cloud-gemini-argon"])
-        self.assertEqual(fallbacks["vibe-deep"], ["vibe-fast", "cloud-gemini-flash", "cloud-gemini-argon"])
+        self.assertEqual(fallbacks["vibe-deep"], ["cloud-gemini-flash", "cloud-gemini-argon"])
         self.assertEqual(fallbacks["vibe-research"], ["cloud-gemini-flash", "cloud-gemini-argon"])
         self.assertEqual(fallbacks["cloud-gemini-flash"], ["cloud-gemini-argon"])
         self.assertEqual(fallbacks["cloud-gemini-argon"], ["cloud-gemini-flash"])

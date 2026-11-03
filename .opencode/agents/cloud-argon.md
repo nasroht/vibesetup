@@ -1,6 +1,6 @@
 ---
 description: Owner-authorized heavy architecture and complex system design agent (Google Gemini 4 Argon via LiteLLM)
-mode: primary
+mode: all
 model: litellm/cloud-gemini-argon
 ---
 

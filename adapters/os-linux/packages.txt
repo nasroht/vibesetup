@@ -1,0 +1,68 @@
+# CachyOS / Arch Linux Package Manifest for VibeSetup Node
+# Native pacman packages and AUR packages (installed via paru/yay)
+
+# === Core System & Hardware Utilities ===
+base-devel
+git
+curl
+wget
+jq
+ripgrep
+fd
+tree
+htop
+nvtop
+pciutils
+fastfetch
+openssh
+unzip
+tar
+rsync
+
+# === NVIDIA Drivers & CUDA Tooling ===
+# CachyOS typically ships optimized nvidia packages (e.g. linux-cachyos-nvidia)
+cuda
+cuda-tools
+cudnn
+nvidia-container-toolkit
+
+# === Containers & Orchestration ===
+docker
+docker-compose
+docker-buildx
+
+# === Networking & Mesh ===
+tailscale
+ufw
+# or firewalld
+
+# === Gaming & Performance Tools ===
+gamemode
+lib32-gamemode
+gamescope
+mangohud
+steam
+
+# === Development Toolchains & Runtimes ===
+go
+nodejs
+npm
+pnpm
+python
+python-pip
+uv
+
+# === Shell & Terminal Tools ===
+zsh
+starship
+tmux
+
+# === Security & Linters ===
+gitleaks
+shellcheck
+
+# === AUR Packages (paru -S) ===
+# opencode-bin (or installed via official curl/npm/go)
+# visual-studio-code-bin
+# lm-studio-bin (or native AppImage)
+# ollama-cuda

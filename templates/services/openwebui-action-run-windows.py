@@ -121,12 +121,14 @@ class Action:
                 "-Command",
                 command,
             ]
-            return subprocess.run(
-                ps_args,
-                capture_output=True,
-                text=True,
-                timeout=self.valves.timeout,
-            )
+            kwargs = {
+                "capture_output": True,
+                "text": True,
+                "timeout": self.valves.timeout,
+            }
+            if sys.platform == "win32":
+                kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
+            return subprocess.run(ps_args, **kwargs)
 
         try:
             res = await asyncio.to_thread(run_powershell)

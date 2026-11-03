@@ -19,6 +19,12 @@ VibeSetup is a private, production-quality, local-first AI development and creat
 - Never run prohibited model/context tests, bypass a denied worker launch, weaken image admission or change credentials/privileges without explicit authorization. Do not use WebUI command-execution actions for diagnostics.
 - Privileged and family-facing operations require enforceable identity/permission checks, not instructions alone.
 
+## Language Strategy: Migration to Go
+
+- **Go is the primary implementation language.** All new tooling, agent utilities, gateways, and mesh services are written in Go.
+- **Python migration in progress.** Existing Python scripts and packages under `src/` and `scripts/` will be systematically ported to Go under `cmd/` (binaries) and `internal/` (libraries). Do not author new features in Python unless explicitly tasked for temporary backward compatibility.
+- **Readability & Java parity.** Code should be idiomatic Go, with clean modular boundaries, structured concurrency, and clear patterns accessible to developers transitioning from Java.
+
 ## Task execution and evidence
 
 - Read task-specific allowed/forbidden paths, dependencies, attempt limits and safe tests. Do not let two workers claim conflicting files or reuse a stale lease without verified recovery.

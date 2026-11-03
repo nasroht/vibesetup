@@ -1,6 +1,6 @@
 ---
 description: Deep local reasoning and architecture agent (Mac M2 Pro Qwen3-14B MLX 32k context)
-mode: primary
+mode: all
 model: litellm/vibe-deep
 ---
 

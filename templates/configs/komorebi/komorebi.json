@@ -9,6 +9,7 @@
   },
   "default_workspace_padding": 8,
   "default_container_padding": 8,
+  "mouse_follows_focus": false,
   "border": true,
   "border_width": 4,
   "border_offset": -1,
@@ -26,6 +27,11 @@
     }
   ],
   "ignore_rules": [
+    {
+      "kind": "Exe",
+      "id": "SpotifyLauncher.exe",
+      "matching_strategy": "Equals"
+    },
     {
       "kind": "Exe",
       "id": "Flow.Launcher.exe",

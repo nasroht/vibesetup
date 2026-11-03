@@ -28,6 +28,9 @@ win + space             : start "" "%LOCALAPPDATA%\FlowLauncher\Flow.Launcher.ex
 # Dropdown Quick Terminal (Alt+Space matches Linux Ghostty dropdown)
 alt + space             : wt.exe -w _quake
 
+# Cheatsheet & Keybinds HUD (Win + \)
+win + oem_5             : start "" "C:\Scripts\cheatsheet.html"
+
 # =====================================================================
 # Audio Controls (EarTrumpet + SoundSwitch)
 # =====================================================================

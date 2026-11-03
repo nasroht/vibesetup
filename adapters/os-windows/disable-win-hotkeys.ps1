@@ -18,12 +18,21 @@ if (-not (Test-Path $explorerPolicyPath)) {
     New-Item -Path $explorerPolicyPath -Force | Out-Null
 }
 
-# List of characters to disable: 1-9 for Taskbar, plus A, C, V, M
+# List of characters to disable in Explorer: 1-9 for Taskbar, plus A, C, V, M, and symbols
+# Note: Win+Plus/Minus is handled by Ease of Access / Magnifier in Windows.
 $keysArray = @('1','2','3','4','5','6','7','8','9','A','C','V','M')
 $disabledKeys = -join $keysArray
 
 Write-Host "Configuring DisabledHotkeys: $disabledKeys..." -ForegroundColor Cyan
 Set-ItemProperty -Path $explorerPolicyPath -Name "DisabledHotkeys" -Value $disabledKeys -Type String
+
+# Disable Screen Magnifier hotkeys (Win+Plus / Win+Minus / Win+Esc) in Accessibility
+$accessibilityPath = "HKCU:\Software\Microsoft\ScreenMagnifier"
+if (-not (Test-Path $accessibilityPath)) {
+    New-Item -Path $accessibilityPath -Force | Out-Null
+}
+# Hotkey disabled state
+Set-ItemProperty -Path $accessibilityPath -Name "HotKeyShortcutsDisabled" -Value 1 -Type DWord -ErrorAction SilentlyContinue
 
 # Disable Windows Copilot (Win+C)
 $copilotPolicyPath = "HKCU:\Software\Policies\Microsoft\Windows\WindowsCopilot"

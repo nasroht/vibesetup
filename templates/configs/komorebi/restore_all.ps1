@@ -38,9 +38,8 @@ public class GlobalWinRestorer {
                 string title = sbT.ToString();
                 string cls = sbC.ToString();
 
-                // Check for Spotify, Steam, Battle.net, Chrome, Discord
-                bool isTarget = (title.IndexOf("Spotify", StringComparison.OrdinalIgnoreCase) >= 0) ||
-                                (title.IndexOf("Steam", StringComparison.OrdinalIgnoreCase) >= 0 && cls == "SDL_app") ||
+                // Check for Steam, Battle.net, Chrome, Discord (Exclude Spotify: starts minimized to tray natively)
+                bool isTarget = (title.IndexOf("Steam", StringComparison.OrdinalIgnoreCase) >= 0 && cls == "SDL_app") ||
                                 (title.IndexOf("Battle.net", StringComparison.OrdinalIgnoreCase) >= 0 && cls == "Chrome_WidgetWin_0") ||
                                 (title.IndexOf("Google Chrome", StringComparison.OrdinalIgnoreCase) >= 0) ||
                                 (title.IndexOf("Discord", StringComparison.OrdinalIgnoreCase) >= 0);

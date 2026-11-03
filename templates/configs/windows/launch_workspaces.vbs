@@ -4,17 +4,35 @@ userProf = WshShell.ExpandEnvironmentStrings("%USERPROFILE%")
 localAppData = WshShell.ExpandEnvironmentStrings("%LOCALAPPDATA%")
 configDir = userProf & "\.config\komorebi"
 ahkExe = userProf & "\scoop\apps\autohotkey\current\v2\AutoHotkey64.exe"
+lockFile = configDir & "\launch_workspaces.lock"
+hwndDump = localAppData & "\komorebi\komorebi.hwnd.json"
+
+' Prevent concurrent / re-entrant executions within 10 seconds
+On Error Resume Next
+If fso.FileExists(lockFile) Then
+    Set lockInfo = fso.GetFile(lockFile)
+    If DateDiff("s", lockInfo.DateLastModified, Now) < 10 Then
+        WScript.Quit
+    End If
+End If
+Set lockHandle = fso.CreateTextFile(lockFile, True)
+lockHandle.WriteLine(Now)
+lockHandle.Close
+On Error GoTo 0
 
 ' 1. Gracefully stop komorebi so all cloaked/hidden windows are restored
 WshShell.Run "komorebic stop", 0, True
 WScript.Sleep 400
 
-' 2. Clean up any remaining or stale processes
+' 2. Clean up any remaining or stale processes and stale hwnd dump
 WshShell.Run "taskkill /f /im komorebi.exe /im komorebi-bar.exe /im whkd.exe /im AutoHotkey64.exe", 0, True
+On Error Resume Next
+If fso.FileExists(hwndDump) Then fso.DeleteFile hwndDump, True
+On Error GoTo 0
 WScript.Sleep 300
 
-' 3. Start komorebi with config
-WshShell.Run """C:\Program Files\komorebi\bin\komorebi.exe"" --config """ & configDir & "\komorebi.json""", 0, False
+' 3. Start komorebi with config and clean-state to avoid invalid HWND crashes
+WshShell.Run """C:\Program Files\komorebi\bin\komorebi.exe"" --clean-state --config """ & configDir & "\komorebi.json""", 0, False
 WScript.Sleep 600
 
 ' 4. Start AutoHotkey v2 keybinding daemon
@@ -35,3 +53,8 @@ flowExe = localAppData & "\FlowLauncher\Flow.Launcher.exe"
 If fso.FileExists(flowExe) Then
     WshShell.Run "cmd /c tasklist /fi ""imagename eq Flow.Launcher.exe"" | find /i ""Flow.Launcher.exe"" >nul || start """" """ & flowExe & """", 0, False
 End If
+
+' Release lock
+On Error Resume Next
+If fso.FileExists(lockFile) Then fso.DeleteFile lockFile, True
+On Error GoTo 0

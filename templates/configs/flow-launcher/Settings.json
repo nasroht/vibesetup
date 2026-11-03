@@ -381,6 +381,18 @@
         "SearchDelayTime": null,
         "Disabled": false,
         "HomeDisabled": false
+      },
+      "f9b8c120-745a-4e2b-9a1d-854720ab1234": {
+        "ID": "f9b8c120-745a-4e2b-9a1d-854720ab1234",
+        "Name": "Vibe Search",
+        "Version": "1.0.0",
+        "ActionKeywords": [
+          "vibe"
+        ],
+        "Priority": 0,
+        "SearchDelayTime": null,
+        "Disabled": false,
+        "HomeDisabled": false
       }
     }
   }

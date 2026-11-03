@@ -1,0 +1,12 @@
+{
+    "ID": "f9b8c120-745a-4e2b-9a1d-854720ab1234",
+    "Name": "Vibe Search",
+    "Description": "Sovereign AI Web Research and Mesh Query (vibe-search, mods, LiteLLM)",
+    "Author": "VibeSetup",
+    "Version": "1.0.0",
+    "Language": "python",
+    "Website": "https://github.com/nasroht/vibesetup",
+    "IcoPath": "icon.png",
+    "ExecuteFileName": "main.py",
+    "ActionKeyword": "vibe"
+}

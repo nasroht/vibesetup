@@ -104,8 +104,15 @@ class VibeSearch(FlowLauncher):
         subprocess.Popen(cmd, shell=True)
 
     def copy_text(self, text):
-        ps_cmd = f"Set-Clipboard -Value @'\n{text}\n'@"
-        subprocess.run(["powershell.exe", "-NoProfile", "-Command", ps_cmd])
+        try:
+            import pyperclip
+            pyperclip.copy(text)
+        except Exception:
+            try:
+                ps_cmd = f"Set-Clipboard -Value @'\n{text}\n'@"
+                subprocess.run(["powershell.exe", "-NoProfile", "-Command", ps_cmd], check=False)
+            except Exception:
+                pass
 
 if __name__ == "__main__":
     VibeSearch()

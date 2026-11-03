@@ -3,6 +3,10 @@
 InstallKeybdHook()
 KeyHistory(0)
 
+; Window matching & hidden window detection across workspaces
+SetTitleMatchMode(2)
+DetectHiddenWindows(True)
+
 ; Zero-latency execution tuning (Hyprland instant response)
 SetWinDelay(-1)
 SetControlDelay(-1)
@@ -160,18 +164,17 @@ $#Space::{
 ; Dropdown Quick Terminal (Alt+Space Quake Terminal)
 ; =====================================================================
 GetQuakeHwnd() {
-    hwnd := WinExist("Quake Terminal ahk_class CASCADIA_HOSTING_WINDOW_CLASS")
-    if (hwnd)
+    if (hwnd := WinExist("Quake Terminal ahk_class CASCADIA_HOSTING_WINDOW_CLASS"))
         return hwnd
-    hwnd := WinExist("_quake ahk_class CASCADIA_HOSTING_WINDOW_CLASS")
-    if (hwnd)
+    if (hwnd := WinExist("_quake ahk_class CASCADIA_HOSTING_WINDOW_CLASS"))
         return hwnd
 
-    for h in WinGetList("ahk_class CASCADIA_HOSTING_WINDOW_CLASS") {
+    ; Fallback: find by Cascadia window geometry (avoiding single-letter variable collisions)
+    for candidateHwnd in WinGetList("ahk_class CASCADIA_HOSTING_WINDOW_CLASS") {
         try {
-            WinGetPos(&X, &Y, &W, &H, "ahk_id " . h)
-            if (Y <= 10 && H < 1000)
-                return h
+            WinGetPos(&winX, &winY, &winW, &winH, "ahk_id " . candidateHwnd)
+            if ((winY >= -10 && winY <= 20) || (winY == -32000 && winW > 200))
+                return candidateHwnd
         }
     }
     return 0
@@ -179,22 +182,28 @@ GetQuakeHwnd() {
 
 ToggleQuake() {
     quakeHwnd := GetQuakeHwnd()
-    if (!quakeHwnd) {
+    if (!quakeHwnd || !WinExist("ahk_id " . quakeHwnd)) {
         Run('wt.exe -w _quake --title "Quake Terminal" --suppressApplicationTitle')
         if WinWait("ahk_class CASCADIA_HOSTING_WINDOW_CLASS",, 2) {
-            h := WinExist("ahk_class CASCADIA_HOSTING_WINDOW_CLASS")
-            WinSetAlwaysOnTop(1, "ahk_id " . h)
-            WinActivate("ahk_id " . h)
+            try {
+                spawnedHwnd := WinExist("ahk_class CASCADIA_HOSTING_WINDOW_CLASS")
+                WinSetAlwaysOnTop(1, "ahk_id " . spawnedHwnd)
+                WinActivate("ahk_id " . spawnedHwnd)
+            }
         }
         return
     }
 
-    if (WinActive("ahk_id " . quakeHwnd)) {
-        WinMinimize("ahk_id " . quakeHwnd)
-    } else {
-        WinSetAlwaysOnTop(1, "ahk_id " . quakeHwnd)
-        WinRestore("ahk_id " . quakeHwnd)
-        WinActivate("ahk_id " . quakeHwnd)
+    try {
+        if (WinActive("ahk_id " . quakeHwnd)) {
+            WinMinimize("ahk_id " . quakeHwnd)
+        } else {
+            WinSetAlwaysOnTop(1, "ahk_id " . quakeHwnd)
+            WinRestore("ahk_id " . quakeHwnd)
+            WinActivate("ahk_id " . quakeHwnd)
+        }
+    } catch {
+        Run('wt.exe -w _quake --title "Quake Terminal" --suppressApplicationTitle')
     }
 }
 

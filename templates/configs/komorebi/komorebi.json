@@ -192,6 +192,21 @@
               "matching_strategy": "Equals"
             },
             {
+              "kind": "Title",
+              "id": "Paseo",
+              "matching_strategy": "Contains"
+            },
+            {
+              "kind": "Title",
+              "id": "opencode",
+              "matching_strategy": "Contains"
+            },
+            {
+              "kind": "Title",
+              "id": "OpenCode",
+              "matching_strategy": "Contains"
+            },
+            {
               "kind": "Exe",
               "id": "Antigravity.exe",
               "matching_strategy": "Equals"
@@ -216,7 +231,28 @@
         {
           "name": "term",
           "layout": "VerticalStack",
-          "initial_workspace_rules": []
+          "initial_workspace_rules": [
+            {
+              "kind": "Exe",
+              "id": "WindowsTerminal.exe",
+              "matching_strategy": "Equals"
+            },
+            {
+              "kind": "Exe",
+              "id": "pwsh.exe",
+              "matching_strategy": "Equals"
+            },
+            {
+              "kind": "Exe",
+              "id": "powershell.exe",
+              "matching_strategy": "Equals"
+            },
+            {
+              "kind": "Exe",
+              "id": "cmd.exe",
+              "matching_strategy": "Equals"
+            }
+          ]
         },
         {
           "name": "gaming",

@@ -141,6 +141,103 @@ SwitchWorkspace(idx) {
     CurrentWorkspaceIdx := idx
     Komorebic("focus-workspace " . idx)
     ShowWorkspaceOSD(idx + 1)
+    ActivateWorkspaceWindows(idx)
+    SetTimer(CheckAndAutoSpawn, -350)
+}
+
+; Workspace application mapping (0:web, 1:code, 2:term, 3:gaming, 4:discord, 5:spotify)
+WorkspaceAppMap := [
+    ["chrome.exe", "msedge.exe", "firefox.exe", "Notepad.exe"],
+    ["Antigravity.exe", "Code.exe", "codex.exe", "opencode.exe", "Paseo.exe"],
+    ["WindowsTerminal.exe", "pwsh.exe", "powershell.exe", "cmd.exe"],
+    ["Battle.net.exe", "steam.exe", "wow.exe", "WowClassic.exe"],
+    ["Discord.exe"],
+    ["Spotify.exe"]
+]
+
+; Auto-Restore & Auto-Focus on Workspace Switch
+ActivateWorkspaceWindows(idx) {
+    global WorkspaceAppMap, HUD_Gui
+    quakeHwnd := GetQuakeHwnd()
+    hudHwnd := (HUD_Gui != "") ? HUD_Gui.Hwnd : 0
+
+    ; Priority title match for workspace 1 (code)
+    if (idx == 1) {
+        for hwnd in WinGetList() {
+            try {
+                if (hwnd == quakeHwnd || hwnd == hudHwnd)
+                    continue
+                t := WinGetTitle("ahk_id " . hwnd)
+                if (InStr(t, "Paseo") || InStr(t, "OpenCode") || InStr(t, "Visual Studio Code")) {
+                    if (WinGetMinMax("ahk_id " . hwnd) == -1)
+                        WinRestore("ahk_id " . hwnd)
+                    WinActivate("ahk_id " . hwnd)
+                    return
+                }
+            }
+        }
+    }
+
+    appList := (idx >= 0 && idx < WorkspaceAppMap.Length) ? WorkspaceAppMap[idx + 1] : []
+    activated := false
+
+    for appExe in appList {
+        for hwnd in WinGetList("ahk_exe " . appExe) {
+            try {
+                if (hwnd == quakeHwnd || hwnd == hudHwnd)
+                    continue
+
+                t := WinGetTitle("ahk_id " . hwnd)
+                if (InStr(t, "_quake") || InStr(t, "Quake Terminal"))
+                    continue
+
+                ; Skip Paseo when on term workspace (Paseo routes to code)
+                if (idx == 2 && InStr(t, "Paseo"))
+                    continue
+
+                ; Unminimize if minimized
+                if (WinGetMinMax("ahk_id " . hwnd) == -1)
+                    WinRestore("ahk_id " . hwnd)
+
+                if (!activated) {
+                    WinActivate("ahk_id " . hwnd)
+                    activated := true
+                }
+            }
+        }
+    }
+}
+
+; Debounced auto-spawn (fires 350ms after settling on a workspace)
+CheckAndAutoSpawn() {
+    global CurrentWorkspaceIdx
+    if (CurrentWorkspaceIdx == 2) { ; term
+        hasTerminal := false
+        quakeHwnd := GetQuakeHwnd()
+
+        for hwnd in WinGetList("ahk_exe WindowsTerminal.exe") {
+            try {
+                if (hwnd == quakeHwnd)
+                    continue
+                t := WinGetTitle("ahk_id " . hwnd)
+                if (InStr(t, "_quake") || InStr(t, "Quake Terminal") || InStr(t, "Paseo"))
+                    continue
+                hasTerminal := true
+                break
+            }
+        }
+        if (!hasTerminal) {
+            for exe in ["pwsh.exe", "powershell.exe", "cmd.exe"] {
+                if WinExist("ahk_exe " . exe) {
+                    hasTerminal := true
+                    break
+                }
+            }
+        }
+        if (!hasTerminal) {
+            Run("wt.exe -w new")
+        }
+    }
 }
 
 CycleWorkspace(direction) {
@@ -226,7 +323,7 @@ $#+r::Komorebic("retile")
 $#p::Komorebic("toggle-pause")
 
 ; Launch Terminal (Hyprland default: Super+Q)
-$#q::Run("wt.exe")
+$#q::Run("wt.exe -w new")
 
 ; Launch App Search (Hyprland default: Super+Space)
 $#Space::{

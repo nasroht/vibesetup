@@ -26,22 +26,22 @@ win + q                 : wt.exe
 win + space             : start "" "%LOCALAPPDATA%\FlowLauncher\Flow.Launcher.exe"
 
 # Dropdown Quick Terminal (Alt+Space matches Linux Ghostty dropdown)
-alt + space             : wt.exe -w _quake
+alt + space             : wt.exe -w _quake --title "Quake Terminal" --suppressApplicationTitle
 
 # Cheatsheet & Keybinds HUD:
 # Norwegian layout \ key sends VK 0xDB (OemOpenBrackets / oem_4):
-win + oem_4             : wt.exe -w cheatsheet-hud --title "Cheatsheet HUD" -p "PowerShell 7" pwsh.exe -NoExit -Command "cheatsheet"
+win + oem_4             : wt.exe -w cheatsheet-hud --title "Cheatsheet HUD" --suppressApplicationTitle -p "PowerShell 7" pwsh.exe -NoExit -Command "cheatsheet"
 # Norwegian < key (oem_102) & US \ key (oem_5):
-win + oem_102           : wt.exe -w cheatsheet-hud --title "Cheatsheet HUD" -p "PowerShell 7" pwsh.exe -NoExit -Command "cheatsheet"
-win + oem_5             : wt.exe -w cheatsheet-hud --title "Cheatsheet HUD" -p "PowerShell 7" pwsh.exe -NoExit -Command "cheatsheet"
+win + oem_102           : wt.exe -w cheatsheet-hud --title "Cheatsheet HUD" --suppressApplicationTitle -p "PowerShell 7" pwsh.exe -NoExit -Command "cheatsheet"
+win + oem_5             : wt.exe -w cheatsheet-hud --title "Cheatsheet HUD" --suppressApplicationTitle -p "PowerShell 7" pwsh.exe -NoExit -Command "cheatsheet"
 
 # =====================================================================
-# Audio Controls (EarTrumpet + SoundSwitch)
+# Audio Controls (EarTrumpet + Device Toggle)
 # =====================================================================
 # EarTrumpet per-app volume mixer flyout
-win + a                 : powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\Scripts\toggle-eartrumpet.ps1"
-# SoundSwitch toggle audio playback device (Headphones / Speakers)
-win + ctrl + a          : powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "& '%LOCALAPPDATA%\Programs\SoundSwitch\SoundSwitch.CLI.exe' switch --type Playback"
+win + a                 : "C:\Scripts\vibe-audio.exe" toggle-flyout
+# Toggle audio playback device (Headphones / Speakers)
+win + ctrl + a          : "C:\Scripts\vibe-audio.exe" toggle-sink
 
 # =====================================================================
 # Window Navigation (Hyprland Arrow Defaults)

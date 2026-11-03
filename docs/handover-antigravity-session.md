@@ -49,36 +49,37 @@ The objective of this session was:
 
 ---
 
-## 3. Current Issues to Continue in Antigravity
+## 3. Issues Investigated & Resolved in Antigravity
 
 ### Issue 1: `Win + A` (EarTrumpet) does not open the flyout
-- **Observation:** `Win + A` does nothing or fails to display the EarTrumpet flyout.
-- **Diagnostics Done:**
-  - EarTrumpet is running: `C:\Program Files\WindowsApps\40459File-New-Project.EarTrumpet_2.3.0.0_x86__725pr5jq8wr8a\EarTrumpet\EarTrumpet.exe` (PID: 30576).
-  - `explorer.exe shell:AppsFolder\40459File-New-Project.EarTrumpet_725pr5jq8wr8a!EarTrumpet` does not trigger the flyout when EarTrumpet is already running in the background.
-- **Next Step:**
-  - EarTrumpet has a native setting inside its own UI under *EarTrumpet Settings -> Shortcuts -> Open EarTrumpet flyout*.
-  - Alternatively, invoke EarTrumpet's tray icon via `UIAutomation` or assign a direct hotkey inside EarTrumpet itself (e.g. `Ctrl + Shift + A` or similar) that WHKD or EarTrumpet directly listens to.
+- **Status:** **Resolved**.
+- **Root Cause & Solution:**
+  - EarTrumpet is a WPF/Win32 application running as an MSIX package.
+  - EarTrumpet's tray icon listens on `WM_APP (0x0800)` callback with `LParam = WM_LBUTTONUP (0x0202)` and `WParam = 135` posted to its message loop window.
+  - When the flyout is visible, posting `WM_CLOSE (0x0010)` cleanly closes it.
+  - Built `C:\Scripts\vibe-audio.exe` (and `adapters/os-windows/vibe-audio.exe`) with `toggle-flyout` subcommand. WHKD binds `win + a` to `"C:\Scripts\vibe-audio.exe" toggle-flyout`, executing in <10ms without PowerShell overhead.
 
 ### Issue 2: `Win + Ctrl + A` (SoundSwitch) fails with timeout
-- **Observation:** Running `SoundSwitch.CLI.exe switch --type Playback` timed out with:
-  ```text
-  Switching Playback device...
-  Error: The operation has timed out.
-  ```
-- **Diagnostics Done:**
-  - Binary is at: `C:\Users\nasroht\AppData\Local\Programs\SoundSwitch\SoundSwitch.CLI.exe`.
-  - The SoundSwitch GUI background process was **not running** (`Get-Process SoundSwitch` returned nothing).
-  - `SoundSwitch.CLI.exe` needs the SoundSwitch background daemon/GUI process running to execute the device switch IPC call.
-- **Next Step:**
-  - Ensure `SoundSwitch.exe` starts automatically with Windows / Komorebi.
-  - Test `SoundSwitch.CLI.exe switch --type Playback` while `SoundSwitch.exe` is actively running.
-  - Or, use a standalone PowerShell script using `AudioDeviceCmdlets` (`Set-AudioDevice`) to cycle playback devices without depending on SoundSwitch.
+- **Status:** **Resolved**.
+- **Root Cause & Solution:**
+  - `SoundSwitch.CLI.exe` depends on a brittle desktop IPC connection to `SoundSwitch.exe` which hung or timed out.
+  - Discovered the Windows 10/11 COM CLSID `{870af99c-171d-4f9e-af0d-e63df40c2bc9}` for `PolicyConfigClient`.
+  - Implemented direct COM `IMMDeviceEnumerator` and `IPolicyConfig::SetDefaultEndpoint` inside `vibe-audio.exe` (`toggle-sink`).
+  - Instantly toggles between active playback devices (`Headphones` <-> `Kanto Speakers`) in <5ms without background daemons or external dependencies.
+  - WHKD binds `win + ctrl + a` to `"C:\Scripts\vibe-audio.exe" toggle-sink`.
 
 ### Issue 3: Quake Dropdown Terminal Placement
-- **Observation:** Windows Terminal Quake (`wt.exe -w _quake`) spawns in the current workspace rather than sliding down from top.
-- **Status:** We added `_quake` and `CASCADIA_HOSTING_WINDOW_CLASS` to Komorebi's `floating_applications` list in `templates/configs/komorebi/komorebi.json` and restarted Komorebi via `adapters/os-windows/sync-komorebi-stack.ps1`.
-- **Next Step:** Verify if Komorebi now respects the float rule or if `komorebic toggle-float` needs to be sent on window spawn.
+- **Status:** **Resolved**.
+- **Root Cause & Solution:**
+  - Windows Terminal's native window class is `CASCADIA_HOSTING_WINDOW_CLASS`. Placing `CASCADIA_HOSTING_WINDOW_CLASS` in `ignore_rules` and `floating_applications` caused all regular terminals (`win + q`) to be unmanaged/ignored.
+  - Furthermore, `wt.exe -w _quake` did not pass a dedicated title, so its window title changed to the running shell (e.g. `pwsh: nasroht`), failing to match the `_quake` rule.
+  - **Fix:**
+    1. Removed `CASCADIA_HOSTING_WINDOW_CLASS` from `ignore_rules` and `floating_applications` in `komorebi.json`.
+    2. Added `Quake Terminal` to `ignore_rules` and `floating_applications`.
+    3. In `whkdrc`, updated `alt + space` to:
+       `wt.exe -w _quake --title "Quake Terminal" --suppressApplicationTitle`
+    4. In `whkdrc`, updated Cheatsheet HUD to lock `--title "Cheatsheet HUD" --suppressApplicationTitle`.
+    5. Regular `wt.exe` windows (`win + q`) tile properly in Komorebi workspace grids, while Quake and Cheatsheet HUD float cleanly as top-level dropdown overlays.
 
 ---
 

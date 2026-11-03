@@ -29,8 +29,9 @@ win + space             : start "" "%LOCALAPPDATA%\FlowLauncher\Flow.Launcher.ex
 alt + space             : wt.exe -w _quake
 
 # Cheatsheet & Keybinds HUD:
-# Norwegian layout: < (oem_102). US layout: \ (oem_5).
-# Spawns a floating terminal window running cheatsheet, independent of workspace 3
+# Norwegian layout \ key sends VK 0xDB (OemOpenBrackets / oem_4):
+win + oem_4             : wt.exe -w cheatsheet-hud --title "Cheatsheet HUD" -p "PowerShell 7" pwsh.exe -NoExit -Command "cheatsheet"
+# Norwegian < key (oem_102) & US \ key (oem_5):
 win + oem_102           : wt.exe -w cheatsheet-hud --title "Cheatsheet HUD" -p "PowerShell 7" pwsh.exe -NoExit -Command "cheatsheet"
 win + oem_5             : wt.exe -w cheatsheet-hud --title "Cheatsheet HUD" -p "PowerShell 7" pwsh.exe -NoExit -Command "cheatsheet"
 

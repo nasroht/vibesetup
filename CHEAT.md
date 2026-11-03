@@ -22,7 +22,7 @@ Modifier: **`SUPER` / `Win` Key** (Cross-platform consistency).
 | **`SUPER + Space`** | App Search / Launcher | Flow Launcher (`Flow.Launcher.exe`) | Wofi Launcher (`wofi --show drun`) |
 | **`SUPER + L`** | Lock Workstation | Windows Lock Screen (Native) | Hyprlock (`hyprlock`) |
 | **`Alt + Space`** | Dropdown Quick Terminal | Windows Quake Terminal (`wt -w _quake`)| Ghostty Dropdown Scratchpad |
-| **`SUPER + \`** | Cheatsheet & Keybinds HUD | Opens `cheatsheet.html` HUD | Opens `cheatsheet.html` / CLI HUD |
+| **`SUPER + <` / `SUPER + \`** | Cheatsheet & Keybinds HUD | Opens HUD in Quake dropdown terminal (`cheatsheet`)| Opens `cheatsheet` in Ghostty scratchpad |
 | **`SUPER + A`** | Audio Mixer (Per-App Volume) | EarTrumpet Flyout | `pwvucontrol` / `pavucontrol` (Floating) |
 | **`SUPER + Ctrl + A`** | Instant Audio Output Switch | SoundSwitch (Cycle device) | `toggle-audio-sink.sh` (Cycle device) |
 

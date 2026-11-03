@@ -28,11 +28,9 @@ win + space             : start "" "%LOCALAPPDATA%\FlowLauncher\Flow.Launcher.ex
 # Dropdown Quick Terminal (Alt+Space matches Linux Ghostty dropdown)
 alt + space             : wt.exe -w _quake
 
-# Cheatsheet & Keybinds HUD (Win + \)
-# On US layout: oem_5 (\). On Norwegian layout: oem_2 is ', oem_102 is <>\.
-win + oem_5             : start "" "C:\Scripts\cheatsheet.html"
-win + oem_2             : start "" "C:\Scripts\cheatsheet.html"
-win + oem_102           : start "" "C:\Scripts\cheatsheet.html"
+# Cheatsheet & Keybinds HUD: Opens directly inside Quake dropdown terminal
+# On Norwegian keyboard, Win + < (oem_102) opens the Quake terminal and runs cheatsheet
+win + oem_102           : wt.exe -w _quake -p "PowerShell 7" pwsh.exe -NoExit -Command "cheatsheet"
 
 # =====================================================================
 # Audio Controls (EarTrumpet + SoundSwitch)
@@ -83,6 +81,6 @@ win + shift + 4         : komorebic move-to-workspace 3
 win + shift + 5         : komorebic move-to-workspace 4
 win + shift + 6         : komorebic move-to-workspace 5
 
-# Cycle workspaces
-win + oem_4             : komorebic cycle-workspace previous
-win + oem_6             : komorebic cycle-workspace next
+# Cycle workspaces (Win + PageDown / PageUp)
+win + next              : komorebic cycle-workspace next
+win + prior             : komorebic cycle-workspace previous

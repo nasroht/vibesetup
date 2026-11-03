@@ -125,12 +125,22 @@ Write-Host "=== Windows Node ($Node) Provisioning Complete ===" -ForegroundColor
 
 # 7. Hyprland-Like Tiling Environment (Komorebi, WHKD, Flow Launcher)
 Write-Host "--> Deploying Komorebi & Flow Launcher configurations..." -ForegroundColor Yellow
-$whkdDir = "$HOME\.config"
-New-Item -ItemType Directory -Path $whkdDir -Force | Out-Null
+$configDir = "$HOME\.config"
+New-Item -ItemType Directory -Path $configDir -Force | Out-Null
+$komorebiJunction = "$configDir\komorebi"
+$komorebiSource = "$RepoRoot\templates\configs\komorebi"
 
-Copy-Item -Path "$RepoRoot\templates\configs\komorebi\komorebi.json" -Destination "$HOME\komorebi.json" -Force
-Copy-Item -Path "$RepoRoot\templates\configs\komorebi\komorebi.bar.json" -Destination "$HOME\komorebi.bar.json" -Force
-Copy-Item -Path "$RepoRoot\templates\configs\komorebi\whkdrc" -Destination "$whkdDir\whkdrc" -Force
+if (-not (Test-Path $komorebiJunction)) {
+    New-Item -ItemType Junction -Path $komorebiJunction -Target $komorebiSource | Out-Null
+}
+
+# Compatibility hardlink for whkd default location
+if (-not (Test-Path "$configDir\whkdrc")) {
+    New-Item -ItemType HardLink -Path "$configDir\whkdrc" -Target "$komorebiJunction\whkdrc" | Out-Null
+}
+
+[Environment]::SetEnvironmentVariable("KOMOREBI_CONFIG_HOME", $komorebiJunction, "User")
+[Environment]::SetEnvironmentVariable("WHKD_CONFIG_HOME", $komorebiJunction, "User")
 
 $flowSettingsDir = "$env:APPDATA\FlowLauncher\Settings"
 if (Test-Path $flowSettingsDir) {

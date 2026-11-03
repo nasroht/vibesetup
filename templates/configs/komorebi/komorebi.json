@@ -34,6 +34,21 @@
     },
     {
       "kind": "Exe",
+      "id": "AutoHotkey64.exe",
+      "matching_strategy": "Equals"
+    },
+    {
+      "kind": "Class",
+      "id": "AutoHotkey",
+      "matching_strategy": "Equals"
+    },
+    {
+      "kind": "Class",
+      "id": "AutoHotkeyGUI",
+      "matching_strategy": "Equals"
+    },
+    {
+      "kind": "Exe",
       "id": "SpotifyLauncher.exe",
       "matching_strategy": "Equals"
     },
@@ -72,6 +87,21 @@
     {
       "kind": "Class",
       "id": "DiscordDesktopOverlayInputTrap",
+      "matching_strategy": "Equals"
+    },
+    {
+      "kind": "Exe",
+      "id": "AutoHotkey64.exe",
+      "matching_strategy": "Equals"
+    },
+    {
+      "kind": "Class",
+      "id": "AutoHotkey",
+      "matching_strategy": "Equals"
+    },
+    {
+      "kind": "Class",
+      "id": "AutoHotkeyGUI",
       "matching_strategy": "Equals"
     },
     {
@@ -188,28 +218,7 @@
         {
           "name": "term",
           "layout": "VerticalStack",
-          "initial_workspace_rules": [
-            {
-              "kind": "Exe",
-              "id": "WindowsTerminal.exe",
-              "matching_strategy": "Equals"
-            },
-            {
-              "kind": "Exe",
-              "id": "powershell.exe",
-              "matching_strategy": "Equals"
-            },
-            {
-              "kind": "Exe",
-              "id": "pwsh.exe",
-              "matching_strategy": "Equals"
-            },
-            {
-              "kind": "Exe",
-              "id": "cmd.exe",
-              "matching_strategy": "Equals"
-            }
-          ]
+          "initial_workspace_rules": []
         },
         {
           "name": "gaming",

@@ -20,20 +20,13 @@ Komorebic(args) {
 }
 
 ; =====================================================================
-; Workspace OSD (Transient Waybar-style indicator on workspace switch)
+; OSD Feedback (Transient Waybar-style indicator)
 ; =====================================================================
 WorkspaceNames := ["1:web", "2:code", "3:term", "4:gaming", "5:discord", "6:spotify"]
 OSD_Gui := ""
 
-ShowWorkspaceOSD(activeIdx) {
-    global OSD_Gui, WorkspaceNames
-    displayText := "  "
-    for idx, name in WorkspaceNames {
-        if (idx == activeIdx)
-            displayText .= "[" . name . "]  "
-        else
-            displayText .= " " . name . "   "
-    }
+ShowOSD(displayText, duration := -1200) {
+    global OSD_Gui
     try {
         if (OSD_Gui != "")
             OSD_Gui.Destroy()
@@ -45,15 +38,27 @@ ShowWorkspaceOSD(activeIdx) {
     OSD_Gui.SetFont("s11 bold c89b4fa", "Cascadia Code")
     OSD_Gui.Add("Text",, displayText)
     OSD_Gui.Show("y12 NoActivate AutoSize Center")
-    SetTimer(HideWorkspaceOSD, -1200)
+    SetTimer(HideOSD, duration)
 }
 
-HideWorkspaceOSD() {
+HideOSD() {
     global OSD_Gui
     try {
         if (OSD_Gui != "")
             OSD_Gui.Hide()
     }
+}
+
+ShowWorkspaceOSD(activeIdx) {
+    global WorkspaceNames
+    displayText := "  "
+    for idx, name in WorkspaceNames {
+        if (idx == activeIdx)
+            displayText .= "[" . name . "]  "
+        else
+            displayText .= " " . name . "   "
+    }
+    ShowOSD(displayText, -1200)
 }
 
 SwitchWorkspace(idx) {
@@ -66,92 +71,160 @@ MoveToWorkspace(idx) {
     ShowWorkspaceOSD(idx + 1)
 }
 
+ToggleMaximize() {
+    Komorebic("toggle-maximize")
+    ShowOSD("  [Window: Maximize Toggled]  ", -900)
+}
+
+ToggleMonocle() {
+    Komorebic("toggle-monocle")
+    ShowOSD("  [Window: Monocle Toggled]  ", -900)
+}
+
+; =====================================================================
+; Cheatsheet HUD Modal (Catppuccin Mocha Floating Overlay)
+; =====================================================================
+HUD_Gui := ""
+
+ToggleHUD(*) {
+    global HUD_Gui
+    if (HUD_Gui != "" && WinExist("ahk_id " . HUD_Gui.Hwnd)) {
+        HUD_Gui.Destroy()
+        HUD_Gui := ""
+        return
+    }
+
+    HUD_Gui := Gui("+AlwaysOnTop -Caption +ToolWindow +Border", "VibeSetup Cheatsheet")
+    HUD_Gui.BackColor := "1e1e2e"
+    HUD_Gui.MarginX := 24
+    HUD_Gui.MarginY := 18
+
+    ; Header
+    HUD_Gui.SetFont("s13 bold c89b4fa", "Cascadia Code")
+    HUD_Gui.Add("Text", "w700 Center", "⚡ Sovereign AI Mesh & Desktop Cheat Sheet")
+    HUD_Gui.SetFont("s9 c6c7086", "Cascadia Code")
+    HUD_Gui.Add("Text", "w700 Center", "Press Win + < , Win + \ , or Escape to close`n")
+
+    ; Columns
+    HUD_Gui.SetFont("s10 bold cfab387", "Cascadia Code")
+    HUD_Gui.Add("Text", "w340 Section", "🚀 WORKSPACES & NAVIGATION")
+    HUD_Gui.SetFont("s9 cCDD6F4", "Cascadia Code")
+    HUD_Gui.Add("Text", "w340", "Win + 1..6        Switch to Desktop 1-6`nWin + Shift + 1..6 Move window to Desktop`nWin + Arrows      Navigate window focus`nWin + Shift + Arr Move window direction`nWin + Shift + Ret Promote to master")
+
+    HUD_Gui.SetFont("s10 bold ca6e3a1", "Cascadia Code")
+    HUD_Gui.Add("Text", "ys w340", "🪟 WINDOWS & LAYOUT")
+    HUD_Gui.SetFont("s9 cCDD6F4", "Cascadia Code")
+    HUD_Gui.Add("Text", "w340", "Win + M / Win + F Toggle Maximize (Full)`nWin + Shift + M   Toggle Monocle mode`nWin + V           Toggle Floating window`nWin + C           Close active window`nWin + Shift + R   Retile all windows")
+
+    HUD_Gui.SetFont("s10 bold cf38ba8", "Cascadia Code")
+    HUD_Gui.Add("Text", "xs Section w340", "🎧 AUDIO & MIXER")
+    HUD_Gui.SetFont("s9 cCDD6F4", "Cascadia Code")
+    HUD_Gui.Add("Text", "w340", "Win + A           EarTrumpet mixer flyout`nWin + Ctrl + A    Toggle Headphones/Speakers")
+
+    HUD_Gui.SetFont("s10 bold c89b4fa", "Cascadia Code")
+    HUD_Gui.Add("Text", "ys w340", "💻 APPS & SYSTEM")
+    HUD_Gui.SetFont("s9 cCDD6F4", "Cascadia Code")
+    HUD_Gui.Add("Text", "w340", "Win + Q           Launch Terminal (wt)`nAlt + Space       Quake Dropdown Terminal`nWin + Space       App Search (Flow)`nWin + < or \      Toggle this HUD`nWin + O           Reload Config")
+
+    HUD_Gui.OnEvent("Escape", (*) => ToggleHUD())
+    HUD_Gui.Show("Center AutoSize")
+}
+
 ; =====================================================================
 ; Application & Window Operations (Hyprland Defaults)
 ; =====================================================================
-#c::Komorebic("close")
-#v::Komorebic("toggle-float")
-#m::Komorebic("toggle-monocle")
-#+r::Komorebic("retile")
-#p::Komorebic("toggle-pause")
+$#c::Komorebic("close")
+$#v::Komorebic("toggle-float")
+$#m::ToggleMaximize()
+$#f::ToggleMaximize()
+$#+m::ToggleMonocle()
+$#+r::Komorebic("retile")
+$#p::Komorebic("toggle-pause")
 
 ; Launch Terminal (Hyprland default: Super+Q)
-#q::Run("wt.exe")
+$#q::Run("wt.exe")
 
 ; Launch App Search (Hyprland default: Super+Space)
-#Space::{
+$#Space::{
     flowExe := EnvGet("LOCALAPPDATA") . "\FlowLauncher\Flow.Launcher.exe"
     if FileExist(flowExe)
         Run(flowExe)
 }
 
-; Dropdown Quick Terminal (Alt+Space matches Linux Ghostty dropdown)
-!Space::Run('wt.exe -w _quake --title "Quake Terminal" --suppressApplicationTitle')
+; Dropdown Quick Terminal (Alt+Space handled natively by Windows Terminal globalSummon)
+~!Space::{
+    if (!ProcessExist("WindowsTerminal.exe")) {
+        Run('wt.exe -w _quake')
+    }
+}
 
 ; Cheatsheet & Keybinds HUD (Norwegian < / \ and US \)
-#SC056::Run('wt.exe -w cheatsheet-hud --title "Cheatsheet HUD" --suppressApplicationTitle -p "PowerShell 7" pwsh.exe -NoExit -Command "cheatsheet"')
-#vkE2::Run('wt.exe -w cheatsheet-hud --title "Cheatsheet HUD" --suppressApplicationTitle -p "PowerShell 7" pwsh.exe -NoExit -Command "cheatsheet"')
-#vkDB::Run('wt.exe -w cheatsheet-hud --title "Cheatsheet HUD" --suppressApplicationTitle -p "PowerShell 7" pwsh.exe -NoExit -Command "cheatsheet"')
-#\::Run('wt.exe -w cheatsheet-hud --title "Cheatsheet HUD" --suppressApplicationTitle -p "PowerShell 7" pwsh.exe -NoExit -Command "cheatsheet"')
+$#SC056::ToggleHUD()
+$#vkE2::ToggleHUD()
+$#SC00C::ToggleHUD()
+$#vkDB::ToggleHUD()
+$#SC02B::ToggleHUD()
+$#\::ToggleHUD()
+$#<::ToggleHUD()
 
 ; =====================================================================
 ; Audio Controls (EarTrumpet + Device Toggle)
 ; =====================================================================
 ; Win + A: EarTrumpet per-app volume mixer flyout
-#a::RunHidden('"C:\Scripts\vibe-audio.exe" toggle-flyout')
+$#a::RunHidden('"C:\Scripts\vibe-audio.exe" toggle-flyout')
 
 ; Win + Ctrl + A: Toggle audio playback device (Headphones / Speakers)
-#^a::RunHidden('"C:\Scripts\vibe-audio.exe" toggle-sink')
+$#^a::RunHidden('"C:\Scripts\vibe-audio.exe" toggle-sink')
 
 ; =====================================================================
 ; Window Navigation (Hyprland Arrow Defaults)
 ; =====================================================================
-#Left::Komorebic("focus left")
-#Down::Komorebic("focus down")
-#Up::Komorebic("focus up")
-#Right::Komorebic("focus right")
+$#Left::Komorebic("focus left")
+$#Down::Komorebic("focus down")
+$#Up::Komorebic("focus up")
+$#Right::Komorebic("focus right")
 
-#+Left::Komorebic("move left")
-#+Down::Komorebic("move down")
-#+Up::Komorebic("move up")
-#+Right::Komorebic("move right")
-#+Enter::Komorebic("promote")
+$#+Left::Komorebic("move left")
+$#+Down::Komorebic("move down")
+$#+Up::Komorebic("move up")
+$#+Right::Komorebic("move right")
+$#+Enter::Komorebic("promote")
 
 ; =====================================================================
 ; Container Resize
 ; =====================================================================
-#=::Komorebic("resize-axis horizontal increase")
-#-::Komorebic("resize-axis horizontal decrease")
-#+=::Komorebic("resize-axis vertical increase")
-#+-::Komorebic("resize-axis vertical decrease")
+$#=::Komorebic("resize-axis horizontal increase")
+$#-::Komorebic("resize-axis horizontal decrease")
+$#+=::Komorebic("resize-axis vertical increase")
+$#+-::Komorebic("resize-axis vertical decrease")
 
 ; =====================================================================
 ; Workspaces Navigation (Workspaces 1..6)
 ; 1: web, 2: code, 3: term, 4: gaming, 5: discord, 6: spotify
 ; =====================================================================
-#1::SwitchWorkspace(0)
-#2::SwitchWorkspace(1)
-#3::SwitchWorkspace(2)
-#4::SwitchWorkspace(3)
-#5::SwitchWorkspace(4)
-#6::SwitchWorkspace(5)
+$#1::SwitchWorkspace(0)
+$#2::SwitchWorkspace(1)
+$#3::SwitchWorkspace(2)
+$#4::SwitchWorkspace(3)
+$#5::SwitchWorkspace(4)
+$#6::SwitchWorkspace(5)
 
-#+1::MoveToWorkspace(0)
-#+2::MoveToWorkspace(1)
-#+3::MoveToWorkspace(2)
-#+4::MoveToWorkspace(3)
-#+5::MoveToWorkspace(4)
-#+6::MoveToWorkspace(5)
+$#+1::MoveToWorkspace(0)
+$#+2::MoveToWorkspace(1)
+$#+3::MoveToWorkspace(2)
+$#+4::MoveToWorkspace(3)
+$#+5::MoveToWorkspace(4)
+$#+6::MoveToWorkspace(5)
 
-#PgDn::{
+$#PgDn::{
     Komorebic("cycle-workspace next")
 }
-#PgUp::{
+$#PgUp::{
     Komorebic("cycle-workspace previous")
 }
 
 ; =====================================================================
 ; Management / Reload
 ; =====================================================================
-#o::Reload()
-#+o::RunHidden('schtasks /run /tn "VibeSetup-Launch-WM"')
+$#o::Reload()
+$#+o::RunHidden('schtasks /run /tn "VibeSetup-Launch-WM"')

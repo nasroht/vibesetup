@@ -50,7 +50,40 @@ sudo usermod -aG docker $USER || { echo "Failed to add to docker group" >&2; exi
 
 # Configure NVIDIA Container Toolkit
 echo "Configuring NVIDIA Container Toolkit..."
-sudo nvidia-ctk runtime configure --runtime=docker || { echo "NVIDIA config failed" >&2; exit 1; }
-sudo systemctl reload docker || { echo "Docker reload failed" >&2; exit 1; }
+if command -v nvidia-ctk > /dev/null 2>&1; then
+  sudo nvidia-ctk runtime configure --runtime=docker || { echo "NVIDIA config failed" >&2; exit 1; }
+  sudo systemctl reload docker || { echo "Docker reload failed" >&2; exit 1; }
+fi
 
-echo "Bootstrap complete! Reboot recommended for group changes."
+# Step 3: Authenticate / Verify Tailscale
+echo "=== Checking Tailscale Authentication ==="
+if ! tailscale status > /dev/null 2>&1; then
+  echo "Tailscale is not authenticated. Launching 'sudo tailscale up'..."
+  echo "Please complete the interactive authentication in your browser if prompted:"
+  sudo tailscale up --operator="$USER" || echo "Tailscale setup encountered an issue; you can run 'sudo tailscale up' manually later."
+else
+  echo "Tailscale is already authenticated. Current IP: $(tailscale ip -4 2>/dev/null || true)"
+fi
+
+# Step 4: Run User & Application Setup
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
+
+echo "=== Running User & Application Setup (setup.sh) ==="
+if [ -f "$SCRIPT_DIR/setup.sh" ]; then
+  bash "$SCRIPT_DIR/setup.sh"
+fi
+
+# Step 5: Activate GameMode Hooks
+echo "=== Activating GameMode Hooks ==="
+mkdir -p "$HOME/.config"
+if [ -f "$SCRIPT_DIR/gamemode/gamemode.ini" ]; then
+  cp "$SCRIPT_DIR/gamemode/gamemode.ini" "$HOME/.config/gamemode.ini"
+  echo "GameMode hooks deployed to $HOME/.config/gamemode.ini"
+fi
+
+echo "=========================================================="
+echo " Bootstrap and setup complete!"
+echo " Note: Run 'newgrp docker' or log out and back in to apply"
+echo " docker group membership without a full system reboot."
+echo "=========================================================="

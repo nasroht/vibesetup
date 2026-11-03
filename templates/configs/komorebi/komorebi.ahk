@@ -137,8 +137,9 @@ ShowWorkspaceOSD(activeIdx) {
 }
 
 SwitchWorkspace(idx) {
-    global CurrentWorkspaceIdx
+    global CurrentWorkspaceIdx, LastSwitchedTick
     CurrentWorkspaceIdx := idx
+    LastSwitchedTick := A_TickCount
     Komorebic("focus-workspace " . idx)
     ShowWorkspaceOSD(idx + 1)
     ActivateWorkspaceWindows(idx)
@@ -154,6 +155,70 @@ WorkspaceAppMap := [
     ["Discord.exe"],
     ["Spotify.exe"]
 ]
+
+LastActiveHwnd := 0
+LastSwitchedTick := 0
+
+GetWorkspaceForWindow(hwnd) {
+    global WorkspaceAppMap
+    try {
+        if (!hwnd || !WinExist("ahk_id " . hwnd))
+            return -1
+
+        proc := WinGetProcessName("ahk_id " . hwnd)
+        title := WinGetTitle("ahk_id " . hwnd)
+        cls := WinGetClass("ahk_id " . hwnd)
+
+        ; Skip Windows system UI, shells, overlays, Quake, OSD, Cheatsheet, Flow Launcher
+        if (cls == "Shell_TrayWnd" || cls == "Shell_SecondaryTrayWnd" || cls == "Windows.UI.Core.CoreWindow" || cls == "TopLevelWindowForOverflowXamlIsland" || cls == "XamlExplorerHostIslandWindow")
+            return -1
+        if (InStr(proc, "Flow.Launcher") || InStr(title, "_quake") || InStr(title, "Quake Terminal") || InStr(title, "VibeOSD") || InStr(title, "VibeWorkspaceOSD") || InStr(title, "VibeSetup Cheatsheet"))
+            return -1
+
+        ; Priority check for code workspace (Paseo or OpenCode title)
+        if (InStr(title, "Paseo") || InStr(title, "OpenCode"))
+            return 1
+
+        for idx, appList in WorkspaceAppMap {
+            wsIdx := idx - 1
+            for appExe in appList {
+                if (proc = appExe) {
+                    if (wsIdx == 2 && InStr(title, "Paseo"))
+                        return 1
+                    return wsIdx
+                }
+            }
+        }
+    }
+    return -1
+}
+
+; Automatically switch Komorebi workspace when active window changes (e.g. via Alt+Tab or taskbar)
+SyncWorkspaceWithActiveWindow() {
+    global CurrentWorkspaceIdx, LastActiveHwnd, LastSwitchedTick
+    try {
+        hwnd := WinExist("A")
+        if (!hwnd || hwnd == LastActiveHwnd)
+            return
+
+        LastActiveHwnd := hwnd
+
+        ; Ignore switches within 350ms of an explicit SwitchWorkspace keypress
+        if (A_TickCount - LastSwitchedTick < 350)
+            return
+
+        targetWs := GetWorkspaceForWindow(hwnd)
+        if (targetWs >= 0 && targetWs != CurrentWorkspaceIdx) {
+            CurrentWorkspaceIdx := targetWs
+            LastSwitchedTick := A_TickCount
+            Komorebic("focus-workspace " . targetWs)
+            ShowWorkspaceOSD(targetWs + 1)
+            if (WinGetMinMax("ahk_id " . hwnd) == -1)
+                WinRestore("ahk_id " . hwnd)
+        }
+    }
+}
+SetTimer(SyncWorkspaceWithActiveWindow, 80)
 
 ; Auto-Restore & Auto-Focus on Workspace Switch
 ActivateWorkspaceWindows(idx) {

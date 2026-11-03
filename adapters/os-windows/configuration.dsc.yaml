@@ -54,3 +54,35 @@ properties:
       settings:
         id: ElementLabs.LMStudio
         source: winget
+
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: komorebi
+      directives:
+        description: Install Komorebi Tiling Window Manager & Status Bar
+      settings:
+        id: LGUG2Z.komorebi
+        source: winget
+
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: whkd
+      directives:
+        description: Install WHKD Hotkey Daemon
+      settings:
+        id: LGUG2Z.whkd
+        source: winget
+
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: flowlauncher
+      directives:
+        description: Install Flow Launcher
+      settings:
+        id: Flow-Launcher.Flow-Launcher
+        source: winget
+
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: everything
+      directives:
+        description: Install Voidtools Everything Search Engine
+      settings:
+        id: voidtools.Everything
+        source: winget

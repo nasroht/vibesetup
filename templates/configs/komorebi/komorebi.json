@@ -1,0 +1,102 @@
+{
+  "$schema": "https://raw.githubusercontent.com/LGUG2Z/komorebi/v0.1.41/schema.json",
+  "app_specific_configuration_path": "C:/Users/nasroht/applications.json",
+  "window_hiding_behaviour": "Cloak",
+  "unmanaged_window_operation_behaviour": "NoOp",
+  "cross_monitor_move_behaviour": "Insert",
+  "display_index_preferences": {
+    "0": "T1LMRS012390"
+  },
+  "default_workspace_padding": 8,
+  "default_container_padding": 8,
+  "border": true,
+  "border_width": 4,
+  "border_offset": -1,
+  "theme": {
+    "palette": "Base16",
+    "name": "Ashes",
+    "unfocused_border": "Base03",
+    "bar_accent": "Base0D"
+  },
+  "manage_rules": [
+    { "kind": "Exe", "id": "Battle.net.exe", "matching_strategy": "Equals" }
+  ],
+  "ignore_rules": [
+    { "kind": "Exe", "id": "Flow.Launcher.exe", "matching_strategy": "Equals" },
+    { "kind": "Class", "id": "Qt5151QWindowPopupSaveBits", "matching_strategy": "Equals" },
+    { "kind": "Exe", "id": "Agent.exe", "matching_strategy": "Equals" }
+  ],
+  "floating_applications": [
+    { "kind": "Exe", "id": "Battle.net.exe", "matching_strategy": "Equals" },
+    { "kind": "Exe", "id": "steam.exe", "matching_strategy": "Equals" },
+    { "kind": "Exe", "id": "steamwebhelper.exe", "matching_strategy": "Equals" },
+    { "kind": "Class", "id": "SDL_app", "matching_strategy": "Equals" }
+  ],
+  "layered_applications": [
+    { "kind": "Exe", "id": "steam.exe", "matching_strategy": "Equals" }
+  ],
+  "tray_and_multi_window_applications": [
+    { "kind": "Exe", "id": "steam.exe", "matching_strategy": "Equals" }
+  ],
+  "monitors": [
+    {
+      "workspaces": [
+        {
+          "name": "web",
+          "layout": "VerticalStack",
+          "initial_workspace_rules": [
+            { "kind": "Exe", "id": "chrome.exe", "matching_strategy": "Equals" }
+          ]
+        },
+        {
+          "name": "code",
+          "layout": "VerticalStack",
+          "initial_workspace_rules": [
+            { "kind": "Exe", "id": "Paseo.exe", "matching_strategy": "Equals" },
+            { "kind": "Exe", "id": "Antigravity.exe", "matching_strategy": "Equals" },
+            { "kind": "Exe", "id": "codex.exe", "matching_strategy": "Equals" },
+            { "kind": "Exe", "id": "opencode.exe", "matching_strategy": "Equals" },
+            { "kind": "Exe", "id": "Code.exe", "matching_strategy": "Equals" }
+          ]
+        },
+        {
+          "name": "term",
+          "layout": "VerticalStack",
+          "initial_workspace_rules": [
+            { "kind": "Exe", "id": "WindowsTerminal.exe", "matching_strategy": "Equals" },
+            { "kind": "Exe", "id": "powershell.exe", "matching_strategy": "Equals" },
+            { "kind": "Exe", "id": "pwsh.exe", "matching_strategy": "Equals" },
+            { "kind": "Exe", "id": "cmd.exe", "matching_strategy": "Equals" }
+          ]
+        },
+        {
+          "name": "gaming",
+          "tile": false,
+          "layout": "VerticalStack",
+          "initial_workspace_rules": [
+            { "kind": "Exe", "id": "Battle.net.exe", "matching_strategy": "Equals" },
+            { "kind": "Exe", "id": "wow.exe", "matching_strategy": "Equals" },
+            { "kind": "Exe", "id": "WowClassic.exe", "matching_strategy": "Equals" },
+            { "kind": "Exe", "id": "steam.exe", "matching_strategy": "Equals" },
+            { "kind": "Exe", "id": "steamwebhelper.exe", "matching_strategy": "Equals" },
+            { "kind": "Class", "id": "SDL_app", "matching_strategy": "Equals" }
+          ]
+        },
+        {
+          "name": "discord",
+          "layout": "VerticalStack",
+          "initial_workspace_rules": [
+            { "kind": "Exe", "id": "Discord.exe", "matching_strategy": "Equals" }
+          ]
+        },
+        {
+          "name": "spotify",
+          "layout": "VerticalStack",
+          "initial_workspace_rules": [
+            { "kind": "Exe", "id": "Spotify.exe", "matching_strategy": "Equals" }
+          ]
+        }
+      ]
+    }
+  ]
+}

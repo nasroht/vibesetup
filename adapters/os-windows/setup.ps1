@@ -122,3 +122,23 @@ if (Test-Path "C:\Program Files\KDE Connect\uninstall.exe") {
 }
 
 Write-Host "=== Windows Node ($Node) Provisioning Complete ===" -ForegroundColor Green
+
+# 7. Hyprland-Like Tiling Environment (Komorebi, WHKD, Flow Launcher)
+Write-Host "--> Deploying Komorebi & Flow Launcher configurations..." -ForegroundColor Yellow
+$whkdDir = "$HOME\.config"
+New-Item -ItemType Directory -Path $whkdDir -Force | Out-Null
+
+Copy-Item -Path "$RepoRoot\templates\configs\komorebi\komorebi.json" -Destination "$HOME\komorebi.json" -Force
+Copy-Item -Path "$RepoRoot\templates\configs\komorebi\komorebi.bar.json" -Destination "$HOME\komorebi.bar.json" -Force
+Copy-Item -Path "$RepoRoot\templates\configs\komorebi\whkdrc" -Destination "$whkdDir\whkdrc" -Force
+
+$flowSettingsDir = "$env:APPDATA\FlowLauncher\Settings"
+if (Test-Path $flowSettingsDir) {
+    Copy-Item -Path "$RepoRoot\templates\configs\flow-launcher\Settings.json" -Destination "$flowSettingsDir\Settings.json" -Force
+}
+
+Copy-Item -Path "$RepoRoot\templates\configs\windows\launch_workspaces.cmd" -Destination "$HOME\launch_workspaces.cmd" -Force
+
+# Disable Windows Aero Shake (prevent window drags from minimizing background windows / topbar)
+Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Name 'DisallowShaking' -Value 1 -Type DWord -Force | Out-Null
+Write-Host "Komorebi & Flow Launcher configurations deployed successfully." -ForegroundColor Green

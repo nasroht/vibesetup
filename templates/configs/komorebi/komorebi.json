@@ -4,9 +4,7 @@
   "window_hiding_behaviour": "Cloak",
   "unmanaged_window_operation_behaviour": "NoOp",
   "cross_monitor_move_behaviour": "Insert",
-  "display_index_preferences": {
-    "0": "T1LMRS012390"
-  },
+  "display_index_preferences": {},
   "default_workspace_padding": 8,
   "default_container_padding": 8,
   "mouse_follows_focus": false,

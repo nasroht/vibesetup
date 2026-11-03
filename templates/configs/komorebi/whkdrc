@@ -29,7 +29,10 @@ win + space             : start "" "%LOCALAPPDATA%\FlowLauncher\Flow.Launcher.ex
 alt + space             : wt.exe -w _quake
 
 # Cheatsheet & Keybinds HUD (Win + \)
+# On US layout: oem_5 (\). On Norwegian layout: oem_2 is ', oem_102 is <>\.
 win + oem_5             : start "" "C:\Scripts\cheatsheet.html"
+win + oem_2             : start "" "C:\Scripts\cheatsheet.html"
+win + oem_102           : start "" "C:\Scripts\cheatsheet.html"
 
 # =====================================================================
 # Audio Controls (EarTrumpet + SoundSwitch)

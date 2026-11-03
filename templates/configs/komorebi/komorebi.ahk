@@ -3,6 +3,11 @@
 InstallKeybdHook()
 KeyHistory(0)
 
+; Zero-latency execution tuning (Hyprland instant response)
+SetWinDelay(-1)
+SetControlDelay(-1)
+ProcessSetPriority("High")
+
 ; Prevent Start Menu from activating when releasing the Windows key
 A_MenuMaskKey := "vkE8"
 

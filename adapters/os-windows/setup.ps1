@@ -152,4 +152,9 @@ Copy-Item -Path "$RepoRoot\templates\configs\windows\launch_workspaces.vbs" -Des
 
 # Disable Windows Aero Shake (prevent window drags from minimizing background windows / topbar)
 Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Name 'DisallowShaking' -Value 1 -Type DWord -Force | Out-Null
+
+# Hyprland-like Zero-Latency UI Responsiveness Tuning
+Set-ItemProperty -Path 'HKCU:\Control Panel\Desktop' -Name 'MenuShowDelay' -Value 0 -Force | Out-Null
+Set-ItemProperty -Path 'HKCU:\Control Panel\Desktop\WindowMetrics' -Name 'MinAnimate' -Value '0' -Force | Out-Null
+Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Name 'TaskbarAnimations' -Value 0 -Force | Out-Null
 Write-Host "Komorebi & Flow Launcher configurations deployed successfully." -ForegroundColor Green

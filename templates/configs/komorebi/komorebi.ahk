@@ -360,7 +360,7 @@ ToggleHUD(*) {
     HUD_Gui.SetFont("s10 bold ca6e3a1", "Cascadia Code")
     HUD_Gui.Add("Text", "ys w340", "🪟 WINDOWS & LAYOUT")
     HUD_Gui.SetFont("s9 cCDD6F4", "Cascadia Code")
-    HUD_Gui.Add("Text", "w340", "Win + M / Win + F Toggle Maximize (Full)`nWin + Shift + M   Toggle Monocle mode`nWin + V           Toggle Floating window`nWin + C           Close active window`nWin + Shift + R   Retile all windows")
+    HUD_Gui.Add("Text", "w340", "Win + M / Win + F Toggle Maximize (Full)`nWin + Shift + M   Toggle Monocle mode`nWin + V           Toggle Floating window`nWin + C           Close active window`nWin + Shift + R   Retile all windows`nWin + Alt + Arr   Quick Split (75/25, 50/50)")
 
     HUD_Gui.SetFont("s10 bold cf38ba8", "Cascadia Code")
     HUD_Gui.Add("Text", "xs Section w340", "🎧 AUDIO & MIXER")
@@ -479,8 +479,24 @@ $#+Right::Komorebic("move right")
 $#+Enter::Komorebic("promote")
 
 ; =====================================================================
-; Container Resize
+; Container Resize & Split Ratios
 ; =====================================================================
+SetSplitRatio(col1, col2, desc) {
+    Komorebic("layout-ratios -c " . col1 . " " . col2)
+    ShowOSD("  [Split: " . desc . "]  ", -1000)
+}
+
+; Quick split presets (Win + Alt + Arrows)
+; Win + Alt + Left:  75% / 25% (Left wide, Right narrow)
+$#!Left::SetSplitRatio("0.75", "0.25", "75% / 25%")
+; Win + Alt + Right: 25% / 75% (Left narrow, Right wide)
+$#!Right::SetSplitRatio("0.25", "0.75", "25% / 75%")
+; Win + Alt + Up:    50% / 50% (Equal split)
+$#!Up::SetSplitRatio("0.5", "0.5", "50% / 50%")
+; Win + Alt + Down:  67% / 33% (Two-thirds / One-third golden ratio)
+$#!Down::SetSplitRatio("0.67", "0.33", "67% / 33%")
+
+; Smooth axis resizing (Win + = / -)
 $#=::Komorebic("resize-axis horizontal increase")
 $#-::Komorebic("resize-axis horizontal decrease")
 $#+=::Komorebic("resize-axis vertical increase")

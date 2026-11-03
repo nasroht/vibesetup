@@ -39,9 +39,9 @@ win + oem_5             : wt.exe -w cheatsheet-hud --title "Cheatsheet HUD" -p "
 # Audio Controls (EarTrumpet + SoundSwitch)
 # =====================================================================
 # EarTrumpet per-app volume mixer flyout
-win + a                 : explorer.exe shell:AppsFolder\40459File-New-Project.EarTrumpet_725pr5jq8wr8a!EarTrumpet
+win + a                 : powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\Scripts\toggle-eartrumpet.ps1"
 # SoundSwitch toggle audio playback device (Headphones / Speakers)
-win + ctrl + a          : start "" "%LOCALAPPDATA%\Programs\SoundSwitch\SoundSwitch.CLI.exe" switch --type Playback
+win + ctrl + a          : powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "& '%LOCALAPPDATA%\Programs\SoundSwitch\SoundSwitch.CLI.exe' switch --type Playback"
 
 # =====================================================================
 # Window Navigation (Hyprland Arrow Defaults)

@@ -351,7 +351,7 @@ ToggleHUD(*) {
     HUD_Gui.SetFont("s9 c6c7086", "Cascadia Code")
     HUD_Gui.Add("Text", "w700 Center", "Press Win + < , Win + \ , or Escape to close`n")
 
-    ; Columns
+    ; Columns - Row 1
     HUD_Gui.SetFont("s10 bold cfab387", "Cascadia Code")
     HUD_Gui.Add("Text", "w340 Section", "🚀 WORKSPACES & NAVIGATION")
     HUD_Gui.SetFont("s9 cCDD6F4", "Cascadia Code")
@@ -360,17 +360,24 @@ ToggleHUD(*) {
     HUD_Gui.SetFont("s10 bold ca6e3a1", "Cascadia Code")
     HUD_Gui.Add("Text", "ys w340", "🪟 WINDOWS & LAYOUT")
     HUD_Gui.SetFont("s9 cCDD6F4", "Cascadia Code")
-    HUD_Gui.Add("Text", "w340", "Win + M / Win + F Toggle Maximize (Full)`nWin + Shift + M   Toggle Monocle mode`nWin + V           Toggle Floating window`nWin + C           Close active window`nWin + Shift + R   Retile all windows`nWin + Alt + Arr   Quick Split (75/25, 50/50)")
+    HUD_Gui.Add("Text", "w340", "Win + M / Win + F Toggle Maximize (Full)`nWin + Shift + M   Toggle Monocle mode`nWin + V           Toggle Floating window`nWin + C           Close active window`nWin + Shift + R   Retile all windows`nWin + P           Pause/Resume tiling")
 
-    HUD_Gui.SetFont("s10 bold cf38ba8", "Cascadia Code")
-    HUD_Gui.Add("Text", "xs Section w340", "🎧 AUDIO & MIXER")
+    ; Columns - Row 2
+    HUD_Gui.SetFont("s10 bold cf9e2af", "Cascadia Code")
+    HUD_Gui.Add("Text", "xs Section w340", "📐 HOW TO EXPAND & SPLIT")
     HUD_Gui.SetFont("s9 cCDD6F4", "Cascadia Code")
-    HUD_Gui.Add("Text", "w340", "Win + A           EarTrumpet mixer flyout`nWin + Ctrl + A    Toggle Headphones/Speakers")
+    HUD_Gui.Add("Text", "w340", "Win + Alt + Left  Expand Left (75% / 25%)`nWin + Alt + Right Expand Right (75% / 25%)`nWin + Alt + Up    Equal split (50% / 50%)`nWin + Alt + Down  Two-thirds (67% / 33%)`nMouse Drag Border Click & drag tile gap`nWin + = / -       Fine resize horizontal")
 
     HUD_Gui.SetFont("s10 bold c89b4fa", "Cascadia Code")
     HUD_Gui.Add("Text", "ys w340", "💻 APPS & SYSTEM")
     HUD_Gui.SetFont("s9 cCDD6F4", "Cascadia Code")
     HUD_Gui.Add("Text", "w340", "Win + Q           Launch Terminal (wt)`nAlt + Space       Quake Dropdown Terminal`nWin + Space       App Search (Flow)`nWin + < or \      Toggle this HUD`nWin + O           Reload Config")
+
+    ; Row 3 - Middle Bottom
+    HUD_Gui.SetFont("s10 bold cf38ba8", "Cascadia Code")
+    HUD_Gui.Add("Text", "xs Section w700 Center", "`n🎧 AUDIO & MIXER")
+    HUD_Gui.SetFont("s9 cCDD6F4", "Cascadia Code")
+    HUD_Gui.Add("Text", "w700 Center", "Win + A: EarTrumpet mixer flyout    •    Win + Ctrl + A: Toggle Headphones/Speakers")
 
     HUD_Gui.OnEvent("Escape", (*) => ToggleHUD())
     HUD_Gui.Show("Center AutoSize")

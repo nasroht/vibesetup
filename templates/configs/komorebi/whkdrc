@@ -28,17 +28,19 @@ win + space             : start "" "%LOCALAPPDATA%\FlowLauncher\Flow.Launcher.ex
 # Dropdown Quick Terminal (Alt+Space matches Linux Ghostty dropdown)
 alt + space             : wt.exe -w _quake
 
-# Cheatsheet & Keybinds HUD: Opens directly inside Quake dropdown terminal
-# On Norwegian keyboard, Win + < (oem_102) opens the Quake terminal and runs cheatsheet
-win + oem_102           : wt.exe -w _quake -p "PowerShell 7" pwsh.exe -NoExit -Command "cheatsheet"
+# Cheatsheet & Keybinds HUD:
+# Norwegian layout: < (oem_102). US layout: \ (oem_5).
+# Spawns a floating terminal window running cheatsheet, independent of workspace 3
+win + oem_102           : wt.exe -w cheatsheet-hud --title "Cheatsheet HUD" -p "PowerShell 7" pwsh.exe -NoExit -Command "cheatsheet"
+win + oem_5             : wt.exe -w cheatsheet-hud --title "Cheatsheet HUD" -p "PowerShell 7" pwsh.exe -NoExit -Command "cheatsheet"
 
 # =====================================================================
 # Audio Controls (EarTrumpet + SoundSwitch)
 # =====================================================================
 # EarTrumpet per-app volume mixer flyout
-win + a                 : explorer.exe shell:AppsFolder\40459SteveMertens.EarTrumpet_1tsfaktrv2eet!App
+win + a                 : explorer.exe shell:AppsFolder\40459File-New-Project.EarTrumpet_725pr5jq8wr8a!EarTrumpet
 # SoundSwitch toggle audio playback device (Headphones / Speakers)
-win + ctrl + a          : start "" "%LOCALAPPDATA%\SoundSwitch\SoundSwitch.exe" /cycle
+win + ctrl + a          : start "" "%LOCALAPPDATA%\Programs\SoundSwitch\SoundSwitch.CLI.exe" switch --type Playback
 
 # =====================================================================
 # Window Navigation (Hyprland Arrow Defaults)

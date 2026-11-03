@@ -40,6 +40,21 @@
       "kind": "Exe",
       "id": "Agent.exe",
       "matching_strategy": "Equals"
+    },
+    {
+      "kind": "Title",
+      "id": "_quake",
+      "matching_strategy": "Contains"
+    },
+    {
+      "kind": "Title",
+      "id": "Cheatsheet HUD",
+      "matching_strategy": "Contains"
+    },
+    {
+      "kind": "Class",
+      "id": "CASCADIA_HOSTING_WINDOW_CLASS",
+      "matching_strategy": "Equals"
     }
   ],
   "floating_applications": [

@@ -48,6 +48,11 @@ public class GlobalWinRestorer {
                 if (isTarget) {
                     if (IsIconic(hWnd)) {
                         ShowWindowAsync(hWnd, 9); // SW_RESTORE
+                    } else {
+                        // Momentarily minimize and restore so Komorebi WinEventHook catches EVENT_OBJECT_SHOW
+                        ShowWindowAsync(hWnd, 6);
+                        Thread.Sleep(30);
+                        ShowWindowAsync(hWnd, 9);
                     }
                 }
                 return true;

@@ -1,0 +1,23 @@
+# Ghostty Configuration - VibeSetup Cross-Platform Standard
+# Theme: Catppuccin Mocha
+theme = catppuccin-mocha
+
+# Font Configuration
+font-family = "JetBrainsMono Nerd Font"
+font-size = 14
+
+# Window Opacity & Blur
+background-opacity = 0.85
+background-blur-radius = 20
+
+# Window Styling
+window-decoration = false
+window-padding-x = 12
+window-padding-y = 12
+confirm-close-surface = false
+
+# Cursor & Shell
+cursor-style = bar
+cursor-style-blink = true
+shell-integration = detect
+mouse-hide-while-typing = true

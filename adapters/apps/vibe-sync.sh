@@ -6,7 +6,7 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
 echo "=== Running VibeSetup vibe-sync for Modular Apps ==="
 
-dirs=("ssh" "vscode" "opencode" "litellm" "paseo" "comfyui" "open-webui")
+dirs=("ssh" "ghostty" "vscode" "opencode" "litellm" "paseo" "comfyui" "open-webui")
 
 for dir in "${dirs[@]}"; do
   app_dir="$REPO_ROOT/adapters/apps/$dir"

@@ -56,12 +56,23 @@ uv
 zsh
 starship
 tmux
+ttf-jetbrains-mono-nerd
+
+# === Wayland & Hyprland Environment ===
+hyprland
+xdg-desktop-portal-hyprland
+waybar
+wofi
+swww
+dunst
+wl-clipboard
 
 # === Security & Linters ===
 gitleaks
 shellcheck
 
 # === AUR Packages (paru -S) ===
+# ghostty
 # opencode-bin (or installed via official curl/npm/go)
 # visual-studio-code-bin
 # lm-studio-bin (or native AppImage)

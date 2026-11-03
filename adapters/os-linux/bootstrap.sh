@@ -82,6 +82,24 @@ if [ -f "$SCRIPT_DIR/gamemode/gamemode.ini" ]; then
   echo "GameMode hooks deployed to $HOME/.config/gamemode.ini"
 fi
 
+# Step 6: Configure Hyprland Integration
+echo "=== Configuring Hyprland Integration ==="
+HYPR_DIR="$HOME/.config/hypr"
+mkdir -p "$HYPR_DIR"
+if [ -f "$SCRIPT_DIR/hyprland/vibesetup.conf" ]; then
+  cp "$SCRIPT_DIR/hyprland/vibesetup.conf" "$HYPR_DIR/vibesetup.conf"
+  # Ensure hyprland.conf sources vibesetup.conf if present
+  if [ -f "$HYPR_DIR/hyprland.conf" ]; then
+    if ! grep -q "vibesetup.conf" "$HYPR_DIR/hyprland.conf"; then
+      echo -e "\n# VibeSetup Additions (Ghostty Alt+Space, Blur, Gaming VRR)\nsource = ~/.config/hypr/vibesetup.conf" >> "$HYPR_DIR/hyprland.conf"
+      echo "Appended vibesetup.conf source directive to $HYPR_DIR/hyprland.conf"
+    fi
+  else
+    echo -e "# Hyprland Configuration with VibeSetup\nsource = ~/.config/hypr/vibesetup.conf" > "$HYPR_DIR/hyprland.conf"
+    echo "Created $HYPR_DIR/hyprland.conf sourcing vibesetup.conf"
+  fi
+fi
+
 echo "=========================================================="
 echo " Bootstrap and setup complete!"
 echo " Note: Run 'newgrp docker' or log out and back in to apply"

@@ -12,8 +12,10 @@ SetWinDelay(-1)
 SetControlDelay(-1)
 ProcessSetPriority("High")
 
-; Prevent Start Menu from activating when releasing the Windows key
+; Prevent Start Menu from activating when pressing, holding, or releasing the Windows key alone
 A_MenuMaskKey := "vkE8"
+~*LWin::Send("{Blind}{vkE8}")
+~*RWin::Send("{Blind}{vkE8}")
 
 ; Non-blocking execution helper
 RunHidden(cmd) {

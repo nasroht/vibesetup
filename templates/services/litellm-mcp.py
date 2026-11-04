@@ -8,7 +8,7 @@ import sys
 import urllib.error
 import urllib.request
 
-GATEWAY_URL = "http://mac-llm:4000/v1"
+GATEWAY_URL = os.environ.get("LITELLM_GATEWAY_URL", "http://127.0.0.1:4000/v1")
 API_KEY = "litellm-local"
 
 FUNCTION_CALL_SCHEMA = {

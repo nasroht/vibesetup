@@ -1,0 +1,38 @@
+model = "vibe-deep"
+model_provider = "litellm"
+model_reasoning_effort = "low"
+
+[tui]
+screen_reader_detection_done = true
+
+[tui.model_availability_nux]
+"gpt-6.1-sol" = 4
+
+[windows]
+sandbox = "elevated"
+
+[projects.'c:\users\nasroht\documents\projects gh\vibesetup']
+trust_level = "trusted"
+
+[model_providers.litellm]
+name = "LiteLLM Gateway"
+base_url = "http://127.0.0.1:4000/v1"
+env_key = "LITELLM_API_KEY"
+wire_api = "chat"
+
+[profiles.fast]
+model = "vibe-fast"
+model_provider = "litellm"
+
+[profiles.deep]
+model = "vibe-deep"
+model_provider = "litellm"
+
+[profiles.cloud]
+model = "gpt-sol-developer"
+model_provider = "litellm"
+
+[mcp_servers.mesh_tools]
+enabled = true
+command = "python"
+args = ["C:/Scripts/litellm-mcp.py"]

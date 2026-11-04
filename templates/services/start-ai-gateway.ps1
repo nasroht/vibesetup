@@ -8,6 +8,13 @@
 
 $ErrorActionPreference = "Stop"
 
+# Ensure UTF-8 output encoding on Windows so banner/logs do not trigger charmap errors
+$env:PYTHONUTF8 = "1"
+$env:PYTHONIOENCODING = "utf-8"
+
+# Ensure scoop shims and uv are on PATH in non-interactive/Task Scheduler contexts
+$env:PATH = "$env:USERPROFILE\scoop\shims;$env:USERPROFILE\scoop\persist\uv\tools\shims;$env:PATH"
+
 $ConfigPath = "$PSScriptRoot\litellm-config-miniwin.yaml"
 if (-not (Test-Path $ConfigPath)) {
     $ConfigPath = "$HOME\.config\litellm\config.yaml"
@@ -143,13 +150,13 @@ if (-not $TS_IP) {
     $TS_IP = "100.96.121.73"
 }
 
-Write-Host "Starting Standby LiteLLM Gateway on ${TS_IP}:4000..." -ForegroundColor Cyan
+Write-Host "Starting Standby LiteLLM Gateway on 0.0.0.0:4000 (Tailscale IP: ${TS_IP})..." -ForegroundColor Cyan
 if (Get-Command uv -ErrorAction SilentlyContinue) {
-    & uv run --with litellm[proxy] litellm --config $ConfigPath --host $TS_IP --port 4000
+    & uv run --python 3.12 --with litellm[proxy] --with mcp litellm --config $ConfigPath --host 0.0.0.0 --port 4000
 } elseif (Get-Command litellm -ErrorAction SilentlyContinue) {
-    & litellm --config $ConfigPath --host $TS_IP --port 4000
+    & litellm --config $ConfigPath --host 0.0.0.0 --port 4000
 } elseif (Get-Command python -ErrorAction SilentlyContinue) {
-    & python -m litellm --config $ConfigPath --host $TS_IP --port 4000
+    & python -m litellm --config $ConfigPath --host 0.0.0.0 --port 4000
 } else {
     Write-Warning "Neither uv, litellm, nor python was found in PATH. Install uv ('scoop install uv') or litellm to launch the gateway."
 }

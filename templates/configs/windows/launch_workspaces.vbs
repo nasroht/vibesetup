@@ -66,11 +66,6 @@ If fso.FileExists(yasbExe) Then
     WshShell.Run "cmd /c tasklist /fi ""imagename eq yasb.exe"" | find /i ""yasb.exe"" >nul || start """" """ & yasbExe & """", 0, False
 End If
 
-' 10. Ensure Mica For Everyone is running
-mfeExe = userProf & "\scoop\apps\micaforeveryone\current\MicaForEveryone.exe"
-If fso.FileExists(mfeExe) Then
-    WshShell.Run "cmd /c tasklist /fi ""imagename eq MicaForEveryone.exe"" | find /i ""MicaForEveryone.exe"" >nul || start """" """ & mfeExe & """", 0, False
-End If
 
 ' Release lock
 On Error Resume Next

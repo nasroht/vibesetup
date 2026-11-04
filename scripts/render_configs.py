@@ -622,6 +622,8 @@ def deploy_configs():
         with open(src_opencode, "r", encoding="utf-8") as f:
             oc_cfg = json.load(f)
         if sys.platform == "win32":
+            if "provider" in oc_cfg and "litellm" in oc_cfg["provider"] and "options" in oc_cfg["provider"]["litellm"]:
+                oc_cfg["provider"]["litellm"]["options"]["baseURL"] = "http://127.0.0.1:4000/v1"
             oc_cfg["mcp"] = {
                 "litellm-gateway": {
                     "type": "local",

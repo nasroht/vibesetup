@@ -63,9 +63,6 @@ try {
     # 1. Unminimize any minimized target windows on the desktop
     [GlobalWinRestorer]::RestoreKnownApps()
 
-    # 2. Tell komorebi to enforce workspace rules so running apps are pulled into workspaces
-    komorebic enforce-workspace-rules 2>$null
-
-    # 3. Retile
+    # 2. Retile
     komorebic retile 2>$null
 } catch {}

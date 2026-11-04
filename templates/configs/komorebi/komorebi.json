@@ -258,22 +258,12 @@
           "initial_workspace_rules": [
             {
               "kind": "Exe",
-              "id": "Paseo.exe",
+              "id": "Code.exe",
               "matching_strategy": "Equals"
             },
             {
               "kind": "Title",
-              "id": "Paseo",
-              "matching_strategy": "Contains"
-            },
-            {
-              "kind": "Title",
-              "id": "opencode",
-              "matching_strategy": "Contains"
-            },
-            {
-              "kind": "Title",
-              "id": "OpenCode",
+              "id": "Visual Studio Code",
               "matching_strategy": "Contains"
             },
             {
@@ -293,8 +283,23 @@
             },
             {
               "kind": "Exe",
-              "id": "Code.exe",
+              "id": "Paseo.exe",
               "matching_strategy": "Equals"
+            },
+            {
+              "kind": "Title",
+              "id": "Paseo",
+              "matching_strategy": "Contains"
+            },
+            {
+              "kind": "Title",
+              "id": "opencode",
+              "matching_strategy": "Contains"
+            },
+            {
+              "kind": "Title",
+              "id": "OpenCode",
+              "matching_strategy": "Contains"
             }
           ]
         },

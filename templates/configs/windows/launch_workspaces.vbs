@@ -21,12 +21,12 @@ lockHandle.Close
 On Error GoTo 0
 
 ' 1. Gracefully stop komorebi so all cloaked/hidden windows are restored
+On Error Resume Next
 WshShell.Run "komorebic stop", 0, True
 WScript.Sleep 400
 
 ' 2. Clean up any remaining or stale processes and stale hwnd dump
 WshShell.Run "taskkill /f /im komorebi.exe /im komorebi-bar.exe /im whkd.exe /im AutoHotkey64.exe", 0, True
-On Error Resume Next
 If fso.FileExists(hwndDump) Then fso.DeleteFile hwndDump, True
 On Error GoTo 0
 WScript.Sleep 300

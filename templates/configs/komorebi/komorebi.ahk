@@ -175,8 +175,8 @@ GetWorkspaceForWindow(hwnd) {
         if (InStr(proc, "Flow.Launcher") || InStr(title, "_quake") || InStr(title, "Quake Terminal") || InStr(title, "VibeOSD") || InStr(title, "VibeWorkspaceOSD") || InStr(title, "VibeSetup Cheatsheet") || InStr(proc, "iCloud") || InStr(proc, "Apple") || InStr(title, "iCloud"))
             return -1
 
-        ; Priority check for code workspace (Paseo or OpenCode title)
-        if (InStr(title, "Paseo") || InStr(title, "OpenCode"))
+        ; Priority check for code workspace (VS Code, Antigravity, Codex, OpenCode, Paseo)
+        if (InStr(title, "Visual Studio Code") || InStr(title, "Paseo") || InStr(title, "OpenCode") || InStr(proc, "Code") || InStr(proc, "Antigravity") || InStr(proc, "codex") || InStr(proc, "opencode"))
             return 1
 
         for idx, appList in WorkspaceAppMap {

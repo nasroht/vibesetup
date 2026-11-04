@@ -193,7 +193,7 @@ GetWorkspaceForWindow(hwnd) {
     return -1
 }
 
-; Automatically switch Komorebi workspace when active window changes (e.g. via Alt+Tab or taskbar)
+; Automatically sync Komorebi workspace and move window to its home workspace when activated
 SyncWorkspaceWithActiveWindow() {
     global CurrentWorkspaceIdx, LastActiveHwnd, LastSwitchedTick
     try {
@@ -211,10 +211,10 @@ SyncWorkspaceWithActiveWindow() {
         if (targetWs >= 0 && targetWs != CurrentWorkspaceIdx) {
             CurrentWorkspaceIdx := targetWs
             LastSwitchedTick := A_TickCount
-            Komorebic("focus-workspace " . targetWs)
-            ShowWorkspaceOSD(targetWs + 1)
             if (WinGetMinMax("ahk_id " . hwnd) == -1)
                 WinRestore("ahk_id " . hwnd)
+            Komorebic("move-to-workspace " . targetWs)
+            ShowWorkspaceOSD(targetWs + 1)
         }
     }
 }

@@ -1,0 +1,83 @@
+# YASB Reborn Config for VibeSetup (Catppuccin Mocha)
+# Display: ASUS ROG Strix OLED XG27AQDMG 2560x1440 240Hz
+watch_config: true
+watch_stylesheet: true
+
+bars:
+  main-bar:
+    enabled: true
+    screens: ["*"]
+    class_name: "yasb-bar"
+    alignment:
+      position: "top"
+      align: "center"
+    blur_effect:
+      enabled: true
+      dark_mode: true
+    window_flags:
+      always_on_top: false
+      windows_app_bar: true
+    dimensions:
+      width: "100%"
+      height: 32
+    widgets:
+      left: ["komorebi_workspaces", "komorebi_layout"]
+      center: ["active_window"]
+      right: ["gpu", "cpu", "memory", "volume", "clock"]
+
+widgets:
+  komorebi_workspaces:
+    type: "core.widgets.komorebi.workspaces.WorkspaceWidget"
+    options:
+      label_offline: "Komorebi Offline"
+      label_workspace_btn: "{name}"
+      label_workspace_active_btn: "● {name}"
+      label_workspace_populated_btn: "○ {name}"
+      label_default_name: "ws"
+      hide_empty_workspaces: false
+      enable_scroll_switching: true
+      reverse_scroll_direction: false
+
+  komorebi_layout:
+    type: "core.widgets.komorebi.active_layout.ActiveLayoutWidget"
+    options:
+      hide_if_offline: true
+
+  active_window:
+    type: "core.widgets.yasb.active_window.ActiveWindowWidget"
+    options:
+      label: "{win[title]}"
+      label_alt: "{win[process][name]}"
+      max_length: 55
+      max_length_ellipsis: "..."
+
+  gpu:
+    type: "core.widgets.yasb.gpu.GpuWidget"
+    options:
+      label: "󰢮 {info[utilization]}%"
+      label_alt: "󰢮 {info[utilization]}% ({info[mem_used]}MB)"
+      update_interval: 2000
+
+  cpu:
+    type: "core.widgets.yasb.cpu.CpuWidget"
+    options:
+      label: " {info[percent]}%"
+      update_interval: 2000
+
+  memory:
+    type: "core.widgets.yasb.memory.MemoryWidget"
+    options:
+      label: " {info[percent]}%"
+      update_interval: 3000
+
+  volume:
+    type: "core.widgets.yasb.volume.VolumeWidget"
+    options:
+      label: "󰕾 {volume}%"
+      label_alt: "󰕾 {volume}%"
+
+  clock:
+    type: "core.widgets.yasb.clock.ClockWidget"
+    options:
+      timezones: ["local"]
+      format: "{%a %d %b  %H:%M}"

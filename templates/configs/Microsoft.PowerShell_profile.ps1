@@ -6,6 +6,13 @@ chcp 65001 | Out-Null
 [Console]::InputEncoding  = [System.Text.Encoding]::UTF8
 $OutputEncoding           = [System.Text.Encoding]::UTF8
 
+# 0b. Fastfetch System Banner
+if ($host.Name -eq 'ConsoleHost' -and [Environment]::UserInteractive) {
+    if (Get-Command fastfetch -ErrorAction SilentlyContinue) {
+        fastfetch
+    }
+}
+
 # 1. Starship Prompt (uses ~/.config/starship.toml)
 if (Get-Command starship -ErrorAction SilentlyContinue) {
     $env:STARSHIP_CONFIG = "$HOME\.config\starship.toml"

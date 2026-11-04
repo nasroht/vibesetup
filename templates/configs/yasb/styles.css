@@ -1,0 +1,111 @@
+/* Catppuccin Mocha Stylesheet for YASB */
+* {
+    font-family: "Cascadia Code", "JetBrains Mono NF", "Segoe UI", sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    margin: 0;
+    padding: 0;
+}
+
+.yasb-bar {
+    background-color: rgba(30, 30, 46, 0.78);
+    border-radius: 10px;
+    border: 1px solid rgba(88, 91, 112, 0.45);
+}
+
+/* Base widget container pills */
+.widget {
+    padding: 0 4px;
+}
+
+/* Komorebi Workspaces */
+.komorebi-workspaces {
+    background: transparent;
+    padding: 2px 4px;
+}
+
+.ws-btn {
+    color: #6c7086;
+    background-color: transparent;
+    border: none;
+    border-radius: 6px;
+    padding: 3px 10px;
+    margin: 0 2px;
+}
+
+.ws-btn:hover {
+    color: #cdd6f4;
+    background-color: rgba(69, 71, 90, 0.4);
+}
+
+.ws-btn.populated {
+    color: #a6adc8;
+}
+
+.ws-btn.active {
+    color: #1e1e2e;
+    background-color: #89b4fa;
+    font-weight: 700;
+}
+
+/* Komorebi Layout */
+.komorebi-layout {
+    color: #cba6f7;
+    background-color: rgba(49, 50, 68, 0.6);
+    border-radius: 6px;
+    padding: 3px 8px;
+    margin-left: 4px;
+}
+
+/* Active Window */
+.active-window {
+    color: #cdd6f4;
+    font-weight: 600;
+    background-color: rgba(49, 50, 68, 0.4);
+    border-radius: 8px;
+    padding: 3px 14px;
+}
+
+/* Hardware Telemetry Pills */
+.gpu-widget {
+    color: #a6e3a1;
+    background-color: rgba(49, 50, 68, 0.5);
+    border-radius: 6px;
+    padding: 3px 8px;
+    margin: 0 2px;
+}
+
+.cpu-widget {
+    color: #89dceb;
+    background-color: rgba(49, 50, 68, 0.5);
+    border-radius: 6px;
+    padding: 3px 8px;
+    margin: 0 2px;
+}
+
+.memory-widget {
+    color: #fab387;
+    background-color: rgba(49, 50, 68, 0.5);
+    border-radius: 6px;
+    padding: 3px 8px;
+    margin: 0 2px;
+}
+
+/* Volume */
+.volume-widget {
+    color: #f9e2af;
+    background-color: rgba(49, 50, 68, 0.5);
+    border-radius: 6px;
+    padding: 3px 8px;
+    margin: 0 2px;
+}
+
+/* Clock */
+.clock-widget {
+    color: #b4befe;
+    background-color: rgba(49, 50, 68, 0.7);
+    border-radius: 6px;
+    padding: 3px 12px;
+    margin-left: 4px;
+    font-weight: 700;
+}

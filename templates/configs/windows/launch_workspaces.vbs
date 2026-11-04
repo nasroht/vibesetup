@@ -54,6 +54,24 @@ If fso.FileExists(flowExe) Then
     WshShell.Run "cmd /c tasklist /fi ""imagename eq Flow.Launcher.exe"" | find /i ""Flow.Launcher.exe"" >nul || start """" """ & flowExe & """", 0, False
 End If
 
+' 8. Ensure TranslucentTB is running
+tbExe = userProf & "\scoop\apps\translucenttb\current\TranslucentTB.exe"
+If fso.FileExists(tbExe) Then
+    WshShell.Run "cmd /c tasklist /fi ""imagename eq TranslucentTB.exe"" | find /i ""TranslucentTB.exe"" >nul || start """" """ & tbExe & """", 0, False
+End If
+
+' 9. Ensure YASB Top Status Bar is running
+yasbExe = userProf & "\scoop\apps\yasb\current\yasb.exe"
+If fso.FileExists(yasbExe) Then
+    WshShell.Run "cmd /c tasklist /fi ""imagename eq yasb.exe"" | find /i ""yasb.exe"" >nul || start """" """ & yasbExe & """", 0, False
+End If
+
+' 10. Ensure Mica For Everyone is running
+mfeExe = userProf & "\scoop\apps\micaforeveryone\current\MicaForEveryone.exe"
+If fso.FileExists(mfeExe) Then
+    WshShell.Run "cmd /c tasklist /fi ""imagename eq MicaForEveryone.exe"" | find /i ""MicaForEveryone.exe"" >nul || start """" """ & mfeExe & """", 0, False
+End If
+
 ' Release lock
 On Error Resume Next
 If fso.FileExists(lockFile) Then fso.DeleteFile lockFile, True

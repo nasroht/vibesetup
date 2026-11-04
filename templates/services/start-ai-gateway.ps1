@@ -152,7 +152,7 @@ if (-not $TS_IP) {
 
 Write-Host "Starting Standby LiteLLM Gateway on 0.0.0.0:4000 (Tailscale IP: ${TS_IP})..." -ForegroundColor Cyan
 if (Get-Command uv -ErrorAction SilentlyContinue) {
-    & uv run --python 3.12 --with litellm[proxy] --with mcp litellm --config $ConfigPath --host 0.0.0.0 --port 4000
+    & uv run --python 3.12 --with litellm[proxy] --with mcp --with prisma litellm --config $ConfigPath --host 0.0.0.0 --port 4000
 } elseif (Get-Command litellm -ErrorAction SilentlyContinue) {
     & litellm --config $ConfigPath --host 0.0.0.0 --port 4000
 } elseif (Get-Command python -ErrorAction SilentlyContinue) {

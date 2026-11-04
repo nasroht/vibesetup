@@ -9,7 +9,7 @@ from typing import Any
 CANONICAL_PASEO_PROFILES: list[dict[str, Any]] = [
     {"id": "sol-developer", "name": "Sol Medium", "provider": "opencode", "model": "litellm/gpt-sol-developer", "default": False},
     {"id": "sol-architect", "name": "Sol High", "provider": "opencode", "model": "litellm/gpt-sol-architect", "default": False},
-    {"id": "research", "name": "Sonar (direct model)", "provider": "opencode", "model": "litellm/vibe-research", "default": False},
+    {"id": "research", "name": "Research (Sonar workflow)", "provider": "opencode", "model": "litellm/gpt-sol-developer", "modeId": "research", "notes": "Use the research agent to invoke vibe-research: Sonar, then Tavily basic and Sol High when needed.", "default": False},
     {"id": "gemini-developer", "name": "Gemini Flash", "provider": "opencode", "model": "litellm/gemini-developer", "default": False},
     {"id": "gemini-architect", "name": "Gemini Argon", "provider": "opencode", "model": "litellm/gemini-architect", "default": False},
     {

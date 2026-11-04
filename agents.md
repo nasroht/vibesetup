@@ -4,6 +4,8 @@ VibeSetup is a private, production-quality, local-first AI development and creat
 
 ## Architecture and boundaries
 
+- **Shared model availability across clients.** Keep the same approved gateway models and role names available in every supported tool where technically possible. Expose research through the shared `vibe-research` workflow in tool-using agents; do not present direct Sonar as a coding model when it cannot accept their tool definitions. Document any client capability exception explicitly.
+
 - **One codebase, equal configurable nodes.** `miniwin` and `mac-llm` can enable different components/models; a logical coordinator does not create a permanent privileged server class.
 - Use explicit northbound (UI/boards), southbound (models/tools/hosts) and east-west (node/service) contracts. Keep Paseo and other boards/runners optional adapters; durable task state, policy and evidence must remain vendor-independent.
 - Only owner-authorized administrative identities on `miniwin` or `mac-llm` may initiate privileged cross-node changes. A host name or Tailscale address by itself is not authorization. Children's WebUI/future coding sessions must not administer other nodes or access private projects.

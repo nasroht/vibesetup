@@ -201,6 +201,14 @@ Configured per-route timeouts are local Qwen 45s, Sol Medium 180s, Sol High 300s
 
 Live routing, Mac access, Sonar and Tavily/Sol High acceptance are recorded in the [deployment report](docs/migrations/2026-11-04-miniwin-routing-deployment.md), including native-client limits, spending observations and rollback. GUI acceptance is not inferred from a successful gateway call.
 
+### Research in Paseo
+
+All supported clients should expose the same approved gateway models and role names wherever their capabilities permit it. Research is a shared workflow in coding agents because direct Sonar does not support their tool definitions.
+
+In Paseo, choose the **Research (Sonar workflow)** profile. It uses Sol Medium with OpenCode's `research` agent, which runs the `vibe-research` command. Direct Sonar is excluded from OpenCode's model picker because it rejects coding tool definitions such as `edit`. Existing sessions retain their selected model; switch those sessions to Sol Medium and research mode, or start with the research profile.
+
+In OpenCode, select the **research** agent, or run `opencode run --agent research -m litellm/gpt-sol-developer "Your research question"`. The installed primary research agent was confirmed in OpenCode 2.1.4 on 2026-11-05. Agent discovery establishes availability; a complete OpenCode research conversation is not yet accepted.
+
 ### Cheatsheet
 
 **Super + <** (Windows key + <) opens the single supported cheatsheet: the native AutoHotkey HUD. Press the shortcut again or Escape to close it. It shows desktop shortcuts, the six model roles and the current fallback order. Its source is [komorebi.ahk](templates/configs/komorebi/komorebi.ahk). The duplicate terminal/browser cheatsheet and its launchers have been retired; there is no separate `cheatsheet --gui` view to keep synchronized.

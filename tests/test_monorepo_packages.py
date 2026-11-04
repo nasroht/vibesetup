@@ -74,7 +74,7 @@ class TestMonorepoPackages(unittest.TestCase):
             [
                 "litellm/gpt-sol-developer",
                 "litellm/gpt-sol-architect",
-                "litellm/vibe-research",
+                "litellm/gpt-sol-developer",
                 "litellm/gemini-developer",
                 "litellm/gemini-architect",
                 "litellm/vibe-fast",
@@ -83,6 +83,9 @@ class TestMonorepoPackages(unittest.TestCase):
             ],
         )
         self.assertEqual([p["model"] for p in CANONICAL_PASEO_PROFILES if p["default"]], ["litellm/vibe-fast"])
+        research = next(p for p in CANONICAL_PASEO_PROFILES if p["id"] == "research")
+        self.assertEqual(research["modeId"], "research")
+        self.assertNotIn("litellm/vibe-research", models)
         agents_dir = REPO_ROOT / ".opencode" / "agents"
         for expected in ("vibe-fast.md", "research.md", "cloud-flash.md", "cloud-argon.md"):
             self.assertTrue((agents_dir / expected).is_file(), f"Missing {expected}")

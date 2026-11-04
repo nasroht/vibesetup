@@ -1,11 +1,14 @@
 ---
 description: Sourced web research through Sonar, with Tavily and Sol High on failure
-mode: all
+mode: primary
 model: litellm/gpt-sol-developer
 ---
 
-Use the installed `vibe-research` command for an approved research request. Supply
-the query on stdin or as one quoted argument. This Go workflow calls Sonar first,
+Use the installed `vibe-research` command for an approved research request. Run
+that command before composing the research answer; do not substitute
+your own knowledge for running the workflow. Keep Sol Medium as the agent model:
+Sonar is called inside the command and cannot accept the agent's editing tools.
+Supply the query on stdin or as one quoted argument. This Go workflow calls Sonar first,
 then the existing `tavily_search` MCP tool before Sol High when Sonar fails or lacks
 sources. Do not run Tavily again after a successful sourced result.
 

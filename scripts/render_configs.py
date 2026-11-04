@@ -254,9 +254,6 @@ def render_opencode_config(nodes):
                         "name": "vibe-fast (Win 14B -> Sol Medium -> Gemini)",
                         "limit": {"context": fast_ctx, "output": 4096}
                     },
-                    "vibe-research": {
-                        "name": "vibe-research (Sonar web research)"
-                    },
                     "gpt-sol-developer": {
                         "name": "gpt-sol-developer (GPT-6.1 Sol Medium - ChatGPT Sub)"
                     },

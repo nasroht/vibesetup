@@ -172,7 +172,7 @@ GetWorkspaceForWindow(hwnd) {
         ; Skip Windows system UI, shells, overlays, Quake, OSD, Cheatsheet, Flow Launcher
         if (cls == "Shell_TrayWnd" || cls == "Shell_SecondaryTrayWnd" || cls == "Windows.UI.Core.CoreWindow" || cls == "TopLevelWindowForOverflowXamlIsland" || cls == "XamlExplorerHostIslandWindow")
             return -1
-        if (InStr(proc, "Flow.Launcher") || InStr(title, "_quake") || InStr(title, "Quake Terminal") || InStr(title, "VibeOSD") || InStr(title, "VibeWorkspaceOSD") || InStr(title, "VibeSetup Cheatsheet"))
+        if (InStr(proc, "Flow.Launcher") || InStr(title, "_quake") || InStr(title, "Quake Terminal") || InStr(title, "VibeOSD") || InStr(title, "VibeWorkspaceOSD") || InStr(title, "VibeSetup Cheatsheet") || InStr(proc, "iCloud") || InStr(proc, "Apple") || InStr(title, "iCloud"))
             return -1
 
         ; Priority check for code workspace (Paseo or OpenCode title)

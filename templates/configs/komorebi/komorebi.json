@@ -79,6 +79,41 @@
       "kind": "Title",
       "id": "Quake Terminal",
       "matching_strategy": "Contains"
+    },
+    {
+      "kind": "Exe",
+      "id": "iCloudPasswords.exe",
+      "matching_strategy": "Equals"
+    },
+    {
+      "kind": "Exe",
+      "id": "iCloudPasswordsExtensionHelper.exe",
+      "matching_strategy": "Equals"
+    },
+    {
+      "kind": "Exe",
+      "id": "iCloudHome.exe",
+      "matching_strategy": "Equals"
+    },
+    {
+      "kind": "Exe",
+      "id": "iCloud.exe",
+      "matching_strategy": "Equals"
+    },
+    {
+      "kind": "Title",
+      "id": "iCloud-passord",
+      "matching_strategy": "Contains"
+    },
+    {
+      "kind": "Title",
+      "id": "iCloud Passwords",
+      "matching_strategy": "Contains"
+    },
+    {
+      "kind": "Title",
+      "id": "Apple Passwords",
+      "matching_strategy": "Contains"
     }
   ],
   "floating_applications": [
@@ -146,6 +181,41 @@
       "kind": "Exe",
       "id": "WowClassic.exe",
       "matching_strategy": "Equals"
+    },
+    {
+      "kind": "Exe",
+      "id": "iCloudPasswords.exe",
+      "matching_strategy": "Equals"
+    },
+    {
+      "kind": "Exe",
+      "id": "iCloudPasswordsExtensionHelper.exe",
+      "matching_strategy": "Equals"
+    },
+    {
+      "kind": "Exe",
+      "id": "iCloudHome.exe",
+      "matching_strategy": "Equals"
+    },
+    {
+      "kind": "Exe",
+      "id": "iCloud.exe",
+      "matching_strategy": "Equals"
+    },
+    {
+      "kind": "Title",
+      "id": "iCloud-passord",
+      "matching_strategy": "Contains"
+    },
+    {
+      "kind": "Title",
+      "id": "iCloud Passwords",
+      "matching_strategy": "Contains"
+    },
+    {
+      "kind": "Title",
+      "id": "Apple Passwords",
+      "matching_strategy": "Contains"
     }
   ],
   "layered_applications": [

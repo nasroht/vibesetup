@@ -28,9 +28,6 @@ class TestMonorepoPackages(unittest.TestCase):
         self.assertEqual(resolve_target("14b"), "vibe-fast")
         self.assertEqual(resolve_target("miniwin"), "vibe-fast")
         self.assertEqual(resolve_target("gpt-4o"), "vibe-fast")
-        self.assertEqual(resolve_target("deep"), "vibe-deep")
-        self.assertEqual(resolve_target("30b"), "vibe-deep")
-        self.assertEqual(resolve_target("mac"), "vibe-deep")
         self.assertEqual(resolve_target("research"), "vibe-research")
         self.assertEqual(resolve_target("flash"), "cloud-gemini-flash")
         self.assertEqual(resolve_target("cloud"), "cloud-gemini-flash")
@@ -75,19 +72,23 @@ class TestMonorepoPackages(unittest.TestCase):
         self.assertEqual(
             models,
             [
-                "litellm/vibe-deep",
+                "litellm/gpt-sol-developer",
+                "litellm/gpt-sol-architect",
+                "litellm/vibe-research",
+                "litellm/gemini-developer",
+                "litellm/gemini-architect",
                 "litellm/vibe-fast",
                 "litellm/cloud-gemini-flash",
                 "litellm/cloud-gemini-argon",
             ],
         )
-        self.assertTrue(CANONICAL_PASEO_PROFILES[0]["default"])
+        self.assertEqual([p["model"] for p in CANONICAL_PASEO_PROFILES if p["default"]], ["litellm/vibe-fast"])
         agents_dir = REPO_ROOT / ".opencode" / "agents"
-        for expected in ("vibe-fast.md", "vibe-deep.md", "cloud-flash.md", "cloud-argon.md"):
+        for expected in ("vibe-fast.md", "research.md", "cloud-flash.md", "cloud-argon.md"):
             self.assertTrue((agents_dir / expected).is_file(), f"Missing {expected}")
 
         oc_cfg = json.loads((REPO_ROOT / "templates" / "configs" / "opencode.json").read_text(encoding="utf-8"))
-        self.assertEqual(oc_cfg["model"], "litellm/vibe-deep")
+        self.assertEqual(oc_cfg["model"], "litellm/vibe-fast")
         self.assertEqual(oc_cfg["small_model"], "litellm/vibe-fast")
         self.assertTrue(oc_cfg["tools"]["execute"])
 

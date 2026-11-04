@@ -207,7 +207,7 @@ try {
                     Log-Msg "Recovery: $result. No automatic failover is configured."
                     if ($GuardState.Halted) { Log-Msg $GuardState.Error; break }
                     } else {
-                    Log-Msg "Waiting for VRAM ($freeVram MB); vibe-fast may be unavailable; choose vibe-deep explicitly."
+                    Log-Msg "Waiting for VRAM ($freeVram MB); configured gateway fallback may serve requests; observer does not verify routing."
                     }
                 }
             }

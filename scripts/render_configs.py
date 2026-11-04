@@ -2,7 +2,7 @@
 """
 Sovereign AI Config Renderer (Infrastructure as Code)
 Reads machine definitions from config/profiles/*.yaml and renders:
-1. Multi-node LiteLLM gateway routing configs (with multi-node vibe-fast pooling)
+1. miniwin gateway registry copies (Mac hosts are clients)
 2. Node-specific VRAM Guard scripts
 3. Client configs: Continue (~/.continue/config.yaml) & OpenCode (~/.config/opencode/opencode.json)
 4. Optional --deploy flag to apply configs directly to the host machine.
@@ -81,217 +81,16 @@ def load_inventory():
             nodes[data["name"]] = data
     return nodes
 
-def render_mac_litellm_config(nodes):
-    """Renders litellm-config.yaml for mac-llm, pooling all Windows nodes under vibe-fast."""
-    mac_node = nodes.get("mac-llm", {})
-    win_nodes = sorted([n for n in nodes.values() if n.get("os") == "windows"], key=lambda x: x["name"])
-    
-    lines = [
-        "# ==============================================================================",
-        "# LiteLLM Mesh Gateway Configuration (mac-llm primary)",
-        "# Generated automatically from config/profiles/*.yaml by scripts/render_configs.py",
-        "# ==============================================================================",
-        "",
-        "model_list:"
-    ]
-    
-    # Tier 1: Pool all Windows GPU nodes under 'vibe-fast'
-    lines.append("  # Tier 1: High-Speed Nodes (Auto-pooled across Windows rigs)")
-    for win in win_nodes:
-        m = win["models"]["primary"]
-        lines.extend([
-            f"  - model_name: vibe-fast",
-            f"    litellm_params:",
-            f"      model: openai/{m['identifier']}",
-            f"      api_base: \"http://{win['name']}:{m['port']}/v1\"",
-            f"      api_key: lm-studio",
-            f"      stream_timeout: {m['stream_timeout']}",
-            f"      timeout: {m['timeout']}",
-            f"      max_retries: 0",
-            f"      max_input_tokens: {m['context_length']}",
-            "      max_tokens: 4096",
-            "      extra_body:",
-            "        reasoning_effort: none  # Best-effort hint; verify behavior",
-            "    model_info:",
-            f"      base_model: openai/{m['identifier']}",
-            ""
-        ])
-    
-    # Tier 2: Mac M2 Pro Deep Model
-    mac_m = mac_node["models"]["primary"]
-    mac_r = mac_node["models"].get("research", {})
-    r_id = mac_r.get("identifier", "BigBang-v1")
-    r_stream_timeout = mac_r.get("stream_timeout", 75)
-    r_timeout = mac_r.get("timeout", 3600)
-    r_context = min(mac_r.get("context_length", 24576), 24576)
-    lines.extend([
-        "  # Tier 2: Deep MoE Reasoning (Apple Silicon Unified Memory via JIT Dispatcher)",
-        "  - model_name: vibe-deep",
-        "    litellm_params:",
-        f"      model: openai/{mac_m['identifier']}",
-        "      api_base: \"http://127.0.0.1:1235/v1\"",
-        "      api_key: lm-studio",
-        f"      stream_timeout: {mac_m['stream_timeout']}",
-        f"      timeout: {mac_m['timeout']}",
-        # max_retries 0: LM Studio runs parallel=1, so an in-proxy retry only queues behind the
-        # stalled generation. Local aliases fail closed; escalation is a separate decision.
-        "      max_retries: 0",
-        f"      max_input_tokens: {mac_m['context_length']}",
-        "      max_tokens: 4096",
-        "    model_info:",
-        f"      base_model: openai/{mac_m['identifier']}",
-        "",
-        "  # Tier 2b: Sovereign Deep Research (On-Demand JIT Swap in Unified Memory)",
-        "  - model_name: vibe-research",
-        "    litellm_params:",
-        f"      model: openai/{r_id}",
-        "      api_base: \"http://127.0.0.1:1235/v1\"",
-        "      api_key: lm-studio",
-        f"      stream_timeout: {r_stream_timeout}",
-        f"      timeout: {r_timeout}",
-        "      max_retries: 0",
-        f"      max_input_tokens: {r_context}",
-        "      max_tokens: 4096",
-        "    model_info:",
-        f"      base_model: openai/{r_id}",
-        "",
-    ])
-    
-    # Cloud Models: Role-Based Tiering (OpenAI Subscription & OpenRouter Google API)
-    lines.extend([
-        "  # Developer Tier: GPT-6.1 Sol Medium (Interactive coding via ChatGPT Subscription)",
-        "  - model_name: gpt-sol-developer",
-        "    litellm_params:",
-        "      model: chatgpt/gpt-6.1-sol",
-        "      stream_timeout: 90",
-        "      timeout: 180",
-        "      max_retries: 0",
-        "      extra_body:",
-        "        reasoning_effort: medium",
-        "",
-        "  # Architect Tier: GPT-6.1 Sol High (Substantial engineering via ChatGPT Subscription)",
-        "  - model_name: gpt-sol-architect",
-        "    litellm_params:",
-        "      model: chatgpt/gpt-6.1-sol",
-        "      stream_timeout: 120",
-        "      timeout: 300",
-        "      max_retries: 0",
-        "      extra_body:",
-        "        reasoning_effort: high",
-        "",
-        "  # Specialist Tier: GPT-6 Astra (Frontier deep reasoning via ChatGPT Subscription)",
-        "  - model_name: gpt-astra-specialist",
-        "    litellm_params:",
-        "      model: chatgpt/gpt-6-astra",
-        "      stream_timeout: 180",
-        "      timeout: 360",
-        "      max_retries: 0",
-        "",
-        "  # Developer Tier: Google Gemini 3.8 Flash (Free/Low-cost API Tier)",
-        "  - model_name: gemini-developer",
-        "    litellm_params:",
-        "      model: openrouter/google/gemini-3.8-flash",
-        "      api_key: os.environ/OPENROUTER_API_KEY",
-        "      timeout: 90",
-        "      max_retries: 0",
-        "",
-        "  # Architect Tier: Google Gemini 4 Argon (Paid Capped Tier via OpenRouter)",
-        "  - model_name: gemini-architect",
-        "    litellm_params:",
-        "      model: openrouter/google/gemini-4-argon",
-        "      api_key: os.environ/OPENROUTER_API_KEY",
-        "      timeout: 180",
-        "      max_retries: 0",
-        "",
-        "  # Legacy Compatibility Route: cloud-gemini-flash",
-        "  - model_name: cloud-gemini-flash",
-        "    litellm_params:",
-        "      model: openrouter/google/gemini-3.8-flash",
-        "      api_key: os.environ/OPENROUTER_API_KEY",
-        "      timeout: 90",
-        "      max_retries: 0",
-        "",
-        "  # Legacy Compatibility Route: cloud-gemini-argon",
-        "  - model_name: cloud-gemini-argon",
-        "    litellm_params:",
-        "      model: openrouter/google/gemini-4-argon",
-        "      api_key: os.environ/OPENROUTER_API_KEY",
-        "      timeout: 180",
-        "      max_retries: 0",
-        "",
-        "  # Cloud Safety Net 3: OpenRouter Claude 4.5 Sonnet (Prepaid Capped Tier)",
-        "  - model_name: cloud-claude-sonnet",
-        "    litellm_params:",
-        "      model: openrouter/anthropic/claude-sonnet-4.5",
-        "      api_key: os.environ/OPENROUTER_API_KEY",
-        "      timeout: 180",
-        "      max_retries: 0",
-        "",
-        "  # Local Embeddings (Nomic Embed Text v1.5 on Mac)",
-        "  - model_name: vibe-embed",
-        "    litellm_params:",
-        "      model: openai/text-embedding-nomic-embed-text-v1.5",
-        "      api_base: \"http://127.0.0.1:1234/v1\"",
-        "      api_key: lm-studio",
-        "",
-        "general_settings:",
-        "  master_key: litellm-local",
-        "  database_url: \"postgresql://nasroht@127.0.0.1:5432/litellm\"",
-        "  dangerously_permit_weak_or_unset_master_key: true",
-        "  disable_prisma_schema_update: true",
-        "  public_routes: [\"http://health\", \"/health\", \"/health/readiness\", \"/health/liveliness\"]",
-        "",
-        "litellm_settings:",
-        "  request_timeout: 3600",
-        "  enable_pre_call_checks: false",
-        "  callbacks: [\"litellm_notify_callback.proxy_handler_instance\"]",
-        "  max_budget: 15.0",
-        "  budget_duration: 30d",
-        "  success_callback: [\"spend_logs\"]",
-        "  failure_callback: [\"spend_logs\"]",
-        "",
-        "router_settings:",
-        "  allowed_fails: 3",
-        "  cooldown_time: 15",
-        "  model_group_alias:",
-        "    gpt-4o: vibe-fast",
-        "    gpt-4o-mini: vibe-fast",
-        "    cloud-openai-codex: gpt-sol-developer",
-        "    cloud-chatgpt-sol: gpt-sol-developer",
-        "    cloud-gemini-flash: gemini-developer",
-        "    cloud-gemini-argon: gemini-architect",
-        "  fallbacks:",
-        "    - gpt-4o: [\"vibe-deep\", \"gemini-developer\", \"gpt-sol-developer\", \"gemini-architect\"]",
-        "    - gpt-4o-mini: [\"vibe-deep\", \"gemini-developer\", \"gpt-sol-developer\", \"gemini-architect\"]",
-        "    - vibe-fast: [\"vibe-deep\", \"gemini-developer\", \"gpt-sol-developer\", \"gemini-architect\"]",
-        "    - vibe-deep: [\"gemini-developer\", \"gpt-sol-developer\", \"gemini-architect\"]",
-        "    - vibe-research: [\"gemini-developer\", \"gpt-sol-developer\", \"gemini-architect\"]",
-        "    - gemini-developer: [\"gpt-sol-developer\", \"gemini-architect\"]",
-        "    - gpt-sol-developer: [\"gemini-architect\"]",
-        "    - gpt-sol-architect: [\"gpt-sol-developer\", \"gemini-architect\"]",
-        "    - gpt-astra-specialist: [\"gpt-sol-architect\", \"gemini-architect\"]",
-        "    - gemini-architect: [\"gpt-sol-developer\"]",
-        "    - cloud-gemini-flash: [\"gpt-sol-developer\", \"gemini-architect\"]",
-        "    - cloud-gemini-argon: [\"gpt-sol-developer\"]",
-        "  context_window_fallbacks:",
-        "    - vibe-fast: [\"vibe-deep\", \"gemini-developer\", \"gpt-sol-developer\", \"gemini-architect\"]",
-        "    - vibe-deep: [\"gemini-developer\", \"gpt-sol-developer\", \"gemini-architect\"]",
-        "    - vibe-research: [\"gemini-developer\", \"gpt-sol-developer\", \"gemini-architect\"]",
-        "    - gemini-developer: [\"gpt-sol-developer\", \"gemini-architect\"]",
-        "    - gpt-sol-developer: [\"gemini-architect\"]",
-        "  content_policy_fallbacks: []",
-        "  num_retries: 0",
-        ""
-    ])
-    
-    out_path = os.path.join(TEMPLATES_DIR, "configs", "litellm-config.yaml")
-    with open(out_path, "w", encoding="utf-8") as f:
-        f.write("\n".join(lines))
-    gateway_cfg_path = os.path.join(REPO_ROOT, "config", "gateway", "litellm-config.yaml")
-    if os.path.isdir(os.path.dirname(gateway_cfg_path)):
-        with open(gateway_cfg_path, "w", encoding="utf-8") as f:
-            f.write("\n".join(lines))
-    print(f"Rendered: {out_path} and {gateway_cfg_path} (Pooled nodes: {[w['name'] for w in win_nodes]})")
+def render_gateway_config(nodes):
+    """Mirror the canonical miniwin registry; never recreate Mac model serving."""
+    source = os.path.join(REPO_ROOT, "config", "gateway", "litellm-config-miniwin.yaml")
+    for relative in ("templates/configs/litellm-config-miniwin.yaml",
+                     "templates/configs/litellm-config.yaml", "config/gateway/litellm-config.yaml",
+                     "adapters/apps/litellm/litellm-config.yaml"):
+        destination = os.path.join(REPO_ROOT, relative)
+        shutil.copyfile(source, destination)
+        print(f"Rendered: {destination} (miniwin gateway)")
+
 
 def render_vram_guard(node_data):
     """Render the supported miniwin compatibility entry point without another loop."""
@@ -311,9 +110,8 @@ def render_vram_guard(node_data):
 
 def render_continue_config(nodes):
     """Renders continue-config.yaml for VS Code Continue extension."""
-    mac_node = nodes.get("mac-llm", {})
-    gateway_ip = mac_node.get("tailscale_ip", "100.105.134.125")
-    deep_ctx = mac_node.get("models", {}).get("primary", {}).get("context_length", 49152)
+    gateway_node = nodes["miniwin"]
+    gateway_ip = gateway_node["tailscale_ip"]
     win_node = nodes.get("miniwin", {})
     fast_ctx = win_node.get("models", {}).get("primary", {}).get("context_length", 16384)
 
@@ -321,23 +119,11 @@ def render_continue_config(nodes):
 version: 1.0.0
 schema: v1
 models:
-  - name: vibe-deep (Qwen3-14B MLX 32k -> Gemini)
-    provider: openai
-    model: vibe-deep
-    apiBase: http://{gateway_ip}:4000/v1
-    apiKey: litellm-local
-    roles:
-      - chat
-      - edit
-      - apply
-    defaultCompletionOptions:
-      contextLength: {deep_ctx}
-      temperature: 0.2
-  - name: vibe-fast (RTX 5080 14B -> Mac 14B -> Gemini)
+  - name: vibe-fast (RTX 5080 14B -> Sol Medium -> Gemini)
     provider: openai
     model: vibe-fast
     apiBase: http://{gateway_ip}:4000/v1
-    apiKey: litellm-local
+    apiKey: ${{{{ secrets.LITELLM_API_KEY }}}}
     roles:
       - chat
       - edit
@@ -347,11 +133,18 @@ models:
     defaultCompletionOptions:
       contextLength: {fast_ctx}
       temperature: 0.2
+  - name: vibe-research (Sonar web research)
+    provider: openai
+    model: vibe-research
+    apiBase: http://{gateway_ip}:4000/v1
+    apiKey: ${{{{ secrets.LITELLM_API_KEY }}}}
+    roles:
+      - chat
   - name: gpt-sol-developer (GPT-6.1 Sol Medium via ChatGPT Sub)
     provider: openai
     model: gpt-sol-developer
     apiBase: http://{gateway_ip}:4000/v1
-    apiKey: litellm-local
+    apiKey: ${{{{ secrets.LITELLM_API_KEY }}}}
     roles:
       - chat
       - edit
@@ -360,7 +153,7 @@ models:
     provider: openai
     model: gpt-sol-architect
     apiBase: http://{gateway_ip}:4000/v1
-    apiKey: litellm-local
+    apiKey: ${{{{ secrets.LITELLM_API_KEY }}}}
     roles:
       - chat
       - edit
@@ -369,7 +162,7 @@ models:
     provider: openai
     model: gpt-astra-specialist
     apiBase: http://{gateway_ip}:4000/v1
-    apiKey: litellm-local
+    apiKey: ${{{{ secrets.LITELLM_API_KEY }}}}
     roles:
       - chat
       - edit
@@ -377,7 +170,7 @@ models:
     provider: openai
     model: gemini-developer
     apiBase: http://{gateway_ip}:4000/v1
-    apiKey: litellm-local
+    apiKey: ${{{{ secrets.LITELLM_API_KEY }}}}
     roles:
       - chat
       - edit
@@ -388,7 +181,7 @@ models:
     provider: openai
     model: gemini-architect
     apiBase: http://{gateway_ip}:4000/v1
-    apiKey: litellm-local
+    apiKey: ${{{{ secrets.LITELLM_API_KEY }}}}
     roles:
       - chat
       - edit
@@ -399,7 +192,7 @@ models:
     provider: openai
     model: cloud-gemini-flash
     apiBase: http://{gateway_ip}:4000/v1
-    apiKey: litellm-local
+    apiKey: ${{{{ secrets.LITELLM_API_KEY }}}}
     roles:
       - chat
       - edit
@@ -410,7 +203,7 @@ models:
     provider: openai
     model: vibe-embed
     apiBase: http://{gateway_ip}:4000/v1
-    apiKey: litellm-local
+    apiKey: ${{{{ secrets.LITELLM_API_KEY }}}}
     roles:
       - embed
 context:
@@ -429,9 +222,8 @@ context:
 
 def render_opencode_config(nodes):
     """Renders opencode.json with auto-compaction and LiteLLM gateway."""
-    mac_node = nodes.get("mac-llm", {})
-    gateway_ip = mac_node.get("tailscale_ip", "100.105.134.125")
-    deep_ctx = mac_node.get("models", {}).get("primary", {}).get("context_length", 24576)
+    gateway_node = nodes["miniwin"]
+    gateway_ip = gateway_node["tailscale_ip"]
     fast_ctx = nodes.get("miniwin", {}).get("models", {}).get("primary", {}).get("context_length", 24576)
 
     # Keep repository template OS-deterministic so git status never drifts between miniwin and mac-llm.
@@ -454,20 +246,16 @@ def render_opencode_config(nodes):
                 "name": "Sovereign LiteLLM Gateway",
                 "options": {
                     "baseURL": f"http://{gateway_ip}:4000/v1",
-                    "apiKey": "litellm-local",
+                    "apiKey": "{file:~/.config/vibesetup/litellm.key}",
                     "timeout": 600000
                 },
                 "models": {
-                    "vibe-deep": {
-                        "name": "vibe-deep (Mac 14B MLX 32k -> Gemini)",
-                        "limit": {"context": deep_ctx, "output": 4096}
-                    },
                     "vibe-fast": {
-                        "name": "vibe-fast (Win 14B -> Mac 14B -> Gemini)",
+                        "name": "vibe-fast (Win 14B -> Sol Medium -> Gemini)",
                         "limit": {"context": fast_ctx, "output": 4096}
                     },
                     "vibe-research": {
-                        "name": "vibe-research (BigBang-v1 Deep Research -> Gemini)"
+                        "name": "vibe-research (Sonar web research)"
                     },
                     "gpt-sol-developer": {
                         "name": "gpt-sol-developer (GPT-6.1 Sol Medium - ChatGPT Sub)"
@@ -493,7 +281,7 @@ def render_opencode_config(nodes):
                 }
             }
         },
-        "model": "litellm/vibe-deep",
+        "model": "litellm/vibe-fast",
         "small_model": "litellm/vibe-fast",
         "tools": {
             "execute": True
@@ -527,9 +315,8 @@ def render_opencode_config(nodes):
 
 def render_aichat_config(nodes):
     """Renders aichat-config.yaml with automatic session summarization / pruning."""
-    mac_node = nodes.get("mac-llm", {})
-    gateway_ip = mac_node.get("tailscale_ip", "100.105.134.125")
-    deep_ctx = mac_node.get("models", {}).get("primary", {}).get("context_length", 49152)
+    gateway_node = nodes["miniwin"]
+    gateway_ip = gateway_node["tailscale_ip"]
     win_node = nodes.get("miniwin", {})
     fast_ctx = win_node.get("models", {}).get("primary", {}).get("context_length", 16384)
 
@@ -544,14 +331,16 @@ clients:
   - type: openai-compatible
     name: litellm
     api_base: http://{gateway_ip}:4000/v1
-    api_key: litellm-local
     models:
       - name: vibe-fast
         max_input_tokens: {fast_ctx}
-      - name: vibe-deep
-        max_input_tokens: {deep_ctx}
       - name: vibe-research
-        max_input_tokens: 32768
+      - name: gpt-sol-developer
+      - name: gpt-sol-architect
+      - name: gpt-astra-specialist
+      - name: gemini-developer
+      - name: gemini-architect
+      - name: cloud-gemini-argon
       - name: cloud-gemini-flash
         max_input_tokens: 1000000
 
@@ -569,8 +358,8 @@ summary_prompt: 'This is a summary of earlier conversation history: '
 
 def render_mods_config(nodes):
     """Renders mods.yml configured for LiteLLM gateway with 1M character overflow safety net."""
-    mac_node = nodes.get("mac-llm", {})
-    gateway_ip = mac_node.get("tailscale_ip", "100.105.134.125")
+    gateway_node = nodes["miniwin"]
+    gateway_ip = gateway_node["tailscale_ip"]
 
     content = f"""# ==============================================================================
 # Charm Mods Sovereign Mesh Configuration
@@ -583,14 +372,23 @@ no-limit: true
 apis:
   litellm:
     base-url: http://{gateway_ip}:4000/v1
-    api-key: litellm-local
+    api-key-cmd: vibe-gateway-key
     models:
       vibe-fast:
         aliases: ["fast", "gpt-4o"]
         max-input-chars: 4000000
-      vibe-deep:
-        aliases: ["deep"]
-        max-input-chars: 4000000
+      vibe-research:
+        aliases: ["research"]
+      gpt-sol-developer:
+        aliases: ["developer"]
+      gpt-sol-architect:
+        aliases: ["architect"]
+      gpt-astra-specialist:
+        aliases: ["specialist"]
+      gemini-developer: {{}}
+      gemini-architect: {{}}
+      cloud-gemini-argon:
+        aliases: ["argon"]
       cloud-gemini-flash:
         aliases: ["cloud", "gemini"]
         max-input-chars: 4000000
@@ -622,8 +420,6 @@ def deploy_configs():
         with open(src_opencode, "r", encoding="utf-8") as f:
             oc_cfg = json.load(f)
         if sys.platform == "win32":
-            if "provider" in oc_cfg and "litellm" in oc_cfg["provider"] and "options" in oc_cfg["provider"]["litellm"]:
-                oc_cfg["provider"]["litellm"]["options"]["baseURL"] = "http://127.0.0.1:4000/v1"
             oc_cfg["mcp"] = {
                 "litellm-gateway": {
                     "type": "local",
@@ -739,11 +535,11 @@ def deploy_configs():
             os.makedirs(scripts_dir, exist_ok=True)
             win_files = [
                 "gpu-guard.ps1", "gpu-guard-hidden.vbs", "guard-lifecycle.ps1", "vram-guard.ps1", "guard.miniwin.json", "vibe-image.ps1", "vibe-notify.ps1",
-                "vibe-img.ps1", "image_admission.py", "flux_runner.py", "sdxl_runner.py", "cheatsheet.ps1", "cheatsheet.json",
-                "cheatsheet.html", "vibe-sync.ps1", "vibe-gui.ps1",
+                "vibe-img.ps1", "image_admission.py", "flux_runner.py", "sdxl_runner.py",
+                "vibe-sync.ps1", "vibe-gui.ps1",
                 "vibe-server.py", "run-vibe-server.ps1", "start-vibe-server.ps1", "litellm-mcp.py", "run-open-webui.ps1", "register-open-webui-task.ps1",
                 "vibe-search.ps1", "vibe-search.cmd", "openwebui-action-run-windows.py", "openwebui-action-run-mac.py",
-                "run-comfyui.ps1", "start-comfyui.ps1", "start-ai-gateway.ps1", "start-ai-gateway-hidden.vbs", "register-ai-gateway-task.ps1", "ask_model.py"
+                "run-comfyui.ps1", "start-comfyui.ps1", "start-ai-gateway.ps1", "start-ai-gateway-hidden.vbs", "register-ai-gateway-task.ps1", "ask_model.py", "Ask-Model.ps1"
             ]
             for f in win_files:
                 s = find_template(f)
@@ -762,10 +558,6 @@ def deploy_configs():
                     f.write('@pwsh.exe -NoProfile -ExecutionPolicy Bypass -File "C:\\Scripts\\vibe-gui.ps1" %*\n')
                 with open(os.path.join(scoop_shims, "vibe-gui.ps1"), "w", encoding="utf-8") as f:
                     f.write('& "C:\\Scripts\\vibe-gui.ps1" @args\n')
-                with open(os.path.join(scoop_shims, "cheatsheet.cmd"), "w", encoding="utf-8") as f:
-                    f.write('@pwsh.exe -NoProfile -ExecutionPolicy Bypass -File "C:\\Scripts\\cheatsheet.ps1" %*\n')
-                with open(os.path.join(scoop_shims, "cheatsheet.ps1"), "w", encoding="utf-8") as f:
-                    f.write('& "C:\\Scripts\\cheatsheet.ps1" @args\n')
                 with open(os.path.join(scoop_shims, "vibe-sync.cmd"), "w", encoding="utf-8") as f:
                     f.write('@pwsh.exe -NoProfile -ExecutionPolicy Bypass -File "C:\\Scripts\\vibe-sync.ps1" %*\n')
                 with open(os.path.join(scoop_shims, "vibe-sync.ps1"), "w", encoding="utf-8") as f:
@@ -782,7 +574,7 @@ def deploy_configs():
                     f.write('@pwsh.exe -NoProfile -ExecutionPolicy Bypass -File "C:\\Scripts\\start-comfyui.ps1" %*\n')
                 with open(os.path.join(scoop_shims, "comfyui.ps1"), "w", encoding="utf-8") as f:
                     f.write('& "C:\\Scripts\\start-comfyui.ps1" @args\n')
-                print(f"Deployed Scoop shims -> {scoop_shims} (vibe-img, cheatsheet, vibe-sync, vibe-search, vibe-video, comfyui)")
+                print(f"Deployed Scoop shims -> {scoop_shims} (vibe-img, vibe-sync, vibe-search, vibe-video, comfyui)")
         except Exception as e:
             print(f"Notice: C:\\Scripts deployment skipped ({e})")
 
@@ -808,72 +600,17 @@ def deploy_configs():
             shutil.copy2(pwsh_prof_src, os.path.join(pwsh_prof_dir, "Microsoft.PowerShell_profile.ps1"))
             print(f"Deployed PowerShell profile -> {os.path.join(pwsh_prof_dir, 'Microsoft.PowerShell_profile.ps1')}")
 
-    # On macOS, deploy gateway script, litellm config, and idle-app-guard LaunchAgent
+    # Mac is a client; do not install model-serving services or LaunchAgents.
     if sys.platform == "darwin":
-        litellm_dir = os.path.join(home, ".config", "litellm")
-        os.makedirs(litellm_dir, exist_ok=True)
-        # Install callback before any config activation.
-        shutil.copy2(find_template("services/litellm_local_policy.py"),
-                     os.path.join(litellm_dir, "litellm_local_policy.py"))
-        src_litellm = find_template("configs/litellm-config.yaml")
-        dst_litellm = os.path.join(litellm_dir, "config.yaml")
-        shutil.copy2(src_litellm, dst_litellm)
-        print(f"Deployed -> {dst_litellm}")
-
-        src_gateway = find_template("services/start-ai-gateway.sh")
-        dst_gateway = os.path.join(home, "start-ai-gateway.sh")
-        shutil.copy2(src_gateway, dst_gateway)
-        os.chmod(dst_gateway, 0o755)
-        print(f"Deployed -> {dst_gateway}")
-
         local_bin = os.path.join(home, ".local", "bin")
         os.makedirs(local_bin, exist_ok=True)
-        src_idle_guard = find_template("guards/idle-app-guard.sh")
-        dst_idle_guard = os.path.join(local_bin, "idle-app-guard.sh")
-        shutil.copy2(src_idle_guard, dst_idle_guard)
-        os.chmod(dst_idle_guard, 0o755)
-        print(f"Deployed -> {dst_idle_guard}")
 
-        launch_agents = os.path.join(home, "Library", "LaunchAgents")
-        os.makedirs(launch_agents, exist_ok=True)
-        src_guard_plist = find_template("guards/com.vibesetup.idle-app-guard.plist")
-        dst_guard_plist = os.path.join(launch_agents, "com.vibesetup.idle-app-guard.plist")
-        shutil.copy2(src_guard_plist, dst_guard_plist)
-        print(f"Deployed -> {dst_guard_plist}")
+        shutil.copy2(find_template("services/litellm-mcp.py"), os.path.join(local_bin, "litellm-mcp.py"))
 
-        # Deploy mac-model-dispatcher and vibe-swap-mode
-        src_dispatcher = find_template("services/mac-model-dispatcher.py")
-        dst_dispatcher = os.path.join(local_bin, "mac-model-dispatcher.py")
-        if os.path.exists(src_dispatcher):
-            shutil.copy2(src_dispatcher, dst_dispatcher)
-            os.chmod(dst_dispatcher, 0o755)
-            print(f"Deployed -> {dst_dispatcher}")
-
-        src_swap_mode = find_template("services/vibe-swap-mode.sh")
-        dst_swap_mode = os.path.join(local_bin, "vibe-swap-mode.sh")
-        if os.path.exists(src_swap_mode):
-            shutil.copy2(src_swap_mode, dst_swap_mode)
-            os.chmod(dst_swap_mode, 0o755)
-            print(f"Deployed -> {dst_swap_mode}")
-
-        for script_name in ["vibe-notify.sh", "litellm_notify_callback.py"]:
-            s = find_template(script_name)
-            d = os.path.join(local_bin, script_name)
-            if os.path.exists(s):
-                shutil.copy2(s, d)
-                os.chmod(d, 0o755)
-                print(f"Deployed -> {d}")
-
-        # Deploy vibe-img and cheatsheet CLI clients to ~/.local/bin
+        # Deploy the Mac image CLI; the cheatsheet is the Windows native HUD.
         if os.path.exists(find_template("apps/vibe-img-mac.py")):
             d = os.path.join(local_bin, "vibe-img")
             shutil.copy2(find_template("apps/vibe-img-mac.py"), d)
-            os.chmod(d, 0o755)
-            print(f"Deployed -> {d}")
-
-        if os.path.exists(find_template("apps/cheatsheet-mac.py")):
-            d = os.path.join(local_bin, "cheatsheet")
-            shutil.copy2(find_template("apps/cheatsheet-mac.py"), d)
             os.chmod(d, 0o755)
             print(f"Deployed -> {d}")
 
@@ -895,38 +632,12 @@ def deploy_configs():
             shutil.copy2(find_template("apps/ask_model.py"), d_ask)
             os.chmod(d_ask, 0o755)
             print(f"Deployed -> {d_ask}")
-            for alias, tier in [("ask-fast", "fast"), ("ask-deep", "deep"), ("ask-flash", "flash"), ("ask-argon", "argon")]:
+            for alias, tier in [("ask-fast", "fast"), ("ask-research", "research"), ("ask-flash", "flash"), ("ask-argon", "argon")]:
                 alias_path = os.path.join(local_bin, alias)
                 with open(alias_path, "w", encoding="utf-8", newline="\n") as af:
                     af.write(f"#!/bin/sh\nexec python3 \"{d_ask}\" -m {tier} \"$@\"\n")
                 os.chmod(alias_path, 0o755)
 
-
-        # Deploy cheatsheet assets to ~/.local/share/vibesetup
-        share_dir = os.path.join(home, ".local", "share", "vibesetup")
-        os.makedirs(share_dir, exist_ok=True)
-        for asset in ["cheatsheet.json", "cheatsheet.html"]:
-            s = find_template(asset)
-            if os.path.exists(s):
-                shutil.copy2(s, os.path.join(share_dir, asset))
-                print(f"Deployed -> {os.path.join(share_dir, asset)}")
-
-        # Deploy Raycast Script Command
-        raycast_cmds = os.path.join(home, ".config", "raycast", "commands")
-        if os.path.exists(os.path.join(home, ".config", "raycast")):
-            os.makedirs(raycast_cmds, exist_ok=True)
-            s_ray = find_template("apps/raycast-cheatsheet.sh")
-            if os.path.exists(s_ray):
-                d_ray = os.path.join(raycast_cmds, "cheatsheet.sh")
-                shutil.copy2(s_ray, d_ray)
-                os.chmod(d_ray, 0o755)
-                print(f"Deployed -> {d_ray}")
-
-        src_disp_plist = find_template("services/com.vibesetup.model-dispatcher.plist")
-        dst_disp_plist = os.path.join(launch_agents, "com.vibesetup.model-dispatcher.plist")
-        if os.path.exists(src_disp_plist):
-            shutil.copy2(src_disp_plist, dst_disp_plist)
-            print(f"Deployed -> {dst_disp_plist}")
 
     # Install in Git's effective hooks directory, which may be global/shared.
     try:
@@ -992,8 +703,8 @@ def check_drift():
         scripts_dir = "C:\\Scripts"
         win_files = [
             "gpu-guard.ps1", "gpu-guard-hidden.vbs", "guard-lifecycle.ps1", "vram-guard.ps1", "guard.miniwin.json", "vibe-image.ps1", "vibe-notify.ps1",
-            "vibe-img.ps1", "image_admission.py", "flux_runner.py", "sdxl_runner.py", "cheatsheet.ps1", "cheatsheet.json",
-            "cheatsheet.html", "vibe-sync.ps1", "vibe-gui.ps1",
+            "vibe-img.ps1", "image_admission.py", "flux_runner.py", "sdxl_runner.py",
+            "vibe-sync.ps1", "vibe-gui.ps1",
             "vibe-server.py", "run-vibe-server.ps1", "start-vibe-server.ps1", "litellm-mcp.py", "run-open-webui.ps1", "register-open-webui-task.ps1",
             "vibe-search.ps1", "vibe-search.cmd", "openwebui-action-run-windows.py", "openwebui-action-run-mac.py",
             "run-comfyui.ps1", "start-comfyui.ps1", "start-ai-gateway.ps1", "start-ai-gateway-hidden.vbs", "register-ai-gateway-task.ps1"
@@ -1014,21 +725,15 @@ def check_drift():
     elif sys.platform == "darwin":
         local_bin = os.path.join(home, ".local", "bin")
         mac_files = [
-            ("start-ai-gateway.sh", os.path.join(home, "start-ai-gateway.sh")),
-            ("idle-app-guard.sh", os.path.join(local_bin, "idle-app-guard.sh")),
-            ("mac-model-dispatcher.py", os.path.join(local_bin, "mac-model-dispatcher.py")),
-            ("vibe-swap-mode.sh", os.path.join(local_bin, "vibe-swap-mode.sh")),
             ("vibe-notify.sh", os.path.join(local_bin, "vibe-notify.sh")),
             ("litellm_notify_callback.py", os.path.join(local_bin, "litellm_notify_callback.py")),
             ("vibe-img", os.path.join(local_bin, "vibe-img")),
-            ("cheatsheet", os.path.join(local_bin, "cheatsheet")),
             ("vibe-sync", os.path.join(local_bin, "vibe-sync")),
             ("vibe-search", os.path.join(local_bin, "vibe-search")),
             ("ask-model", os.path.join(local_bin, "ask-model")),
         ]
         mac_mappings = {
             "vibe-img": "apps/vibe-img-mac.py",
-            "cheatsheet": "apps/cheatsheet-mac.py",
             "vibe-sync": "apps/vibe-sync.sh",
             "vibe-search": "apps/vibe-search.sh",
             "ask-model": "apps/ask_model.py",
@@ -1103,10 +808,12 @@ def check_drift():
 
 def main():
     print("=== Sovereign AI Mesh Config Renderer ===")
+    if "--check-drift" in sys.argv:
+        sys.exit(check_drift())
     nodes = load_inventory()
     print(f"Loaded {len(nodes)} nodes from {INVENTORY_DIR}: {list(nodes.keys())}")
     
-    render_mac_litellm_config(nodes)
+    render_gateway_config(nodes)
     render_continue_config(nodes)
     render_opencode_config(nodes)
     render_aichat_config(nodes)
@@ -1115,9 +822,6 @@ def main():
     for name, node in nodes.items():
         if (node.get("features", {}).get("vram_guard") or node.get("features", {}).get("gpu_guard")) and node.get("os") == "windows":
             render_vram_guard(node)
-
-    if "--check-drift" in sys.argv:
-        sys.exit(check_drift())
 
     if "--deploy" in sys.argv:
         print("\n=== Deploying Client Configs to Host ===")

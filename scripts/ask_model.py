@@ -4,14 +4,13 @@ ask_model.py — Unified CLI client for querying VibeSetup mesh models.
 
 Supported Model Targets:
   - fast    / vibe-fast           (Local RTX 5080 14B on miniwin)
-  - deep    / vibe-deep           (Local M2 Pro 30B MoE on mac-llm)
-  - research / vibe-research      (Local Deep Research on mac-llm)
+  - research / vibe-research      (Sonar web research via OpenRouter)
   - argon   / cloud-gemini-argon  (Google Gemini 4 Argon - Heavy reasoning)
   - flash   / cloud-gemini-flash  (Google Gemini 3.8 Flash - Fast cloud)
 
 Usage Examples:
   python scripts/ask_model.py -m fast "Explain the architecture in 3 bullet points"
-  python scripts/ask_model.py -m deep -i scripts/vibe-server.py "Review this code for edge cases"
+  python scripts/ask_model.py -m flash -i scripts/vibe-server.py "Review this code for edge cases"
   python scripts/ask_model.py -m argon "Draft the initial ADR for Kandev monorepo migration" -o docs/adr/draft.md
 """
 
@@ -19,11 +18,12 @@ import argparse
 import json
 import os
 import sys
+import subprocess
 import urllib.error
 import urllib.request
 
-GATEWAY_URL = os.environ.get("VIBE_GATEWAY_URL", "http://100.105.134.125:4000/v1")
-GATEWAY_KEY = os.environ.get("VIBE_GATEWAY_KEY", "litellm-local")
+GATEWAY_URL = os.environ.get("VIBE_GATEWAY_URL", "http://100.96.121.73:4000/v1")
+GATEWAY_KEY = os.environ.get("VIBE_GATEWAY_KEY") or os.environ.get("LITELLM_API_KEY", "")
 LOCAL_LM_URL = os.environ.get("VIBE_LOCAL_LM_URL", "http://127.0.0.1:1234/v1")
 
 MODEL_ALIASES = {
@@ -33,10 +33,6 @@ MODEL_ALIASES = {
     "miniwin": "vibe-fast",
     "gpt-4o": "vibe-fast",
     "gpt-4o-mini": "vibe-fast",
-    "deep": "vibe-deep",
-    "vibe-deep": "vibe-deep",
-    "30b": "vibe-deep",
-    "mac": "vibe-deep",
     "research": "vibe-research",
     "vibe-research": "vibe-research",
     "argon": "cloud-gemini-argon",
@@ -81,6 +77,26 @@ def get_piped_input():
         return ""
 
 def query_chat_completions(api_base, api_key, model_id, messages, temperature=0.2, max_tokens=4096):
+    if not api_key or api_key == "litellm-local":
+        key_path = os.path.expanduser("~/.config/vibesetup/litellm.key")
+        if os.path.isfile(key_path):
+            with open(key_path, encoding="utf-8") as key_file:
+                api_key = key_file.read().strip()
+    # Temporary CLI compatibility: research orchestration is implemented in Go.
+    if model_id == "vibe-research":
+        query = "\n\n".join(m["content"] for m in messages if m["role"] in ("system", "user"))
+        child_env = dict(os.environ, VIBE_GATEWAY_URL=api_base, VIBE_GATEWAY_KEY=api_key)
+        try:
+            result = subprocess.run([os.environ.get("VIBE_RESEARCH_EXE", "vibe-research"), "--json"],
+                                    input=query, text=True, capture_output=True, timeout=550, env=child_env, check=True)
+        except FileNotFoundError:
+            raise RuntimeError("Install the Go vibe-research command before using research") from None
+        except subprocess.CalledProcessError:
+            raise RuntimeError("Research workflow failed; inspect vibe-research directly for the stage error") from None
+        data = json.loads(result.stdout)
+        if data.get("fallback_reason"):
+            print("Research fallback: " + data["fallback_reason"], file=sys.stderr)
+        return data["text"] + "\n\nSources:\n" + "\n".join(data["sources"]), ""
     url = f"{api_base.rstrip('/')}/chat/completions"
     payload = {
         "model": model_id,
@@ -112,7 +128,7 @@ def main():
     parser = argparse.ArgumentParser(description="Query local or mesh models in VibeSetup.")
     parser.add_argument("-V", "--version", action="version", version="vibesetup-ask 0.2.0")
     parser.add_argument("prompt", nargs="*", help="Prompt to send to the model")
-    parser.add_argument("-m", "--model", default="fast", help="Target model alias (fast, deep, argon, flash). Default: fast")
+    parser.add_argument("-m", "--model", default="fast", help="Target model alias (fast, research, argon, flash). Default: fast")
     parser.add_argument("-s", "--system", default=DEFAULT_SYSTEM_PROMPT, help="Custom system prompt")
     parser.add_argument("-i", "--input-file", help="Path to input context file")
     parser.add_argument("-o", "--output-file", help="Path to write the model output")

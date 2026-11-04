@@ -16,18 +16,14 @@ trust_level = "trusted"
 # Sovereign LiteLLM Gateway Provider
 [model_providers.litellm]
 name = "LiteLLM Gateway"
-base_url = "http://127.0.0.1:4000/v1"
-env_key = "LITELLM_API_KEY"
+base_url = "http://miniwin:4000/v1"
 wire_api = "responses"
+[model_providers.litellm.auth]
+command = "vibe-gateway-key"
 
-# Profiles to switch to local silicon on demand
-[profiles.deep]
-model = "vibe-deep"
-model_provider = "litellm"
 
-[profiles.fast]
-model = "vibe-fast"
-model_provider = "litellm"
+# Optional gateway profiles are separate fast.config.toml and architect.config.toml files.
+# Provider compatibility (Responses API) needs a real client acceptance test.
 
 # Mesh MCP Tools available to ALL sessions (OpenAI and local alike)
 [mcp_servers.mesh_tools]

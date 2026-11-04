@@ -8,8 +8,13 @@ import sys
 import urllib.error
 import urllib.request
 
-GATEWAY_URL = os.environ.get("LITELLM_GATEWAY_URL", "http://127.0.0.1:4000/v1")
-API_KEY = "litellm-local"
+GATEWAY_URL = os.environ.get("LITELLM_GATEWAY_URL", "http://100.96.121.73:4000/v1")
+API_KEY = os.environ.get("LITELLM_API_KEY", "")
+if not API_KEY or API_KEY == "litellm-local":
+    _gateway_key_path = os.path.expanduser("~/.config/vibesetup/litellm.key")
+    if os.path.isfile(_gateway_key_path):
+        with open(_gateway_key_path, encoding="utf-8") as _gateway_key_file:
+            API_KEY = _gateway_key_file.read().strip()
 
 FUNCTION_CALL_SCHEMA = {
     "type": "object",
@@ -24,8 +29,8 @@ HISTORY_SCHEMA = {
     "type": "object",
     "properties": {
         "model": {
-            "type": "string", "enum": ["vibe-fast", "vibe-deep", "vibe-research", "gpt-sol-developer", "gpt-sol-architect", "gpt-astra-specialist", "gemini-developer", "gemini-architect", "cloud-gemini-flash", "cloud-gemini-argon"],
-            "default": "vibe-deep"
+            "type": "string", "enum": ["vibe-fast", "vibe-research", "gpt-sol-developer", "gpt-sol-architect", "gpt-astra-specialist", "gemini-developer", "gemini-architect", "cloud-gemini-flash", "cloud-gemini-argon"],
+            "default": "vibe-fast"
         },
         "messages": {
             "type": "array", "minItems": 1,
@@ -97,7 +102,7 @@ HISTORY_SCHEMA = {
 TOOLS = [
     {
         "name": "litellm_ask",
-        "description": "Stateless text delegation to LiteLLM. Supports vibe-fast, vibe-deep, vibe-research, cloud-gemini-flash, and cloud-gemini-argon. Does not forward native tool definitions, tool feedback or conversation history.",
+        "description": "Stateless text delegation to LiteLLM. Supports vibe-fast, vibe-research, cloud-gemini-flash, and cloud-gemini-argon. Does not forward native tool definitions, tool feedback or conversation history.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -107,8 +112,8 @@ TOOLS = [
                 },
                 "model": {
                     "type": "string",
-                    "enum": ["vibe-fast", "vibe-deep", "vibe-research", "gpt-sol-developer", "gpt-sol-architect", "gpt-astra-specialist", "gemini-developer", "gemini-architect", "cloud-gemini-flash", "cloud-gemini-argon"],
-                    "default": "vibe-deep",
+                    "enum": ["vibe-fast", "vibe-research", "gpt-sol-developer", "gpt-sol-architect", "gpt-astra-specialist", "gemini-developer", "gemini-architect", "cloud-gemini-flash", "cloud-gemini-argon"],
+                    "default": "vibe-fast",
                     "description": "Which virtual model tier on LiteLLM to route to."
                 },
                 "system": {
@@ -152,8 +157,8 @@ TOOLS = [
                 "search_depth": {
                     "type": "string",
                     "enum": ["basic", "advanced"],
-                    "default": "advanced",
-                    "description": "Depth of search. 'advanced' performs in-depth research with AI synthesis."
+                    "default": "basic",
+                    "description": "Routine searches use basic; request advanced explicitly when additional retrieval is needed."
                 },
                 "max_results": {
                     "type": "integer",
@@ -178,8 +183,10 @@ def get_tavily_api_key() -> str:
         try:
             with open(secrets_path, "r", encoding="utf-8") as f:
                 for line in f:
-                    if line.startswith("export TAVILY_API_KEY="):
-                        val = line.split("=", 1)[1].strip().strip('"').strip("'")
+                    setting = line.strip().removeprefix("export ")
+                    name, separator, value = setting.partition("=")
+                    if separator and name.strip() == "TAVILY_API_KEY":
+                        val = value.strip().strip('"').strip("'")
                         if val:
                             return val
         except Exception:
@@ -240,7 +247,7 @@ def get_tavily_api_key() -> str:
     return ""
 
 
-def call_tavily_search(query: str, search_depth: str = "advanced", max_results: int = 5) -> str:
+def call_tavily_search(query: str, search_depth: str = "basic", max_results: int = 5) -> str:
     api_key = get_tavily_api_key()
     if not api_key:
         return "Error: TAVILY_API_KEY not found in environment, ~/.config/vibesetup/secrets.env, or macOS Keychain."
@@ -273,10 +280,10 @@ def call_tavily_search(query: str, search_depth: str = "advanced", max_results: 
         return "\n\n".join(lines)
 
 
-SUPPORTED_MODELS = ("vibe-fast", "vibe-deep", "vibe-research", "gpt-sol-developer", "gpt-sol-architect", "gpt-astra-specialist", "gemini-developer", "gemini-architect", "cloud-gemini-flash", "cloud-gemini-argon")
+SUPPORTED_MODELS = ("vibe-fast", "vibe-research", "gpt-sol-developer", "gpt-sol-architect", "gpt-astra-specialist", "gemini-developer", "gemini-architect", "cloud-gemini-flash", "cloud-gemini-argon")
 
 
-def call_litellm_chat(prompt: str, model: str = "vibe-deep", system: str = "") -> str:
+def call_litellm_chat(prompt: str, model: str = "vibe-fast", system: str = "") -> str:
     if model not in SUPPORTED_MODELS:
         raise ValueError("Unsupported model requested; no request sent")
     messages = []
@@ -368,7 +375,7 @@ def call_litellm_history(arguments: dict) -> str:
         isinstance(choice, dict) and choice["function"]["name"] not in names
     ):
         raise ValueError("tool_choice requires matching tools; no request sent")
-    model = arguments.get("model", "vibe-deep")
+    model = arguments.get("model", "vibe-fast")
     payload = dict(arguments, model=model, temperature=0.2, max_tokens=4096)
     req = urllib.request.Request(
         f"{GATEWAY_URL}/chat/completions",
@@ -447,7 +454,7 @@ def handle_request(msg: dict):
                     raise ValueError("Stateless text bridge cannot forward native messages/tools/history; no request sent")
                 out = call_litellm_chat(
                     prompt=args.get("prompt", ""),
-                    model=args.get("model", "vibe-deep"),
+                    model=args.get("model", "vibe-fast"),
                     system=args.get("system", "")
                 )
             elif name == "litellm_chat":
@@ -457,7 +464,7 @@ def handle_request(msg: dict):
             elif name == "tavily_search":
                 out = call_tavily_search(
                     query=args.get("query", ""),
-                    search_depth=args.get("search_depth", "advanced"),
+                    search_depth=args.get("search_depth", "basic"),
                     max_results=args.get("max_results", 5)
                 )
             else:

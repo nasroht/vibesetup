@@ -1,16 +1,129 @@
----
-models:
-  vibe-fast:
-    model: "vibe-fast"
-    base_url: "http://localhost:1234/v1"
-  vibe-deep:
-    model: "vibe-deep"
-    base_url: "http://100.105.134.125:1234/v1"
-  cloud-gemini-flash:
-    model: "cloud-gemini-flash"
-    base_url: "https://api.gemini-flash.com/v1"
+# ==============================================================================
+# LiteLLM Primary Gateway Configuration (miniwin - Windows RTX 5080 node)
+# Sole model gateway; Mac hosts consume this gateway over Tailscale.
+# ==============================================================================
 
-router:
-  allowed_fails: 3
+model_list:
+  # Tier 1: Ultra-fast 14B on local RTX 5080
+  - model_name: vibe-fast
+    litellm_params:
+      model: openai/qwen3-14b
+      api_base: "http://127.0.0.1:1234/v1"
+      api_key: lm-studio
+      stream_timeout: 15
+      timeout: 45
+      max_retries: 0
+      max_input_tokens: 24576
+      extra_body:
+        reasoning_effort: none  # Qwen3: disable thinking for low-latency vibe-fast
+
+  # Research: standard Sonar owns web search; Tavily + Sol High is workflow-level.
+  - model_name: vibe-research
+    litellm_params:
+      model: openrouter/perplexity/sonar
+      api_key: os.environ/OPENROUTER_API_KEY
+      timeout: 90
+      max_retries: 0
+
+  # Developer Tier: GPT-6.1 Sol Medium (Interactive coding via ChatGPT Subscription)
+  - model_name: gpt-sol-developer
+    litellm_params:
+      model: chatgpt/gpt-6.1-sol
+      stream_timeout: 90
+      timeout: 180
+      max_retries: 0
+      reasoning_effort: medium
+
+  # Architect Tier: GPT-6.1 Sol High (Substantial engineering via ChatGPT Subscription)
+  - model_name: gpt-sol-architect
+    litellm_params:
+      model: chatgpt/gpt-6.1-sol
+      stream_timeout: 120
+      timeout: 300
+      max_retries: 0
+      reasoning_effort: high
+
+  # Specialist Tier: GPT-6 Astra (Frontier deep reasoning via ChatGPT Subscription)
+  - model_name: gpt-astra-specialist
+    litellm_params:
+      model: chatgpt/gpt-6-astra
+      stream_timeout: 180
+      timeout: 360
+      max_retries: 0
+
+  # Developer Tier: Google Gemini 3.8 Flash (OpenRouter API Tier)
+  - model_name: gemini-developer
+    litellm_params:
+      model: openrouter/google/gemini-3.8-flash
+      api_key: os.environ/OPENROUTER_API_KEY
+      timeout: 90
+      max_retries: 0
+
+  # Architect Tier: Google Gemini 4 Argon (Paid Capped Tier via OpenRouter)
+  - model_name: gemini-architect
+    litellm_params:
+      model: openrouter/google/gemini-4-argon
+      api_key: os.environ/OPENROUTER_API_KEY
+      timeout: 180
+      max_retries: 0
+
+  # Legacy Compatibility Route: cloud-gemini-flash
+  - model_name: cloud-gemini-flash
+    litellm_params:
+      model: openrouter/google/gemini-3.8-flash
+      api_key: os.environ/OPENROUTER_API_KEY
+      timeout: 90
+      max_retries: 0
+
+  # Legacy Compatibility Route: cloud-gemini-argon
+  - model_name: cloud-gemini-argon
+    litellm_params:
+      model: openrouter/google/gemini-4-argon
+      api_key: os.environ/OPENROUTER_API_KEY
+      timeout: 180
+      max_retries: 0
+
+  # Local Embeddings (Nomic Embed Text v1.5 on miniwin)
+  - model_name: vibe-embed
+    litellm_params:
+      model: openai/text-embedding-nomic-embed-text-v1.5
+      api_base: "http://127.0.0.1:1234/v1"
+      api_key: lm-studio
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  dangerously_permit_weak_or_unset_master_key: false
+  public_routes: ["/health", "/health/readiness", "/health/liveliness"]
+
+litellm_settings:
+  request_timeout: 540
+  enable_pre_call_checks: false
+  max_budget: 15.0
+  budget_duration: 30d
+
+router_settings:
+  allowed_fails: 1
   cooldown_time: 60
-  default_model: "vibe-fast"
+  model_group_alias:
+    gpt-4o: vibe-fast
+    gpt-4o-mini: vibe-fast
+    cloud-openai-codex: gpt-sol-developer
+    cloud-chatgpt-sol: gpt-sol-developer
+    cloud-gemini-flash: gemini-developer
+    cloud-gemini-argon: gemini-architect
+  # Acyclic: local -> subscription -> Flash -> Argon. Research has no model fallback.
+  fallbacks:
+    - gpt-4o: ["gpt-sol-developer", "gemini-developer", "gemini-architect"]
+    - gpt-4o-mini: ["gpt-sol-developer", "gemini-developer", "gemini-architect"]
+    - vibe-fast: ["gpt-sol-developer", "gemini-developer", "gemini-architect"]
+    - gpt-sol-developer: ["gemini-developer", "gemini-architect"]
+    - gpt-sol-architect: ["gpt-sol-developer", "gemini-developer", "gemini-architect"]
+    - gpt-astra-specialist: ["gpt-sol-architect", "gpt-sol-developer", "gemini-developer", "gemini-architect"]
+    - gemini-developer: ["gemini-architect"]
+    - cloud-gemini-flash: ["gemini-architect"]
+  context_window_fallbacks:
+    - vibe-fast: ["gpt-sol-developer", "gemini-developer", "gemini-architect"]
+    - gpt-sol-developer: ["gemini-developer", "gemini-architect"]
+    - gemini-developer: ["gemini-architect"]
+  content_policy_fallbacks: []
+  num_retries: 0

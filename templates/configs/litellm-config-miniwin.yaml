@@ -1,6 +1,6 @@
 # ==============================================================================
-# LiteLLM Standby Gateway Configuration (miniwin - Windows RTX 5080 node)
-# Mirror of mac-llm gateway for zero-single-point-of-failure redundancy.
+# LiteLLM Primary Gateway Configuration (miniwin - Windows RTX 5080 node)
+# Sole model gateway; Mac hosts consume this gateway over Tailscale.
 # ==============================================================================
 
 model_list:
@@ -17,55 +17,70 @@ model_list:
       extra_body:
         reasoning_effort: none  # Qwen3: disable thinking for low-latency vibe-fast
 
-  # Tier 2: Deep 30B MoE on MacBook M2 Pro via Tailscale
-  - model_name: vibe-deep
+  # Research: standard Sonar owns web search; Tavily + Sol High is workflow-level.
+  - model_name: vibe-research
     litellm_params:
-      model: openai/qwen3-coder-30b-a3b-instruct-mlx
-      api_base: "http://mac-llm:1234/v1"
-      api_key: lm-studio
-      stream_timeout: 45
-      timeout: 120
-      max_retries: 1
-      max_input_tokens: 32768
+      model: openrouter/perplexity/sonar
+      api_key: os.environ/OPENROUTER_API_KEY
+      timeout: 90
+      max_retries: 0
 
-  # Cloud Safety Net 1: Gemini 3.8 Flash (Free Tier: 20 RPD per model pool)
+  # Developer Tier: GPT-6.1 Sol Medium (Interactive coding via ChatGPT Subscription)
+  - model_name: gpt-sol-developer
+    litellm_params:
+      model: chatgpt/gpt-6.1-sol
+      stream_timeout: 90
+      timeout: 180
+      max_retries: 0
+      reasoning_effort: medium
+
+  # Architect Tier: GPT-6.1 Sol High (Substantial engineering via ChatGPT Subscription)
+  - model_name: gpt-sol-architect
+    litellm_params:
+      model: chatgpt/gpt-6.1-sol
+      stream_timeout: 120
+      timeout: 300
+      max_retries: 0
+      reasoning_effort: high
+
+  # Specialist Tier: GPT-6 Astra (Frontier deep reasoning via ChatGPT Subscription)
+  - model_name: gpt-astra-specialist
+    litellm_params:
+      model: chatgpt/gpt-6-astra
+      stream_timeout: 180
+      timeout: 360
+      max_retries: 0
+
+  # Developer Tier: Google Gemini 3.8 Flash (OpenRouter API Tier)
+  - model_name: gemini-developer
+    litellm_params:
+      model: openrouter/google/gemini-3.8-flash
+      api_key: os.environ/OPENROUTER_API_KEY
+      timeout: 90
+      max_retries: 0
+
+  # Architect Tier: Google Gemini 4 Argon (Paid Capped Tier via OpenRouter)
+  - model_name: gemini-architect
+    litellm_params:
+      model: openrouter/google/gemini-4-argon
+      api_key: os.environ/OPENROUTER_API_KEY
+      timeout: 180
+      max_retries: 0
+
+  # Legacy Compatibility Route: cloud-gemini-flash
   - model_name: cloud-gemini-flash
     litellm_params:
-      model: gemini/gemini-3.8-flash
-      api_key: os.environ/GEMINI_API_KEY
-      timeout: 30
+      model: openrouter/google/gemini-3.8-flash
+      api_key: os.environ/OPENROUTER_API_KEY
+      timeout: 90
       max_retries: 0
 
-  # Cloud Safety Net 2: Gemini 3.7 Flash
-  - model_name: cloud-gemini-flash-37
-    litellm_params:
-      model: gemini/gemini-3.7-flash
-      api_key: os.environ/GEMINI_API_KEY
-      timeout: 30
-      max_retries: 0
-
-  # Cloud Safety Net 3: Gemini 3.6 Flash
-  - model_name: cloud-gemini-flash-36
-    litellm_params:
-      model: gemini/gemini-3.6-flash
-      api_key: os.environ/GEMINI_API_KEY
-      timeout: 30
-      max_retries: 0
-
-  # Cloud Safety Net 4: Gemini 3.5 Flash
-  - model_name: cloud-gemini-flash-35
-    litellm_params:
-      model: gemini/gemini-3.5-flash
-      api_key: os.environ/GEMINI_API_KEY
-      timeout: 30
-      max_retries: 0
-
-  # Cloud Safety Net 5: Gemini 4 Argon (Paid Tier)
+  # Legacy Compatibility Route: cloud-gemini-argon
   - model_name: cloud-gemini-argon
     litellm_params:
-      model: gemini/gemini-4-argon
-      api_key: os.environ/GEMINI_API_KEY
-      timeout: 30
+      model: openrouter/google/gemini-4-argon
+      api_key: os.environ/OPENROUTER_API_KEY
+      timeout: 180
       max_retries: 0
 
   # Local Embeddings (Nomic Embed Text v1.5 on miniwin)
@@ -76,12 +91,12 @@ model_list:
       api_key: lm-studio
 
 general_settings:
-  master_key: litellm-local
-  dangerously_permit_weak_or_unset_master_key: true
+  master_key: os.environ/LITELLM_MASTER_KEY
+  dangerously_permit_weak_or_unset_master_key: false
   public_routes: ["/health", "/health/readiness", "/health/liveliness"]
 
 litellm_settings:
-  request_timeout: 120
+  request_timeout: 540
   enable_pre_call_checks: false
   max_budget: 15.0
   budget_duration: 30d
@@ -92,13 +107,23 @@ router_settings:
   model_group_alias:
     gpt-4o: vibe-fast
     gpt-4o-mini: vibe-fast
+    cloud-openai-codex: gpt-sol-developer
+    cloud-chatgpt-sol: gpt-sol-developer
+    cloud-gemini-flash: gemini-developer
+    cloud-gemini-argon: gemini-architect
+  # Acyclic: local -> subscription -> Flash -> Argon. Research has no model fallback.
   fallbacks:
-    - vibe-fast: ["vibe-deep", "cloud-gemini-flash", "cloud-gemini-flash-37", "cloud-gemini-flash-36", "cloud-gemini-flash-35"]
-    - vibe-deep: ["cloud-gemini-flash", "cloud-gemini-flash-37", "cloud-gemini-flash-36", "cloud-gemini-flash-35"]
-    - cloud-gemini-argon: ["cloud-gemini-flash", "cloud-gemini-flash-37", "cloud-gemini-flash-36", "cloud-gemini-flash-35"]
-    - cloud-gemini-flash: ["cloud-gemini-flash-37", "cloud-gemini-flash-36", "cloud-gemini-flash-35"]
-    - cloud-gemini-flash-37: ["cloud-gemini-flash-36", "cloud-gemini-flash-35"]
-    - cloud-gemini-flash-36: ["cloud-gemini-flash-35"]
+    - gpt-4o: ["gpt-sol-developer", "gemini-developer", "gemini-architect"]
+    - gpt-4o-mini: ["gpt-sol-developer", "gemini-developer", "gemini-architect"]
+    - vibe-fast: ["gpt-sol-developer", "gemini-developer", "gemini-architect"]
+    - gpt-sol-developer: ["gemini-developer", "gemini-architect"]
+    - gpt-sol-architect: ["gpt-sol-developer", "gemini-developer", "gemini-architect"]
+    - gpt-astra-specialist: ["gpt-sol-architect", "gpt-sol-developer", "gemini-developer", "gemini-architect"]
+    - gemini-developer: ["gemini-architect"]
+    - cloud-gemini-flash: ["gemini-architect"]
   context_window_fallbacks:
-    - vibe-fast: ["vibe-deep", "cloud-gemini-flash", "cloud-gemini-flash-37", "cloud-gemini-flash-36", "cloud-gemini-flash-35"]
-    - vibe-deep: ["cloud-gemini-flash", "cloud-gemini-flash-37", "cloud-gemini-flash-36", "cloud-gemini-flash-35"]
+    - vibe-fast: ["gpt-sol-developer", "gemini-developer", "gemini-architect"]
+    - gpt-sol-developer: ["gemini-developer", "gemini-architect"]
+    - gemini-developer: ["gemini-architect"]
+  content_policy_fallbacks: []
+  num_retries: 0

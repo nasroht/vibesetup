@@ -28,12 +28,7 @@ win + space             : start "" "%LOCALAPPDATA%\FlowLauncher\Flow.Launcher.ex
 # Dropdown Quick Terminal (Alt+Space matches Linux Ghostty dropdown)
 alt + space             : wt.exe -w _quake --title "Quake Terminal" --suppressApplicationTitle
 
-# Cheatsheet & Keybinds HUD:
-# Norwegian layout \ key sends VK 0xDB (OemOpenBrackets / oem_4):
-win + oem_4             : wt.exe -w cheatsheet-hud --title "Cheatsheet HUD" --suppressApplicationTitle -p "PowerShell 7" pwsh.exe -NoExit -Command "cheatsheet"
-# Norwegian < key (oem_102) & US \ key (oem_5):
-win + oem_102           : wt.exe -w cheatsheet-hud --title "Cheatsheet HUD" --suppressApplicationTitle -p "PowerShell 7" pwsh.exe -NoExit -Command "cheatsheet"
-win + oem_5             : wt.exe -w cheatsheet-hud --title "Cheatsheet HUD" --suppressApplicationTitle -p "PowerShell 7" pwsh.exe -NoExit -Command "cheatsheet"
+# Super + < and Super + \ are owned by the native AutoHotkey HUD.
 
 # =====================================================================
 # Audio Controls (EarTrumpet + Device Toggle)

@@ -1,8 +1,8 @@
 <#
 .SYNOPSIS
-    Starts Standby LiteLLM Gateway on miniwin (RTX 5080 Windows node).
+    Starts the primary LiteLLM Gateway on miniwin (RTX 5080 Windows node).
 .DESCRIPTION
-    Provides local redundant failover if mac-llm goes offline or during maintenance.
+    Serves miniwin and Mac clients; Mac model-serving is retired.
     Loads GEMINI_API_KEY securely from Windows Credential Manager (matching macOS Keychain).
 #>
 
@@ -122,9 +122,23 @@ public class $typeName {
     }
 
     # 4. Check ephemeral process environment (passed by test or wrapper)
-    if ($env:GEMINI_API_KEY) { return $env:GEMINI_API_KEY }
+    $processValue = [Environment]::GetEnvironmentVariable($TargetName, "Process")
+    if ($processValue) { return $processValue }
 
     return $null
+}
+
+# Load gateway and pinned-runtime settings from the owner-only environment file.
+$gatewayEnvFile = Join-Path $HOME '.config/vibesetup/secrets.env'
+if (Test-Path -LiteralPath $gatewayEnvFile) {
+    foreach ($gatewayLine in [IO.File]::ReadAllLines($gatewayEnvFile)) {
+        if ($gatewayLine -match '^\s*(?:export\s+)?(LITELLM_MASTER_KEY|VIBE_LITELLM_EXE)\s*=\s*(.+)$') {
+            [Environment]::SetEnvironmentVariable($matches[1], $matches[2].Trim().Trim('"').Trim("'"), 'Process')
+        }
+    }
+}
+if (-not $env:LITELLM_MASTER_KEY -or $env:LITELLM_MASTER_KEY.Length -lt 32) {
+    throw 'A strong LITELLM_MASTER_KEY is required in the owner secret store.'
 }
 
 # Load OPENROUTER_API_KEY securely into ephemeral process environment
@@ -173,13 +187,11 @@ if (-not $TS_IP) {
     $TS_IP = "100.96.121.73"
 }
 
-Write-Host "Starting Standby LiteLLM Gateway on 0.0.0.0:4000 (Tailscale IP: ${TS_IP})..." -ForegroundColor Cyan
-if (Get-Command uv -ErrorAction SilentlyContinue) {
-    & uv run --python 3.12 --with litellm[proxy] --with mcp --with prisma litellm --config $ConfigPath --host 0.0.0.0 --port 4000
+Write-Host "Starting primary LiteLLM Gateway on ${TS_IP}:4000..." -ForegroundColor Cyan
+if ($env:VIBE_LITELLM_EXE -and (Test-Path -LiteralPath $env:VIBE_LITELLM_EXE)) {
+    & $env:VIBE_LITELLM_EXE --config $ConfigPath --host $TS_IP --port 4000
 } elseif (Get-Command litellm -ErrorAction SilentlyContinue) {
-    & litellm --config $ConfigPath --host 0.0.0.0 --port 4000
-} elseif (Get-Command python -ErrorAction SilentlyContinue) {
-    & python -m litellm --config $ConfigPath --host 0.0.0.0 --port 4000
+    & litellm --config $ConfigPath --host $TS_IP --port 4000
 } else {
-    Write-Warning "Neither uv, litellm, nor python was found in PATH. Install uv ('scoop install uv') or litellm to launch the gateway."
+    throw 'No approved installed LiteLLM runtime found; set VIBE_LITELLM_EXE.'
 }

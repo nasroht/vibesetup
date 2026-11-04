@@ -60,19 +60,6 @@ Describe "Vibe-GUI: Global System Controls" {
         $Global:GuiMockLedger.TerminalCommands | Should -Not -BeNullOrEmpty
     }
 
-    # Test 1.5 BtnCheatsheet
-    It "BtnCheatsheet triggers expected log and process start without real execution" {
-        # 1. Arrange: setup mock scenario
-        # No special setup needed for this test
-        
-        # 2. Act: click the button
-        Invoke-GuiGlobalClick -Button "BtnCheatsheet"
-        
-        # 3. Assert: verify ledger and console output
-        Assert-GuiLogContains "Opening Catppuccin Cheatsheet..."
-        Assert-GuiProcessStarted -FilePath "C:\Scripts\cheatsheet.html"
-    }
-
     # Test 1.6 BtnClearLog
     It "BtnClearLog clears console output" {
         # 1. Arrange: setup mock scenario with some content

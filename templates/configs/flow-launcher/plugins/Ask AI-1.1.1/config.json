@@ -1,6 +1,6 @@
 {
-    "api_key":  "litellm-local",
-    "api_base_url":  "http://100.105.134.125:4000",
+    "api_key":  "",
+    "api_base_url":  "http://100.96.121.73:4000",
     "enable_web_search":  false,
     "max_results":  3,
     "use_system_proxy":  false,

@@ -6,8 +6,14 @@ import urllib.error
 import json
 from flowlauncher import FlowLauncher
 
-GATEWAY_URL = os.environ.get("VIBE_GATEWAY_URL", "http://100.105.134.125:4000/v1")
-GATEWAY_KEY = os.environ.get("VIBE_GATEWAY_KEY", "litellm-local")
+GATEWAY_URL = os.environ.get("VIBE_GATEWAY_URL", "http://100.96.121.73:4000/v1")
+GATEWAY_KEY = os.environ.get("VIBE_GATEWAY_KEY", "")
+if not GATEWAY_KEY:
+    try:
+        with open(os.path.expanduser("~/.config/vibesetup/litellm.key")) as key_file:
+            GATEWAY_KEY = key_file.read().strip()
+    except OSError:
+        pass
 
 class VibeSearch(FlowLauncher):
     def query(self, query):

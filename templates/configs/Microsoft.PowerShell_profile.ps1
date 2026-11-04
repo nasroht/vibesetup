@@ -7,7 +7,10 @@ chcp 65001 | Out-Null
 $OutputEncoding           = [System.Text.Encoding]::UTF8
 
 # Mesh Environment Variables
-$env:LITELLM_API_KEY = "litellm-local"
+$gatewayKeyPath = Join-Path $HOME '.config/vibesetup/litellm.key'
+if (Test-Path -LiteralPath $gatewayKeyPath) {
+    $env:LITELLM_API_KEY = ([IO.File]::ReadAllText($gatewayKeyPath)).Trim()
+}
 
 # 0b. Fastfetch System Banner
 if ($host.Name -eq 'ConsoleHost' -and [Environment]::UserInteractive) {

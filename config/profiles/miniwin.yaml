@@ -1,5 +1,5 @@
 name: miniwin
-role: speed_node_1
+role: model_gateway
 os: windows
 tailscale_ip: 100.96.121.73
 hardware:
@@ -34,8 +34,8 @@ models:
     vram_required_mb: 15000
     preemption: true
 features:
-  primary_gateway: false
-  standby_gateway: true
+  primary_gateway: true
+  standby_gateway: false
   gpu_guard: true
   gpu_guard_config: "C:\\Scripts\\guard.miniwin.json"
   gpu_guard_log: "C:\\Scripts\\gpu-guard.log"

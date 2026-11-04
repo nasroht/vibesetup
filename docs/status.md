@@ -1,3 +1,7 @@
+## Routing migration ? 2026-11-04
+
+Deployed on miniwin and the Mac client. Six primary aliases, Sol Medium before Gemini Flash, strong gateway authentication, Tailscale-only binding and real Sonar/Tavily -> Sol High research acceptance passed. Go tests pass; Python tests pass 155/155; the host checker reports 0 drift. CLI client checks passed with GUI/native integration limits and supplemental rollback caveats recorded in [deployment evidence](migrations/2026-11-04-miniwin-routing-deployment.md). No commit or merge was made. Earlier runtime descriptions below are historical.
+
 ## Resumed scope audit — 2026-10-31T12:41:50.345565+00:00
 
 Ledger36PASS/7BLOCKED; mission PARTIAL. Local Windows assessment038 is complete under its original criterion; full cross-host security is unaccepted. Dispatcher interactive evidence039 supports no-swap criteria but declared worker dependency remains blocked. Worker provisioning review040 documents current CLI/help mismatch and required approval boundary without executing setup. Checkpoint and audit041 are current; earlier notices are history.

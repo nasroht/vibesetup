@@ -7,6 +7,8 @@ licence: MIT
 """
 
 import asyncio
+import os
+from pathlib import Path
 from typing import Callable, Optional
 import httpx
 from pydantic import BaseModel, Field
@@ -19,15 +21,15 @@ class Pipe:
             description="Local Vibe-Server endpoint on Windows Speed Node",
         )
         llm_url: str = Field(
-            default="http://mac-llm:4000/v1",
-            description="LiteLLM endpoint on Mac gateway",
+            default="http://100.96.121.73:4000/v1",
+            description="LiteLLM endpoint on miniwin gateway",
         )
         llm_model: str = Field(
-            default="vibe-deep",
+            default="vibe-fast",
             description="Text LLM used for visual prompt engineering",
         )
         llm_api_key: str = Field(
-            default="litellm-local",
+            default=(Path(os.path.expanduser("~/.config/vibesetup/litellm.key")).read_text().strip() if Path(os.path.expanduser("~/.config/vibesetup/litellm.key")).is_file() else os.environ.get("LITELLM_API_KEY", "")),
             description="LiteLLM API key",
         )
         timeout_seconds: int = Field(
@@ -239,9 +241,9 @@ class Pipe:
         # 1. Update status: Prompt expansion
         if __event_emitter__:
             status_text = (
-                "🦄 Converting prompt to Pony V6 score tags with vibe-deep..."
+                "🦄 Converting prompt to Pony V6 score tags with vibe-fast..."
                 if cfg.get("is_pony")
-                else f"🎨 Synthesizing {cfg['name']} prompt with vibe-deep on Mac gateway..."
+                else f"🎨 Synthesizing {cfg['name']} prompt with vibe-fast on gateway..."
             )
             await __event_emitter__({
                 "type": "status",
@@ -251,7 +253,7 @@ class Pipe:
                 },
             })
 
-        # 2. Synthesize prompt using vibe-deep on Mac gateway
+        # 2. Synthesize prompt using vibe-fast on gateway
         enhanced_prompt = clean_input
         try:
             headers = {

@@ -8,15 +8,24 @@ no-limit: true
 
 apis:
   litellm:
-    base-url: http://100.105.134.125:4000/v1
-    api-key: litellm-local
+    base-url: http://100.96.121.73:4000/v1
+    api-key-cmd: vibe-gateway-key
     models:
       vibe-fast:
         aliases: ["fast", "gpt-4o"]
         max-input-chars: 4000000
-      vibe-deep:
-        aliases: ["deep"]
-        max-input-chars: 4000000
+      vibe-research:
+        aliases: ["research"]
+      gpt-sol-developer:
+        aliases: ["developer"]
+      gpt-sol-architect:
+        aliases: ["architect"]
+      gpt-astra-specialist:
+        aliases: ["specialist"]
+      gemini-developer: {}
+      gemini-architect: {}
+      cloud-gemini-argon:
+        aliases: ["argon"]
       cloud-gemini-flash:
         aliases: ["cloud", "gemini"]
         max-input-chars: 4000000

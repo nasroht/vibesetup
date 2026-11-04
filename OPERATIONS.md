@@ -1,3 +1,5 @@
+> **2026-11-04 routing deployment:** miniwin serves the six primary aliases; coding fallback is local Qwen -> subscription Sol Medium -> Gemini Flash -> Gemini Argon. Mac hosts are clients. Sonar and live Tavily -> Sol High research fallback passed acceptance. Gateway authentication was strengthened and its listener restricted to Tailscale. See [deployment evidence, client limitations and rollback](docs/migrations/2026-11-04-miniwin-routing-deployment.md). Earlier two-host serving descriptions below are historical.
+
 # VibeSetup operations
 
 ## Image clients — repository safety gate, NOT deployed

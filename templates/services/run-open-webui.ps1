@@ -5,8 +5,8 @@ $env:PORT = "8080"
 $env:HOST = "0.0.0.0"
 $env:WEBUI_AUTH = "False"
 $env:ENABLE_OLLAMA_API = "False"
-$env:OPENAI_API_BASE_URL = "http://mac-llm:4000/v1"
-$env:OPENAI_API_KEY = "litellm-local"
+$env:OPENAI_API_BASE_URL = "http://100.96.121.73:4000/v1"
+$env:OPENAI_API_KEY = ([IO.File]::ReadAllText((Join-Path $HOME '.config/vibesetup/litellm.key'))).Trim()
 
 # Data persistence directory (ensures SYSTEM service account and user access)
 $dataDir = "D:\AI-Models\open-webui-data"

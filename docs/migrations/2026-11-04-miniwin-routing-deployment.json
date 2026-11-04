@@ -1,0 +1,533 @@
+{
+  "schema_version": 1,
+  "observed_at": "2026-11-04T22:17:57.227093+00:00",
+  "status": "DEPLOYED_WITH_DOCUMENTED_LIMITATIONS",
+  "branch": "codex/miniwin-routing-migration",
+  "base_commit": "b0a0f05ed77f0d8a0ddbb0557c6fd6055be143af",
+  "committed": false,
+  "authorization": {
+    "deployment": "User: Proceed with the plan. Deploy.",
+    "restart_window": "User confirmed sole user and said keep going.",
+    "spending_limit": "User explicitly retained the existing $15 monthly OpenRouter cap.",
+    "tavily": "User installed key in the local private env file and requested verification."
+  },
+  "gateway": {
+    "host": "miniwin",
+    "listen": "100.96.121.73:4000",
+    "listener_pid": 43828,
+    "litellm_version": "1.108.0",
+    "strong_generated_master_key": true,
+    "secret_store_owner_acl": true,
+    "unauthenticated_status": 401,
+    "incorrect_and_retired_credentials_status": 400,
+    "authenticated_status": 200,
+    "local_qwen_remains_loaded": true,
+    "mac_model_ports_listening": false
+  },
+  "routes": [
+    {
+      "alias": "gpt-sol-developer",
+      "check": "route",
+      "ready": true,
+      "response_model": "gpt-sol-developer",
+      "status": 200,
+      "x-litellm-attempted-fallbacks": "0",
+      "x-litellm-model-api-base": "https://chatgpt.com/backend-api/codex",
+      "usage": {
+        "prompt_tokens": 1635,
+        "completion_tokens": 5,
+        "total_tokens": 1640
+      }
+    },
+    {
+      "alias": "gpt-sol-architect",
+      "check": "route",
+      "ready": true,
+      "response_model": "gpt-sol-architect",
+      "status": 200,
+      "x-litellm-attempted-fallbacks": "0",
+      "x-litellm-model-api-base": "https://chatgpt.com/backend-api/codex",
+      "usage": {
+        "prompt_tokens": 1635,
+        "completion_tokens": 5,
+        "total_tokens": 1640
+      }
+    },
+    {
+      "alias": "vibe-fast",
+      "check": "route",
+      "ready": true,
+      "response_model": "vibe-fast",
+      "status": 200,
+      "x-litellm-attempted-fallbacks": "0",
+      "x-litellm-model-api-base": "http://127.0.0.1:1234/v1",
+      "usage": {
+        "prompt_tokens": 17,
+        "completion_tokens": 3,
+        "total_tokens": 20
+      }
+    },
+    {
+      "alias": "gemini-developer",
+      "check": "route",
+      "ready": true,
+      "response_model": "gemini-developer",
+      "status": 200,
+      "x-litellm-attempted-fallbacks": "0",
+      "x-litellm-response-cost": "0.00024",
+      "usage": {
+        "prompt_tokens": 5,
+        "completion_tokens": 63,
+        "total_tokens": 68,
+        "cost": 0.00024
+      }
+    },
+    {
+      "alias": "gemini-architect",
+      "check": "route",
+      "ready": true,
+      "response_model": "gemini-architect",
+      "status": 200,
+      "x-litellm-attempted-fallbacks": "0",
+      "x-litellm-response-cost": "0.000122",
+      "usage": {
+        "prompt_tokens": 36,
+        "completion_tokens": 5,
+        "total_tokens": 41,
+        "cost": 0.000122
+      }
+    },
+    {
+      "alias": "gpt-astra-specialist",
+      "check": "route",
+      "ready": true,
+      "response_model": "gpt-astra-specialist",
+      "status": 200,
+      "x-litellm-attempted-fallbacks": "0",
+      "x-litellm-model-api-base": "https://chatgpt.com/backend-api/codex",
+      "usage": {
+        "prompt_tokens": 1635,
+        "completion_tokens": 5,
+        "total_tokens": 1640
+      }
+    },
+    {
+      "alias": "gpt-4o",
+      "check": "route",
+      "ready": true,
+      "response_model": "gpt-4o",
+      "status": 200,
+      "x-litellm-attempted-fallbacks": "0",
+      "x-litellm-model-api-base": "http://127.0.0.1:1234/v1",
+      "usage": {
+        "prompt_tokens": 17,
+        "completion_tokens": 3,
+        "total_tokens": 20
+      }
+    },
+    {
+      "alias": "gpt-4o-mini",
+      "check": "route",
+      "ready": true,
+      "response_model": "gpt-4o-mini",
+      "status": 200,
+      "x-litellm-attempted-fallbacks": "0",
+      "x-litellm-model-api-base": "http://127.0.0.1:1234/v1",
+      "usage": {
+        "prompt_tokens": 17,
+        "completion_tokens": 3,
+        "total_tokens": 20
+      }
+    },
+    {
+      "alias": "cloud-openai-codex",
+      "check": "route",
+      "ready": true,
+      "response_model": "cloud-openai-codex",
+      "status": 200,
+      "x-litellm-attempted-fallbacks": "0",
+      "x-litellm-model-api-base": "https://chatgpt.com/backend-api/codex",
+      "usage": {
+        "prompt_tokens": 1635,
+        "completion_tokens": 5,
+        "total_tokens": 1640
+      }
+    },
+    {
+      "alias": "cloud-chatgpt-sol",
+      "check": "route",
+      "ready": true,
+      "response_model": "cloud-chatgpt-sol",
+      "status": 200,
+      "x-litellm-attempted-fallbacks": "0",
+      "x-litellm-model-api-base": "https://chatgpt.com/backend-api/codex",
+      "usage": {
+        "prompt_tokens": 1635,
+        "completion_tokens": 5,
+        "total_tokens": 1640
+      }
+    },
+    {
+      "alias": "cloud-gemini-flash",
+      "check": "route",
+      "ready": true,
+      "response_model": "cloud-gemini-flash",
+      "status": 200,
+      "x-litellm-attempted-fallbacks": "0",
+      "x-litellm-response-cost": "0.00032325",
+      "usage": {
+        "prompt_tokens": 6,
+        "completion_tokens": 85,
+        "total_tokens": 91,
+        "cost": 0.00032325
+      }
+    },
+    {
+      "alias": "cloud-gemini-pro",
+      "check": "route",
+      "error_code": "400",
+      "error_type": "invalid_request_error",
+      "response_model": null,
+      "status": 400,
+      "x-litellm-response-cost": "0"
+    },
+    {
+      "check": "embedding",
+      "dimensions": 768,
+      "status": 200
+    },
+    {
+      "alias": "cloud-gemini-argon",
+      "check": "route",
+      "ready": true,
+      "response_model": "cloud-gemini-argon",
+      "status": 200,
+      "x-litellm-attempted-fallbacks": "0",
+      "x-litellm-response-cost": "0.000122",
+      "usage": {
+        "prompt_tokens": 36,
+        "completion_tokens": 5,
+        "total_tokens": 41,
+        "cost": 0.000122
+      }
+    }
+  ],
+  "responses_api": [
+    {
+      "alias": "gpt-sol-developer",
+      "check": "Responses API",
+      "fallbacks": "0",
+      "reasoning": "medium",
+      "response_model": "gpt-sol-developer",
+      "status": 200,
+      "upstream": "https://chatgpt.com/backend-api/codex"
+    },
+    {
+      "alias": "gpt-sol-architect",
+      "check": "Responses API",
+      "fallbacks": "0",
+      "reasoning": "high",
+      "response_model": "gpt-sol-architect",
+      "status": 200,
+      "upstream": "https://chatgpt.com/backend-api/codex"
+    }
+  ],
+  "authentication": [
+    {
+      "check": "authentication",
+      "credential": "missing",
+      "status": 401
+    },
+    {
+      "check": "authentication",
+      "credential": "wrong",
+      "status": 400
+    },
+    {
+      "check": "authentication",
+      "credential": "retired",
+      "status": 400
+    },
+    {
+      "check": "authentication",
+      "credential": "owner",
+      "models": [
+        "cloud-chatgpt-sol",
+        "cloud-gemini-argon",
+        "cloud-gemini-flash",
+        "cloud-openai-codex",
+        "gpt-4o",
+        "gpt-4o-mini",
+        "vibe-fast",
+        "gpt-sol-developer",
+        "gpt-sol-architect",
+        "gpt-astra-specialist",
+        "gemini-developer",
+        "gemini-architect",
+        "vibe-embed",
+        "vibe-research"
+      ],
+      "status": 200,
+      "strong_key": true
+    }
+  ],
+  "research": {
+    "normal": {
+      "check": "normal-research",
+      "events": [
+        "vibe-research"
+      ],
+      "result": {
+        "requested_model": "vibe-research",
+        "text": "The latest **stable Go release** as of 4 November 2026 is **Go 1.27.3**.[9][11] According to the official Go release history and release notes on **go.dev**, Go 1.27.0 was released on **19 August 2026** as the Go 1.27 major release, described there as \u201cthe latest Go release, version 1.27.\u201d[3][12] Multiple tracked release feeds and product-version trackers that mirror the official announcements record **Go 1.27.3** as the latest stable patch in the 1.27 series, with a publication date of **20 October 2026**.[7][9]",
+        "response_model": "vibe-research",
+        "sources": [
+          "https://dev.golang.org/release",
+          "https://go.dev/blog/all",
+          "https://go.dev/doc/devel/release",
+          "https://godaily.dev/browse/?source=mastodon&tab=release",
+          "https://watchchangelog.com/sources/go-releases",
+          "https://zed.dev/releases/stable?b=42",
+          "https://go.dev/rebuild",
+          "https://docs.cloud.google.com/release-notes",
+          "https://www.versio.io/en/product-release-end-of-life-eol-google-go.html",
+          "https://go.dev/dl/",
+          "https://en.wikipedia.org/wiki/Go_(programming_language)",
+          "https://go.dev/doc/go1.27",
+          "https://patchletter.com/en/software/go",
+          "https://go.dev/doc/go1.26",
+          "https://mungomash.com/software/go/versions/",
+          "https://versionlog.com/golang/",
+          "https://releasealert.dev/github/golang/go",
+          "https://huggingface.co/datasets/devoffeed/language-releases/blob/main/source/statuses_go.json",
+          "https://opensource.googleblog.com/2026/10/this-week-in-open-source-for-october-29.html",
+          "https://www.gsmarena.com/news.php3?sSearch=g+",
+          "https://opensource.googleblog.com/2026/11/",
+          "https://www.linuxcompatible.org/story/linux-security-roundup-611-kernel-cves-firefox-77-flaws-and-a-recurring-ghostscript-bug/",
+          "https://www.digitbin.com/ai-model-tracker/",
+          "https://www.linuxcompatible.org/news/category/debian/",
+          "http://news.tuxmachines.org/n/2026/11/04/pgbadger_v13_3_has_been_released_PostHog_moving_warehouse_off_D.shtml",
+          "http://news.tuxmachines.org/n/2026/11/03/Free_and_Open_Source_Software.shtml",
+          "https://windowsforum.com/news/vs-code-1-145-stable-adds-remote-agent-previews-mcp-policy-changes-and-files-exclude-exceptions.450929/",
+          "https://www.digitbin.com/chrome-update-tracker/",
+          "https://www.windowslatest.com/windows-11-news/page/227/"
+        ],
+        "usage": {
+          "completion_tokens": 150,
+          "prompt_tokens": 111,
+          "total_tokens": 261,
+          "completion_tokens_details": {
+            "audio_tokens": 0,
+            "reasoning_tokens": 0,
+            "image_tokens": 0
+          },
+          "cost": 0.00526
+        },
+        "observed_at": "2026-11-04T21:58:02Z"
+      }
+    },
+    "controlled_failure": {
+      "check": "fallback-research",
+      "events": [
+        "vibe-research",
+        "tavily_search:basic",
+        "gpt-sol-architect"
+      ],
+      "result": {
+        "requested_model": "gpt-sol-architect",
+        "text": "The supplied evidence does not establish the latest stable Go release as of 4 November 2026. The official announcement [\u201cGo 1.26 is released\u201d](https://go.dev/blog/go1.26) was published on **10 February 2026**, while the [official release history](https://go.dev/doc/devel/release) excerpt lists **Go 1.26.2**, released **7 April 2026**. Neither excerpt rules out subsequent releases before November, so the research summary\u2019s claim that Go 1.26.2 was the latest is unverified.",
+        "response_model": "gpt-sol-architect",
+        "sources": [
+          "https://go.dev/doc/devel/release",
+          "https://go.dev/doc/go1.25",
+          "https://go.dev/blog/go1.26",
+          "https://tavily.com/knowledge/company/h0zqi83Xpmjh",
+          "https://www.reddit.com/r/golang/comments/1sfanzb/go_1262_is_released"
+        ],
+        "usage": {
+          "completion_tokens": 330,
+          "prompt_tokens": 3150,
+          "total_tokens": 3480,
+          "completion_tokens_details": {
+            "reasoning_tokens": 203
+          }
+        },
+        "fallback_reason": "Sonar request failed",
+        "observed_at": "2026-11-04T22:10:57Z"
+      }
+    },
+    "mac_quality_fallback": {
+      "check": "Mac research quality fallback",
+      "exit": 0,
+      "requested_model": "gpt-sol-architect",
+      "fallback_reason": "Controlled acceptance: verify Tavily before Sol High",
+      "sources": [
+        "https://go.dev/doc/go1.26",
+        "https://go.dev/doc/devel/release",
+        "https://travis.media/blog/go-1-26-whats-new",
+        "https://www.youtube.com/watch?v=-5fAwe7F_5w&vl=en-US",
+        "https://www.phoronix.com/news/Go-1.26-Released"
+      ],
+      "text": "The supplied sources include the official [Go 1.26 Release Notes](https://go.dev/doc/go1.26), but not a dated release-announcement post. The official [release history](https://go.dev/doc/devel/release) confirms Go 1.26 was released on February 10, 2026, but does not establish the announcement\u2019s publication date."
+    },
+    "source_validation": "Official go.dev release history, Go 1.27 release notes and Go 1.26 announcement opened successfully. Provider citation annotations and trailing citation markers are handled. URL syntax is checked in code; arbitrary cited content is not automatically corroborated."
+  },
+  "router_controlled_errors": [
+    {
+      "check": "local busy -> subscription",
+      "order": [
+        "vibe-fast",
+        "gpt-sol-developer"
+      ],
+      "outcome": "success",
+      "pass": true
+    },
+    {
+      "check": "subscription quota and Flash prepaid rejection",
+      "order": [
+        "vibe-fast",
+        "gpt-sol-developer",
+        "gemini-developer",
+        "gemini-architect"
+      ],
+      "outcome": "success",
+      "pass": true
+    },
+    {
+      "check": "all approved upstreams exhausted",
+      "order": [
+        "vibe-fast",
+        "gpt-sol-developer",
+        "gemini-developer",
+        "gemini-architect"
+      ],
+      "outcome": "clear terminal error",
+      "pass": true
+    }
+  ],
+  "clients": {
+    "windows": {
+      "mods": "PASS live READY",
+      "aichat": "PASS live READY using native AppData/Roaming path",
+      "OpenCode": "PASS live READY with tools denied",
+      "Codex": "PASS live READY using Responses and read-only sandbox",
+      "wrappers": "PASS live READY",
+      "Continue": "PASS installed 2.0.0 schema, local secret resolution and configured-endpoint canary; GUI not exercised",
+      "WebUI": "Gateway connection and FLUX prompt-synthesis valve hot-reloaded; no service restart or image generation"
+    },
+    "mac": {
+      "gateway": "PASS authenticated request; unauthenticated 401",
+      "mods": "PASS live READY",
+      "aichat": "PASS live READY",
+      "OpenCode": "PASS live READY with tools denied",
+      "Codex": "PASS live READY after Responses reasoning repair",
+      "wrappers": "PASS live READY",
+      "Go research": "PASS live Sonar and explicit quality-fallback paths",
+      "Continue": "Client config installed; GUI not exercised"
+    },
+    "limitations": {
+      "Paseo": "Repository adapter/defaults updated; native board/session launch not exercised",
+      "Antigravity": "Native Google authentication preserved; native UI not exercised; installed stdio MCP bridge contract tested",
+      "Kimi": "No callable installation found; no native canary claimed",
+      "existing_sessions": "Reconnect existing MCP clients or open a fresh session to load the new key and bridge defaults"
+    }
+  },
+  "spending": {
+    "openrouter_limit": 15,
+    "limit_reset": "monthly",
+    "usage_before": 10.25816245,
+    "usage_observed_after": 11.0936081,
+    "limit_remaining_observed_after": 3.9063919,
+    "total_prepaid_credits": 20,
+    "prepaid_remaining_observed_after": 8.9063919,
+    "account_usage_delta_attribution": "Observed account-wide change; not attributed entirely to acceptance calls.",
+    "real_exhaustion_test": false,
+    "controlled_402_rejection_test": "PASS loopback-only installed-router test",
+    "billing_changes": "No limit, payment method, auto-topup or paid-provider changes. Auto-topup dashboard setting was not independently verified."
+  },
+  "verification": {
+    "go_test_all": "PASS",
+    "python_unittest_discover": "PASS 155/155, exit 0",
+    "drift": "PASS 0 drift across the checker's 38 host scripts",
+    "powershell_syntax": "PASS 8 files",
+    "working_change_secret_scan": "PASS zero leaks across 63 changed/new task files; gitleaks redacted no-git scan",
+    "gitleaks_staged": "PASS zero leaks; index empty, so no staged input",
+    "git_diff_check": "PASS using repository line-ending settings"
+  },
+  "rollback": {
+    "windows_core": "C:\\Users\\nasroht\\.config\\vibesetup\\backups\\routing-20261104T215242Z\\manifest.json",
+    "mac_core": "/Users/nasroht/.config/vibesetup/backups/routing-20261104T215341Z/manifest.json",
+    "reasoning_fix": "C:\\Users\\nasroht\\.config\\vibesetup\\backups\\routing-20261104T220925.843910800Z\\manifest.json",
+    "webui_connection": "C:\\Users\\nasroht\\.config\\vibesetup\\backups\\webui-routing-20261104T215348Z\\openai-config.json",
+    "webui_valves": "C:\\Users\\nasroht\\.config\\vibesetup\\backups\\webui-valves-20261104T220215Z\\flux_studio-valves.json",
+    "supplemental_recovery": "C:\\Users\\nasroht\\.config\\vibesetup\\backups\\routing-supplemental-recovery-20261104T220655.452621Z\\manifest.json",
+    "limitation": "A same-second supplemental backup collision lost exact originals for C:\\Scripts\\flux-studio-pipe.py, the global prepare-commit-msg.py hook and Flow Launcher Ask AI config. Labelled functional reconstructions are preserved; core gateway and initial client originals remain exact. Subsequent backup names use nanoseconds and exclusive directory creation.",
+    "secrets": "Do not blindly restore an old secrets.env: preserve the Tavily entry added by the user and unrelated values. Prefer retaining the new strong key and Tailscale binding during a routing-only rollback."
+  },
+  "repository_changed_paths": [
+    ".opencode/agents/research.md",
+    "ARCHITECTURE.md",
+    "CODEX_REPORT.md",
+    "OPERATIONS.md",
+    "README.md",
+    "adapters/apps/litellm/litellm-config.yaml",
+    "adapters/apps/paseo/paseo.config.json",
+    "agents.md",
+    "cmd/vibe-gateway-key/main.go",
+    "cmd/vibe-research/main.go",
+    "config/gateway/litellm-config-miniwin.yaml",
+    "config/gateway/litellm-config.yaml",
+    "config/profiles/mac-llm.yaml",
+    "config/profiles/miniwin.yaml",
+    "docs/migrations/2026-11-04-miniwin-routing-deployment.json",
+    "docs/migrations/2026-11-04-miniwin-routing-deployment.md",
+    "docs/migrations/2026-11-04-miniwin-routing.json",
+    "docs/migrations/2026-11-04-miniwin-routing.md",
+    "docs/status.md",
+    "internal/gatewayauth/key.go",
+    "internal/research/config_test.go",
+    "internal/research/mcp.go",
+    "internal/research/mcp_test.go",
+    "internal/research/research.go",
+    "internal/research/research_test.go",
+    "scripts/Ask-Model.ps1",
+    "scripts/ask_model.py",
+    "scripts/prepare-commit-msg.py",
+    "scripts/render_configs.py",
+    "src/vibesetup/paseo/config.py",
+    "templates/apps/Ask-Model.ps1",
+    "templates/apps/ask_model.py",
+    "templates/apps/cheatsheet-mac.py",
+    "templates/apps/cheatsheet.html",
+    "templates/apps/cheatsheet.json",
+    "templates/apps/cheatsheet.ps1",
+    "templates/apps/vibe-gui.ps1",
+    "templates/configs/Microsoft.PowerShell_profile.ps1",
+    "templates/configs/aichat-config.yaml",
+    "templates/configs/codex/architect.config.toml",
+    "templates/configs/codex/config.toml",
+    "templates/configs/codex/developer.config.toml",
+    "templates/configs/codex/fast.config.toml",
+    "templates/configs/continue-config.yaml",
+    "templates/configs/flow-launcher/plugins/Ask AI-1.1.1/config.json",
+    "templates/configs/flow-launcher/plugins/Vibe-Search-1.0.0/main.py",
+    "templates/configs/git/hooks/prepare-commit-msg.py",
+    "templates/configs/global-AGENTS.md",
+    "templates/configs/litellm-config-miniwin.yaml",
+    "templates/configs/litellm-config.yaml",
+    "templates/configs/mods.yml",
+    "templates/configs/opencode-AGENTS.md",
+    "templates/configs/opencode.json",
+    "templates/guards/gpu-guard.ps1",
+    "templates/services/flux-studio-pipe.py",
+    "templates/services/litellm-mcp.py",
+    "templates/services/run-open-webui.ps1",
+    "templates/services/start-ai-gateway.ps1",
+    "tests/test_cheatsheet_claims.py",
+    "tests/test_mcp_bridge_contract.py",
+    "tests/test_miniwin_routing.py",
+    "tests/test_monorepo_packages.py",
+    "tests/test_timeout_envelope.py"
+  ],
+  "next_action": "Review deployment evidence with owner; no commit or merge performed."
+}

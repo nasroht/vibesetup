@@ -6,59 +6,10 @@ hardware:
   architecture: "Apple Silicon (M2 Pro)"
   unified_memory_mb: 32768
   wired_limit_mb: 28672
-models:
-  primary:
-    name: vibe-deep
-    identifier: "qwen3-14b-mlx"
-    type: dense
-    total_params: 14B
-    active_params: 14B
-    context_length: 32768 # 32k: Certified 100% pass, ~46% free unified memory on 32 GB M2 Pro
-    parallel: 1 # Single-user setup: avoids memory bandwidth contention and preserves 32k headroom
-    port: 1234
-    stream_timeout: 270 # 270s: paired with dispatcher 260s sock read timeout
-    timeout: 360
-  research:
-    name: vibe-research
-    identifier: "endless-frontier_bigbang-v1"
-    type: dense
-    quant: "q4"
-    context_length: 24576 # Match the dispatcher's bounded research load; avoid 32k unified-memory OOM risk
-    parallel: 1
-    port: 1234
-    stream_timeout: 75
-    timeout: 3600
-    swap_mode: "jit"
-  embedding:
-    name: vibe-embed
-    identifier: "text-embedding-nomic-embed-text-v1.5"
-    port: 1234
+# Model-serving retired; historical model records remain in Git history.
 features:
-  primary_gateway: true
+  primary_gateway: false
   standby_gateway: false
   vram_guard: false
-  wired_limit_daemon: true
-  idle_app_guard: true
-  battery_limit_percent: 80
-cloud:
-  flash:
-    name: cloud-gemini-flash
-    model: openrouter/google/gemini-3.8-flash
-    timeout: 90
-    max_retries: 0
-  argon:
-    name: cloud-gemini-argon
-    model: openrouter/google/gemini-4-argon
-    timeout: 180
-    max_retries: 0
-  sonnet:
-    name: cloud-claude-sonnet
-    model: openrouter/anthropic/claude-sonnet-4.5
-    timeout: 180
-    max_retries: 0
-timeouts:
-  lease_acquire_timeout: 15
-  client_timeout: 600
-  allowed_fails: 3
-  cooldown_time: 15
-
+  wired_limit_daemon: false
+  idle_app_guard: false

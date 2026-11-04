@@ -163,7 +163,7 @@ class HistoryContract(unittest.TestCase):
     def test_defaults_optional_fields_and_no_cross_call_session(self):
         self.reply_with(self.response)
         self.call({'messages': self.history, 'tools': self.tools})
-        for model in ('vibe-fast', 'vibe-deep', 'vibe-research', 'cloud-gemini-flash', 'cloud-gemini-argon'):
+        for model in ('vibe-fast', 'vibe-research', 'cloud-gemini-flash', 'cloud-gemini-argon'):
             with self.subTest(model=model):
                 self.call({'messages': [{'role': 'user', 'content': 'fresh'}], 'model': model})
                 self.assertEqual(json.loads(self.request.call_args.args[0].data), {
@@ -171,7 +171,7 @@ class HistoryContract(unittest.TestCase):
                     'temperature': 0.2, 'max_tokens': 4096
                 })
         self.call({'messages': self.history[:2]})
-        self.assertEqual(json.loads(self.request.call_args.args[0].data)['model'], 'vibe-deep')
+        self.assertEqual(json.loads(self.request.call_args.args[0].data)['model'], 'vibe-fast')
 
     def test_invalid_inputs_fail_before_http(self):
         valid = {'messages': [{'role': 'user', 'content': 'fixture'}]}

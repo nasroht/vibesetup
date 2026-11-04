@@ -7,19 +7,17 @@ from pathlib import Path
 from typing import Any
 
 CANONICAL_PASEO_PROFILES: list[dict[str, Any]] = [
-    {
-        "id": "vibe-deep",
-        "name": "Vibe-Deep (Mac 14B MLX 32k - Default)",
-        "provider": "opencode",
-        "model": "litellm/vibe-deep",
-        "default": True,
-    },
+    {"id": "sol-developer", "name": "Sol Medium", "provider": "opencode", "model": "litellm/gpt-sol-developer", "default": False},
+    {"id": "sol-architect", "name": "Sol High", "provider": "opencode", "model": "litellm/gpt-sol-architect", "default": False},
+    {"id": "research", "name": "Sonar (direct model)", "provider": "opencode", "model": "litellm/vibe-research", "default": False},
+    {"id": "gemini-developer", "name": "Gemini Flash", "provider": "opencode", "model": "litellm/gemini-developer", "default": False},
+    {"id": "gemini-architect", "name": "Gemini Argon", "provider": "opencode", "model": "litellm/gemini-architect", "default": False},
     {
         "id": "vibe-fast",
         "name": "Vibe-Fast (MiniWin RTX 5080 14B)",
         "provider": "opencode",
         "model": "litellm/vibe-fast",
-        "default": False,
+        "default": True,
     },
     {
         "id": "cloud-flash",

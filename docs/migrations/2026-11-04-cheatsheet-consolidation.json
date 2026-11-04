@@ -1,0 +1,45 @@
+{
+  "phase": "cheatsheet_consolidation",
+  "date": "2026-11-04",
+  "status": "DEPLOYED_WITH_VISUAL_VERIFICATION_LIMITATION",
+  "retained": "templates/configs/komorebi/komorebi.ahk",
+  "shortcut": "Super + <",
+  "live_autohotkey_pid_observed": 42292,
+  "routing": [
+    "vibe-fast",
+    "gpt-sol-developer",
+    "gemini-developer",
+    "gemini-architect"
+  ],
+  "research_fallback": [
+    "Sonar",
+    "Tavily basic",
+    "gpt-sol-architect"
+  ],
+  "openrouter_monthly_cap_usd": 15,
+  "deleted_repository_files": [
+    "templates/apps/cheatsheet.ps1",
+    "templates/apps/cheatsheet-mac.py",
+    "templates/apps/cheatsheet.json",
+    "templates/apps/cheatsheet.html",
+    "templates/apps/raycast-cheatsheet.sh"
+  ],
+  "verification": {
+    "python_unittest": "PASS 155/155 with authorized host access; initial sandbox host/process checks failed",
+    "go_test": "PASS go test ./...",
+    "host_drift": "PASS 0 drift across 35 scripts",
+    "autohotkey_validate": "PASS exit 0 for native script and extracted layout preview",
+    "powershell_parse": "PASS 7 scripts",
+    "git_diff_check": "PASS",
+    "staged_secret_scan": "PASS zero leaks; empty index",
+    "working_change_secret_scan": "PASS zero leaks across 64 changed/new files; redacted gitleaks no-git scan",
+    "visual_layout": "UNVERIFIED: computer-use inventory did not expose the AutoHotkey window",
+    "physical_hotkey": "UNVERIFIED: bindings retained and checked in source",
+    "gui_pester": "NOT RUN",
+    "duplicate_absence": "PASS Windows three assets/two absent shims and Mac four files"
+  },
+  "windows_backup_manifest": "C:\\Users\\nasroht\\.config\\vibesetup\\backups\\cheatsheet-20261104T224629.5019768Z\\manifest.json",
+  "mac_backup_manifest": "/Users/nasroht/.config/vibesetup/backups/cheatsheet-20261104-mm3UbQWS/manifest.tsv",
+  "unrelated_service_restarts": false,
+  "committed_or_merged": false
+}

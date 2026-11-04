@@ -144,14 +144,13 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0">
                     <TextBlock Text="⚡ VIBESETUP SOVEREIGN AI CONTROL CENTER" FontSize="15" FontWeight="Bold" Foreground="#CBA6F7"/>
-                    <TextBlock Name="TxtMachineMeta" Text="Node: miniwin (NVIDIA RTX 5080)  •  Tailscale: Initializing...  •  Gateway: http://mac-llm:4000/v1" FontSize="11" Foreground="#A6ADC8" Margin="0,2,0,0"/>
+                    <TextBlock Name="TxtMachineMeta" Text="Node: miniwin (NVIDIA RTX 5080)  •  Tailscale: Initializing...  •  Gateway: http://100.96.121.73:4000/v1" FontSize="11" Foreground="#A6ADC8" Margin="0,2,0,0"/>
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button Name="BtnRefreshAll" Content="🔄 Refresh Status" Style="{StaticResource PrimaryBtn}"/>
                     <Button Name="BtnPreflight" Content="🛡️ Pre-Flight Audit" Style="{StaticResource WarningBtn}"/>
                     <Button Name="BtnMeshSync" Content="⚡ Mesh Sync" Style="{StaticResource MauveBtn}"/>
                     <Button Name="BtnBootstrapAll" Content="⚠️ Full Bootstrap" Style="{StaticResource DangerBtn}"/>
-                    <Button Name="BtnCheatsheet" Content="📋 Cheatsheet" Style="{StaticResource HeaderBtn}"/>
                 </StackPanel>
             </Grid>
         </Border>
@@ -675,7 +674,6 @@ $btnRefreshAll  = $window.FindName("BtnRefreshAll")
 $btnPreflight   = $window.FindName("BtnPreflight")
 $btnMeshSync    = $window.FindName("BtnMeshSync")
 $btnBootstrapAll= $window.FindName("BtnBootstrapAll")
-$btnCheatsheet  = $window.FindName("BtnCheatsheet")
 $btnClearLog    = $window.FindName("BtnClearLog")
 
 # Color Brushes
@@ -1005,7 +1003,7 @@ function Test-PreflightDependency {
                     $issues.Add("Action required: Click [Install] on Open WebUI to provision the virtual environment.")
                     $passed = $false
                 }
-                $hasBackend = (Test-FastPort "127.0.0.1" 1234) -or (Test-FastPort "mac-llm" 4000 200)
+                $hasBackend = (Test-FastPort "127.0.0.1" 1234) -or (Test-FastPort "100.96.121.73" 4000 200)
                 if (-not $hasBackend) {
                     $warnings.Add("Neither LM Studio (:1234) nor LiteLLM Gateway (:4000) is currently listening. WebUI will launch without an active inference backend.")
                 }
@@ -1074,7 +1072,7 @@ function Test-PreflightDependency {
         "gateway" {
             $tsConnected = [bool](Get-NetIPAddress -InterfaceAlias "*Tailscale*" -AddressFamily IPv4 -ErrorAction SilentlyContinue)
             if (-not $tsConnected) {
-                $warnings.Add("Tailscale network adapter is inactive. Connecting to LiteLLM Gateway at 'http://mac-llm:4000' may fail.")
+                $warnings.Add("Tailscale network adapter is inactive. Connecting to LiteLLM Gateway at 'http://100.96.121.73:4000' may fail.")
             }
         }
         "terminal" {
@@ -1226,11 +1224,11 @@ function Invoke-FullPreflightAudit {
         & $reportCheck "MESH" "OpenSSH Server" "FAIL" "Capability missing. Click [Install] to enable OpenSSH.Server."
     }
 
-    $gwPort = Test-FastPort "mac-llm" 4000 200
+    $gwPort = Test-FastPort "100.96.121.73" 4000 200
     if ($gwPort) {
-        & $reportCheck "MESH" "LiteLLM Mesh Gateway" "PASS" "Reachable at http://mac-llm:4000/v1"
+        & $reportCheck "MESH" "LiteLLM Mesh Gateway" "PASS" "Reachable at http://100.96.121.73:4000/v1"
     } else {
-        & $reportCheck "MESH" "LiteLLM Mesh Gateway" "WARN" "Port 4000 on mac-llm unresponsive. Check Tailscale or Mac gateway service."
+        & $reportCheck "MESH" "LiteLLM Mesh Gateway" "WARN" "Port 4000 on miniwin unresponsive. Check Tailscale or the miniwin gateway service."
     }
 
     # 2. Local Runtimes & Toolchains
@@ -1364,7 +1362,7 @@ function Update-DashboardStatus() {
         $ipOut = & tailscale ip -4 2>$null
         if ($ipOut) { $tsIp = $ipOut.Trim() }
     }
-    $txtMachineMeta.Text = "Node: miniwin (NVIDIA RTX 5080)  •  Tailscale IP: $tsIp  •  $vramStr  •  Gateway: http://mac-llm:4000/v1"
+    $txtMachineMeta.Text = "Node: miniwin (NVIDIA RTX 5080)  •  Tailscale IP: $tsIp  •  $vramStr  •  Gateway: http://100.96.121.73:4000/v1"
 
 
     # Helper to enforce uniform button states
@@ -1487,16 +1485,16 @@ function Update-DashboardStatus() {
 
     # 8. LiteLLM Router
     $gwOnline = $false
-    if (Test-FastPort "mac-llm" 4000 150) {
+    if (Test-FastPort "100.96.121.73" 4000 150) {
         try {
-            $res = Invoke-RestMethod -Uri "http://mac-llm:4000/health/readiness" -TimeoutSec 1 -ErrorAction SilentlyContinue
+            $res = Invoke-RestMethod -Uri "http://100.96.121.73:4000/health/readiness" -TimeoutSec 1 -ErrorAction SilentlyContinue
             $gwOnline = $true
         } catch {}
     }
     if ($gwOnline) {
-        Set-ComponentState "gateway" "green" "ONLINE (mac-llm:4000/v1 reachable • 200 OK)" $true $true
+        Set-ComponentState "gateway" "green" "ONLINE (miniwin:4000/v1 reachable • 200 OK)" $true $true
     } else {
-        Set-ComponentState "gateway" "yellow" "STANDBY (mac-llm:4000 unreachable or offline)" $true $false
+        Set-ComponentState "gateway" "yellow" "STANDBY (miniwin:4000 unreachable or offline)" $true $false
     }
 
     # 9. Vibe-Sync
@@ -1529,7 +1527,7 @@ function Update-DashboardStatus() {
     $openCodeInstalled = [bool](Get-Command opencode -ErrorAction SilentlyContinue)
     $openCodeConfig = "$HOME\.config\opencode\opencode.json"
     if ($openCodeInstalled -and (Test-Path $openCodeConfig)) {
-        Set-ComponentState "opencode" "green" "CONFIGURED (Pointing to mac-llm:4000 gateway)" $true $false
+        Set-ComponentState "opencode" "green" "CONFIGURED (Pointing to miniwin:4000 gateway)" $true $false
     } elseif ($openCodeInstalled) {
         Set-ComponentState "opencode" "yellow" "INSTALLED (Config missing at $openCodeConfig)" $true $false
     } else {
@@ -1576,7 +1574,7 @@ function Update-DashboardStatus() {
     $contCfg = "$HOME\.continue\config.yaml"
     $contInstalled = Test-Path $contCfg
     if ($contInstalled) {
-        Set-ComponentState "continue" "green" "CONFIGURED ($contCfg • Mapped to mac-llm:4000)" $true $false
+        Set-ComponentState "continue" "green" "CONFIGURED ($contCfg • Mapped to miniwin:4000)" $true $false
     } else {
         Set-ComponentState "continue" "yellow" "UNCONFIGURED (Run Mesh Sync to render)" $false $false
     }
@@ -1600,11 +1598,6 @@ function Update-DashboardStatus() {
 $btnClearLog.Add_Click({ $txtConsole.Clear() })
 $btnRefreshAll.Add_Click({ Update-DashboardStatus })
 $btnPreflight.Add_Click({ Invoke-FullPreflightAudit })
-
-$btnCheatsheet.Add_Click({
-    Append-Log "Opening Catppuccin Cheatsheet..."
-    Start-Process "C:\Scripts\cheatsheet.html"
-})
 
 $btnMeshSync.Add_Click({
     Append-Log "Running vibe-sync in Windows Terminal..."
@@ -1868,19 +1861,19 @@ $UIRegistry["gateway"].Status.Add_Click({
     Append-Log "Checking LiteLLM Gateway readiness..."
     try {
         $sw = [System.Diagnostics.Stopwatch]::StartNew()
-        $res = Invoke-RestMethod -Uri "http://mac-llm:4000/health/readiness" -TimeoutSec 2
+        $res = Invoke-RestMethod -Uri "http://100.96.121.73:4000/health/readiness" -TimeoutSec 2
         $sw.Stop()
         Append-Log "Readiness 200 OK ($($sw.ElapsedMilliseconds)ms): $($res | ConvertTo-Json -Compress)"
     } catch { Append-Log "Error: $_" }
 })
 $UIRegistry["gateway"].UI.Add_Click({
-    Start-Process "http://mac-llm:4000"
+    Start-Process "http://100.96.121.73:4000"
 })
 $UIRegistry["gateway"].Test.Add_Click({
-    Append-Log "Probing LiteLLM port 4000: $(Test-FastPort 'mac-llm' 4000 200)"
+    Append-Log "Probing LiteLLM port 4000: $(Test-FastPort '100.96.121.73' 4000 200)"
 })
 $UIRegistry["gateway"].Install.Add_Click({
-    Append-Log "LiteLLM Gateway runs on mac-llm. Re-rendering client configs..."
+    Append-Log "LiteLLM Gateway runs on miniwin. Re-rendering client configs..."
     $repo = Split-Path -Parent $PSScriptRoot
     Launch-TerminalCommand "python `"$repo\scripts\render_configs.py`" --deploy"
 })

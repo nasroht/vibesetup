@@ -2,23 +2,11 @@ name: Sovereign AI Vibe Coding Setup
 version: 1.0.0
 schema: v1
 models:
-  - name: vibe-deep (Qwen3-14B MLX 32k -> Gemini)
-    provider: openai
-    model: vibe-deep
-    apiBase: http://100.105.134.125:4000/v1
-    apiKey: litellm-local
-    roles:
-      - chat
-      - edit
-      - apply
-    defaultCompletionOptions:
-      contextLength: 32768
-      temperature: 0.2
-  - name: vibe-fast (RTX 5080 14B -> Mac 14B -> Gemini)
+  - name: vibe-fast (RTX 5080 14B -> Sol Medium -> Gemini)
     provider: openai
     model: vibe-fast
-    apiBase: http://100.105.134.125:4000/v1
-    apiKey: litellm-local
+    apiBase: http://100.96.121.73:4000/v1
+    apiKey: ${{ secrets.LITELLM_API_KEY }}
     roles:
       - chat
       - edit
@@ -28,11 +16,18 @@ models:
     defaultCompletionOptions:
       contextLength: 24576
       temperature: 0.2
+  - name: vibe-research (Sonar web research)
+    provider: openai
+    model: vibe-research
+    apiBase: http://100.96.121.73:4000/v1
+    apiKey: ${{ secrets.LITELLM_API_KEY }}
+    roles:
+      - chat
   - name: gpt-sol-developer (GPT-6.1 Sol Medium via ChatGPT Sub)
     provider: openai
     model: gpt-sol-developer
-    apiBase: http://100.105.134.125:4000/v1
-    apiKey: litellm-local
+    apiBase: http://100.96.121.73:4000/v1
+    apiKey: ${{ secrets.LITELLM_API_KEY }}
     roles:
       - chat
       - edit
@@ -40,8 +35,8 @@ models:
   - name: gpt-sol-architect (GPT-6.1 Sol High via ChatGPT Sub)
     provider: openai
     model: gpt-sol-architect
-    apiBase: http://100.105.134.125:4000/v1
-    apiKey: litellm-local
+    apiBase: http://100.96.121.73:4000/v1
+    apiKey: ${{ secrets.LITELLM_API_KEY }}
     roles:
       - chat
       - edit
@@ -49,16 +44,16 @@ models:
   - name: gpt-astra-specialist (GPT-6 Astra Deep Reasoning)
     provider: openai
     model: gpt-astra-specialist
-    apiBase: http://100.105.134.125:4000/v1
-    apiKey: litellm-local
+    apiBase: http://100.96.121.73:4000/v1
+    apiKey: ${{ secrets.LITELLM_API_KEY }}
     roles:
       - chat
       - edit
   - name: gemini-developer (Gemini 3.8 Flash Failover)
     provider: openai
     model: gemini-developer
-    apiBase: http://100.105.134.125:4000/v1
-    apiKey: litellm-local
+    apiBase: http://100.96.121.73:4000/v1
+    apiKey: ${{ secrets.LITELLM_API_KEY }}
     roles:
       - chat
       - edit
@@ -68,8 +63,8 @@ models:
   - name: gemini-architect (Gemini 4 Argon Paid Tier)
     provider: openai
     model: gemini-architect
-    apiBase: http://100.105.134.125:4000/v1
-    apiKey: litellm-local
+    apiBase: http://100.96.121.73:4000/v1
+    apiKey: ${{ secrets.LITELLM_API_KEY }}
     roles:
       - chat
       - edit
@@ -79,8 +74,8 @@ models:
   - name: cloud-gemini-flash (Legacy Alias)
     provider: openai
     model: cloud-gemini-flash
-    apiBase: http://100.105.134.125:4000/v1
-    apiKey: litellm-local
+    apiBase: http://100.96.121.73:4000/v1
+    apiKey: ${{ secrets.LITELLM_API_KEY }}
     roles:
       - chat
       - edit
@@ -90,8 +85,8 @@ models:
   - name: vibe-embed (Local Nomic Embeddings)
     provider: openai
     model: vibe-embed
-    apiBase: http://100.105.134.125:4000/v1
-    apiKey: litellm-local
+    apiBase: http://100.96.121.73:4000/v1
+    apiKey: ${{ secrets.LITELLM_API_KEY }}
     roles:
       - embed
 context:

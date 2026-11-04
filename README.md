@@ -1,10 +1,12 @@
+> **2026-11-04 routing deployment:** miniwin serves the six primary aliases; coding fallback is local Qwen -> subscription Sol Medium -> Gemini Flash -> Gemini Argon. Mac hosts are clients. Sonar and live Tavily -> Sol High research fallback passed acceptance. Gateway authentication was strengthened and its listener restricted to Tailscale. See [deployment evidence, client limitations and rollback](docs/migrations/2026-11-04-miniwin-routing-deployment.md).
+
 # VibeSetup
 
 **A private, production-engineered, local-first AI workshop for coding, creativity, and autonomous work.**
 
 > **Mission:** Turn human-directed ideas into useful, testable, reversible progress across multiple projects. Use the computing resources already available at home, respect the people using those computers, preserve security and privacy, and let the owner review results over morning coffee—not babysit individual agents.
 
-**Document status (2026-11-02; monorepo & Paseo control-plane update):** This README separates **historically verified functionality** from the current architecture. **Paseo (@getpaseo/cli + Desktop App) on miniwin is the active agent-session and Git worktree control plane (bound to Tailscale 100.96.121.73:6767 with password auth)**, not an accepted production dependency. The previous GitHub Issues/Projects + Paseo proposal is **superseded and on hold**; do not implement it without a new owner decision. GitHub remains the Git/PR host, not the chosen Kanban. Legacy `LLM_Tasks/` and `LLM_Results/` queues and the legacy Codex Scheduled Task have been **retired and deleted by owner decision** to eliminate dual-writer risks. Historical evaluation traces have been moved to `archive/overnight/`. The codebase is structured as a clean modular monorepo (`pyproject.toml`, `src/vibesetup/`, `adapters/`, `config/`). Actual runtime state and acceptance evidence take precedence over this document.
+**Document status (2026-11-04 routing update; control-plane snapshot dated 2026-11-02):** This README separates **historically verified functionality** from the current architecture. **Paseo (@getpaseo/cli + Desktop App) on miniwin is the active agent-session and Git worktree control plane (bound to Tailscale 100.96.121.73:6767 with password auth)**, not an accepted production dependency. The previous GitHub Issues/Projects + Paseo proposal is **superseded and on hold**; do not implement it without a new owner decision. GitHub remains the Git/PR host, not the chosen Kanban. Legacy `LLM_Tasks/` and `LLM_Results/` queues and the legacy Codex Scheduled Task have been **retired and deleted by owner decision** to eliminate dual-writer risks. Historical evaluation traces have been moved to `archive/overnight/`. The codebase is structured as a clean modular monorepo (`pyproject.toml`, `src/vibesetup/`, `adapters/`, `config/`). Actual runtime state and acceptance evidence take precedence over this document.
 
 ## Product principles
 
@@ -13,13 +15,13 @@
 3. **Production-quality private operations.** Design and verify security, identity, isolation, observability, recovery, upgrades and rollback. VibeSetup is not intended for public hosting, but should be reliable enough for family use.
 4. **Human activity has priority.** Coding work opportunistically uses idle resources. Gaming, interactive Mac use, image creation and video production take precedence over background workers. No available resource is a *wait*, not a failure.
 5. **Autonomy with accountability.** Authorized agents can make small, atomic commits, run tests, deploy routine changes and recover or roll back safely. Preserve exact ownership, execution evidence, rollback procedures and a readable morning report.
-6. **Local-first inference with tiered cloud failover.** Operations prioritize local models (`vibe-fast` on miniwin and `vibe-deep` on mac-llm). When local inference is occupied or exceeds context ceilings, LiteLLM routes failover through approved cloud models: first Gemini 3.8 Flash, then Gemini 4 Argon. Unapproved external cloud providers remain denied. All cloud usage enforces monotonic timeout envelopes and rate/spending bounds.
+6. **Local default with convenience-first managed failover.** miniwin is the sole model gateway. Default coding requests use local Qwen (`vibe-fast`), then subscription-backed Sol Medium, Gemini Flash and Gemini Argon when needed. Mac hosts are gateway clients. Sonar research uses a separate Tavily basic → Sol High workflow. Only the approved providers and existing spending limits are allowed.
 7. **Single task authority after acceptance.** Pilot **Paseo** as the one private Kanban, task store, workflow and agent/session controller. When—and only when—its migration, export, restart, permissions and overnight tests pass, Paseo becomes the sole active task-state authority. Preserve task IDs, repo/PR links and protected evidence in a portable mapping. Do not run the legacy queue, GitHub Projects, Paseo or a custom VibeSetup task board as a second active scheduler. GitHub Issues may be linked when useful but do not own Kanban status.
-8. **Bootstrap before autonomy.** The owner may explicitly authorize a named existing cloud subscription for a bounded **manual Paseo setup/CLI test**. That is **not** an ongoing cloud allowance or permission for agents to spawn paid subagents. No unattended cloud inference until an enforceable, per-task authorization boundary has been independently tested.
+8. **Bootstrap before autonomy.** Unattended workers still require verified ownership, isolation, testing and per-task execution authorization. The approved gateway fallback policy governs inference requests; it does not authorize additional paid providers, unreviewed privileges or unattended worker launches.
 
 ## What success looks like
 
-You create or move cards in **Paseo's central, labeled board** for VibeSetup, ForeverAlts and future repositories. Moving an eligible card to an execution step auto-starts the selected agent in a controlled worktree; review steps remain human-gated. Paseo should coordinate supported Codex CLI, Claude Code CLI, Kimi CLI, OpenCode and Antigravity adapters on **miniwin**, with local and expressly authorized cloud models. The Mac is primarily a model/SSH endpoint and optional future coding host, not a dependency of the first pilot. Scheduled local-only overnight work should continue without an open laptop, leaving recoverable task history, repo/PR links and a morning **review / keep / revert** summary. These are acceptance targets—not claims of working deployment.
+You create or move cards in **Paseo's central, labeled board** for VibeSetup, ForeverAlts and future repositories. Moving an eligible card to an execution step auto-starts the selected agent in a controlled worktree; review steps remain human-gated. Paseo should coordinate supported Codex CLI, Claude Code CLI, Kimi CLI, OpenCode and Antigravity adapters on **miniwin**, with local and expressly authorized cloud models. The Mac is a client of miniwin and an optional coding host; Mac model serving is retired. Scheduled authorized overnight work should continue without an open laptop, leaving recoverable task history, repo/PR links and a morning **review / keep / revert** summary. These are acceptance targets—not claims of working deployment.
 
 The platform also continues to provide enjoyable local **images** and, later, **on-demand video**. Research is optional and lower priority. A family member can use chat and image generation without acquiring infrastructure privileges.
 
@@ -33,8 +35,11 @@ Measure success in **independently accepted useful work**, not the number of ser
 
 ```text
 vibesetup/
-  pyproject.toml               # Single build/package definition
-  src/vibesetup/               # Core Python modules and cross-platform logic
+  go.mod                       # Go module for new tooling
+  cmd/                         # Go commands, including vibe-research
+  internal/                    # Go libraries
+  pyproject.toml               # Existing Python package/compatibility tooling
+  src/vibesetup/               # Existing Python modules; migration to Go in progress
     tools/                     # Unified CLI utilities (sync, search, notify)
   adapters/                    # Lightweight OS-specific runners & wrappers
     os-windows/                # Windows PowerShell & CMD shims, Task Scheduler hooks
@@ -52,14 +57,14 @@ vibesetup/
 | Component capability | Function | Example placement (not hardcoded) |
 |---|---|---|
 | `node-agent` | Identity, enrollment, heartbeat, resource status, local pause/resume, bounded work execution | Every enrolled worker node |
-| `inference` | Load/serve configured local model, report available context and health | miniwin and/or mac-llm |
+| `inference` | Load/serve configured local model, report available context and health | miniwin; Mac hosts are clients |
 | `work-executor` | Enforce VibeSetup authorization/resource policy on approved Paseo-run or manually approved local work | miniwin first; other nodes only after acceptance |
 | `coordination` (future/conditional) | Resource admission, bounded dispatch attempts and recovery where Paseo cannot enforce required policy; **never a second task queue or scheduler** | One authorized coordinator if evidence requires it |
 | `paseo-integration` | Narrow documented task/workflow/automation/session references, Git/PR evidence and policy hooks; Paseo is the candidate board authority | Owner-only Paseo backend on miniwin |
 | `github-link-adapter` (optional) | Link repository Issues/PRs and safe commit/CI evidence; **not** GitHub Projects Kanban writeback | Scoped repository permissions only |
 | `agent-runner-adapter` (fallback) | Minimal direct local OpenCode fixture runner, inactive during Paseo ownership; not a competing scheduler | Explicit supervised recovery tests only |
 | `media` | Image/ComfyUI workflows, model lifecycle and GPU reservations | Node with compatible GPU/software |
-| `research` | Optional local research service | Enabled where appropriate |
+| `research` | Sonar web research; Tavily basic → Sol High fallback | Windows/Mac workflow clients through miniwin |
 | `operations` | Health, updates, backup/restore, telemetry and recovery | According to profile and trust policy |
 
 **Logical coordination is not a privileged species of node.** Before cutover, the existing legacy task records retain their current operational status; after acceptance, Paseo owns durable tasks, workflows and sessions. A VibeSetup execution claim is a *policy lock/receipt*, never a second authoritative task status. If a resource-aware coordinator proves necessary, start with one active coordinator, idempotent dispatch keys and crash-safe locks; prevent it and the legacy worker from scheduling the same work. Controlled failover is a future requirement, not achieved high availability.
@@ -83,7 +88,7 @@ node:
   management_origin_eligible: true
 ```
 
-The same software and schema would configure `mac-llm` with a different inference backend and media profile. A future RTX 3080 PC could enable only `node_agent`, `inference` and `work_executor`; no forked lightweight-node codebase is allowed. Node identity, operator authorization and installed privileges are separate concepts—an `id` or boolean in an editable file must not grant administrative authority by itself.
+The Mac profile disables model serving and enables client components; it uses the same codebase. A future RTX 3080 PC could enable only `node_agent`, `inference` and `work_executor`; no forked lightweight-node codebase is allowed. Node identity, operator authorization and installed privileges are separate concepts—an `id` or boolean in an editable file must not grant administrative authority by itself.
 
 ### Northbound, east–west and southbound boundaries
 
@@ -137,7 +142,7 @@ Keep secrets, private prompts, private host/network details and raw logs out of 
 3. **Drag-to-work and review:** one synthetic card moved to `Running` should start **one** designated worktree agent; a human Review gate stops unsafe continuation. Exercise duplicate card/step events, retries, agent crashes, changed branches and conflicting edits; preserve failed outcomes as evidence.
 4. **True scheduled overnight work:** test Paseo's workspace cron automation using a supported **Worktree/structured agent profile**, explicit repository and base branch, max concurrency **1**, no fallback provider and a review step. The desired **00:20 overnight start and every-five-hour cadence** are candidate schedules, subject to confirming timezone, task intent and non-overlap. Prove actual unattended firing, timestamp/timezone accuracy, backlog/concurrency behavior, bounded retry and clear `skipped` or `failed` receipts. Test outage during schedule, restart, interrupted shell work, unknown result, duplicate prevention, and morning recovery. Do not assume that every missed firing is backfilled or that a run marked triggered has completed useful work.
 5. **Protected phone/remote oversight:** Paseo provides browser/mobile UI, but its backend documentation warns that a default network listener may be `0.0.0.0` with authentication off. Begin localhost-only. Verify exact bind/authentication/TLS and user/device admission before any owner-only Tailscale exposure, with denial tests for family clients and public/LAN routes. Do not change Tailscale ACLs/grants, SSH access or firewall rules without explicit owner approval of the exact diff; Tailscale membership by itself is not application authorization.
-6. **Mac remains optional:** miniwin can run CLI agents while the owner operates from the Mac via approved SSH and can use Mac-hosted local inference through existing authorized paths. Coding directly on the Mac is optional later. Paseo can use SSH remote executors where supported, but **native Windows is not a supported remote SSH executor destination**; this does not block a miniwin-hosted pilot. Any later Mac executor trial must prove model availability, SSH policy, worktree paths and resource priority without interrupting inference.
+6. **Mac remains optional:** miniwin can run CLI agents while the owner operates from the Mac via approved SSH. Mac CLI clients use miniwin's gateway; Mac model serving is retired. Coding execution directly on the Mac is an optional, separately accepted capability. Paseo can use SSH remote executors where supported, but **native Windows is not a supported remote SSH executor destination**; this does not block a miniwin-hosted pilot. Any later Mac executor trial must prove gateway access, SSH policy, worktree paths and resource priority without interrupting interactive work.
 7. **Failure and exit:** export Paseo workflow/automation definitions and task/evidence mappings, back up its durable state, prove restore/upgrade and clean uninstall. A failed pilot leaves legacy task/results untouched and GitHub repository/PR history intact. Document PASS/PARTIAL/NO-GO before promoting the new task owner.
 
 ### Scoped bootstrap, credentials and autonomy
@@ -157,7 +162,7 @@ Paseo runs agents with the executable paths and credentials accessible to its ba
 
 An enrolled node reports capability, eligibility and resource state, not intrusive details about the person using it. The central scheduler must respect local controls and interactive workloads.
 
-- If miniwin is gaming or generating media, prefer to **wait** until it is safely idle. Mac coding execution is an optional, separately accepted future fallback; do not interrupt Mac inference or interactive use to keep a queue moving. If no permitted capable node is free, **wait**.
+- If miniwin is gaming or generating media, prefer to **wait** until it is safely idle. Mac coding execution is an optional, separately accepted future fallback; do not interrupt Mac interactive use to keep a queue moving. If no permitted capable node is free, **wait**.
 - Distinguish `WAITING_RESOURCES` (no attempt used) from `RETRY_SCHEDULED` (bounded transient error), `BLOCKED` (needs human/policy resolution), and `FAILED` (genuine execution failure).
 - Use configurable jittered backoff, e.g. 5 → 15 → 30 → 60 minutes, with capacity-change event wakeups. A long occupied period cannot flood logs, restart models repeatedly or fail the whole queue.
 - Provide **manual availability release / recheck now** from board and local tray agent. That notifies the scheduler to re-evaluate promptly; it does not override real GPU/memory constraints or a user's local pause.
@@ -173,37 +178,38 @@ A production-quality execution system needs ownership leases, crash recovery, de
 
 **Morning coffee summary:** per-project tasks completed, commits and diffs, tests and independent validation, deployed versus unmerged status, recovered/failed attempts, resource waits, approval requests, cloud calls/expenses, and supported one-action review/keep/revert operations with a clear blast radius.
 
-## Cloud and spending policy: local-first with tiered failover
+## Model routing and provider spending
 
-**Local inference is primary.** Background coding tasks and agent workflows first attempt local GPU and Apple Silicon execution (`vibe-fast` and `vibe-deep`). When local inference is occupied (`503: Local model busy`) or exceeds model context limits, LiteLLM routes failover through approved cloud models:
+miniwin serves the gateway at `http://100.96.121.73:4000/v1` over Tailscale. Windows and Mac clients use the same six primary aliases. Mac model serving and the old `vibe-deep` route are retired.
 
-1. **Local mutual failover:** `vibe-fast` (RTX 5080) $\leftrightarrow$ `vibe-deep` (Mac M2 Pro)
-2. **Cloud Tier 1:** Google Gemini 3.8 Flash (`cloud-gemini-flash`, 90s timeout)
-3. **Cloud Tier 2:** Google Gemini 4 Argon (`cloud-gemini-argon`, 180s timeout)
+| Alias | Backend / role | Example |
+|---|---|---|
+| `vibe-fast` | Local Qwen3 14B; default quick coding | `aichat -m litellm:vibe-fast "Review this"` |
+| `gpt-sol-developer` | ChatGPT subscription Sol Medium; implementation | `codex -p developer` |
+| `gpt-sol-architect` | ChatGPT subscription Sol High; architecture/review | `codex -p architect` |
+| `gemini-developer` | OpenRouter Gemini Flash | `aichat -m litellm:gemini-developer "Review this"` |
+| `gemini-architect` | OpenRouter Gemini Argon | `aichat -m litellm:gemini-architect "Review this design"` |
+| `vibe-research` | OpenRouter standard Sonar; native web search | `vibe-research "Research this topic"` |
 
-Unapproved third-party cloud routes remain denied.
+Default coding fallback is **Qwen → subscription Sol Medium → Gemini Flash → Gemini Argon**. Sol High requests can fall back to Sol Medium, Flash and Argon. Flash can fall back to Argon; Argon is terminal. Astra, local Nomic embeddings and existing compatibility aliases remain available. No additional paid provider is enabled on exhaustion.
 
-| Route | Policy & Failover Behavior |
-|---|---|
-| Local authorized models (`vibe-fast`, `vibe-deep`) | **Primary**, subject to resource policy and 15s lease backoff |
-| Gemini 3.8 Flash (`cloud-gemini-flash`) | **Tier 1 Failover**, 90s timeout, auto-notification on route |
-| Gemini 4 Argon (`cloud-gemini-argon`) | **Tier 2 Failover**, 180s timeout, deeper reasoning failover |
-| Unapproved external routes | **Denied** |
+The `vibe-research` command orchestrates **Sonar → Tavily basic search → Sol High** when the primary request fails, lacks sources or needs an explicit quality retry. A direct model call such as `aichat -m litellm:vibe-research` uses Sonar alone. Successful sourced Sonar answers do not trigger redundant Tavily searches. To retry an inadequate answer, use `vibe-research --fallback-reason "Evidence was stale" "Original question"`. Check important cited claims; URL syntax checks do not corroborate page content.
 
-### Harmonized timeout hierarchy & Anti-DDoS contract
+The existing OpenRouter key has a **$15 monthly cap**, explicitly retained by the owner after deployment inspection corrected the attachment's $10 assumption. ChatGPT routes use the existing subscription. Provider key limits and prepaid balance are distinct from LiteLLM's budget setting; no payment method or auto-topup setting was changed. Credentials stay in private stores or untracked configuration, not this README.
 
-To prevent outer callers (Paseo, OpenCode, MCP bridges, CLI tools) from timing out and spawning cascading retry loops while an inner model or failover is actively generating, timeouts obey a strict monotonic envelope:
+Configured per-route timeouts are local Qwen 45s, Sol Medium 180s, Sol High 300s, Gemini Flash 90s and Gemini Argon 180s. The gateway request timeout is 540s; common CLI wrappers allow 600s. The research command has its own 540s overall bound. These are configured limits, not a latency guarantee. The router uses zero configured retries, `allowed_fails: 1` and `cooldown_time: 60`. Resource waits never authorize evicting production models.
 
-$$\text{Caller Timeout (600s)} > \text{Gateway vibe-deep (360s)} > \text{Dispatcher Sock Read (260s)} > \text{Cold Swap (180s)} > \text{Busy Lease Wait (15s)}$$
-$$\text{Caller Timeout (600s)} > \text{Gateway Argon (180s)} > \text{Gateway Flash (90s)}$$
+Live routing, Mac access, Sonar and Tavily/Sol High acceptance are recorded in the [deployment report](docs/migrations/2026-11-04-miniwin-routing-deployment.md), including native-client limits, spending observations and rollback. GUI acceptance is not inferred from a successful gateway call.
 
-LiteLLM router uses `allowed_fails: 3` and `cooldown_time: 15s`, allowing transient busy 503s to fail over immediately without blacklisting local hardware. Paseo agent profiles enforce `cooldown_sec: 30` and `failure_threshold: 3` auto-pausing.
+### Cheatsheet
+
+**Super + <** (Windows key + <) opens the single supported cheatsheet: the native AutoHotkey HUD. Press the shortcut again or Escape to close it. It shows desktop shortcuts, the six model roles and the current fallback order. Its source is [komorebi.ahk](templates/configs/komorebi/komorebi.ahk). The duplicate terminal/browser cheatsheet and its launchers have been retired; there is no separate `cheatsheet --gui` view to keep synchronized.
 
 ## Creative and research services
 
 - **Images:** The owner reports working image generation in Open WebUI. Preserve that experience and its shared family output path. Separate VibeSetup image-API admission was previously accepted in a *closed* state; reconcile exact generation paths before changing either. Do not equate successful health checks with enabled/authorized image generation.
 - **Video:** On-demand ComfyUI video model load when the owner asks. Safely park competing coding workloads, load the selected model, and restore eligible workers after completion. Video generation itself has not been accepted.
-- **Research:** Optional, low priority; local by default. Any cloud model or external data disclosure requires task-specific permission.
+- **Research:** Sonar web research through the approved OpenRouter route; Tavily basic → subscription Sol High on failure or inadequate evidence. Use the workflow command above and preserve source links and uncertainty.
 
 ## Acceptance targets: private production quality
 
@@ -217,7 +223,7 @@ Engineering readiness is not the same as public launch or a requirement for full
 
 **Release in stages:** (a) one reliable supervised local worker; (b) durable project aggregation and protected multi-user WebUI; (c) tested idle scheduling/self-healing and two-node failover; (d) bounded unattended deploy/rollback; (e) optional third-node tray and video. Family access should not be enabled until the relevant security acceptance passes.
 
-## Verified snapshot and current constraints
+## Historical acceptance snapshot and current constraints
 
 Historical reports establish working bounded OpenCode tools/feedback, local authenticated inference, gateway/MCP acceptance, and the **Phase 3A contained image API** with generation admission closed. The owner reports a functioning separate Open WebUI image workflow. The Mac 30B model produced a Metal out-of-memory error during an OpenCode run. The local worker queue still has documented claim/liveness/retry/result-persistence defects and is **not accepted for unattended/concurrent use**. A newer acceptance document records a partial architecture ledger of **36 PASS / 7 BLOCKED** at its dated scope audit; that is not a fresh runtime probe or a declaration of overall production GO. Never overwrite older evidence or assume a planned feature works simply because it appears here.
 
@@ -225,4 +231,4 @@ Refer to [Architecture](ARCHITECTURE.md), [Operations](OPERATIONS.md), [Status](
 
 ## Next practical milestone
 
-First: preserve checkpoints and record the **Paseo-first conditional pilot ADR**, explicitly superseding the earlier GitHub Projects + Paseo handoff. Inventory the real miniwin service/CLI state without changing it. Pin a Paseo Windows build, install **only after scoped owner approval**, keep its owner-only backend localhost-only, and create three synthetic fixture cards. Prove move-to-`Running` auto-start, isolated worktrees and the actual installed **Codex, Claude Code, Kimi, OpenCode and Antigravity** adapter paths. Start with verified local-only OpenCode; test a cloud-capable CLI only with a separately recorded manual grant. **Before claiming reliable overnight autonomy**, prove native Windows lifecycle/supervision, an actual worktree cron run, restarts, missed/duplicate run behavior, single ownership, safe retry, no-cloud enforcement and morning evidence; proposed 00:20 and five-hour schedules remain disabled until accepted. Next: review controlled phone/Tailscale access (no implicit firewall/ACL changes), add cross-repo review/PR linkage, and optionally test Mac execution later. Legacy Markdown task queues have been retired. In parallel, implement **enforceable principal/node/task authorization** before family or unattended privileged operations. Retain existing model/media routes and rollback safeguards.
+First: preserve checkpoints and record the **Paseo-first conditional pilot ADR**, explicitly superseding the earlier GitHub Projects + Paseo handoff. Inventory the real miniwin service/CLI state without changing it. Pin a Paseo Windows build, install **only after scoped owner approval**, keep its owner-only backend localhost-only, and create three synthetic fixture cards. Prove move-to-`Running` auto-start, isolated worktrees and the actual installed **Codex, Claude Code, Kimi, OpenCode and Antigravity** adapter paths. Use the approved gateway routes for bounded manual CLI tests; unattended execution still requires its separate acceptance gates. **Before claiming reliable overnight autonomy**, prove native Windows lifecycle/supervision, an actual worktree cron run, restarts, missed/duplicate run behavior, single ownership, safe retry, no-cloud enforcement and morning evidence; proposed 00:20 and five-hour schedules remain disabled until accepted. Next: review controlled phone/Tailscale access (no implicit firewall/ACL changes), add cross-repo review/PR linkage, and optionally test Mac execution later. Legacy Markdown task queues have been retired. In parallel, implement **enforceable principal/node/task authorization** before family or unattended privileged operations. Retain existing model/media routes and rollback safeguards.

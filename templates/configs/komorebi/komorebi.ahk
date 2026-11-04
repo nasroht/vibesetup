@@ -397,6 +397,20 @@ ToggleHUD(*) {
     HUD_Gui.SetFont("s9 cCDD6F4", "Cascadia Code")
     HUD_Gui.Add("Text", "w700 Center", "Win + A: EarTrumpet mixer flyout    •    Win + Ctrl + A: Toggle Headphones/Speakers")
 
+    ; One model guide, in the same HUD as the desktop shortcuts.
+    HUD_Gui.SetFont("s10 bold c89b4fa", "Cascadia Code")
+    HUD_Gui.Add("Text", "xs Section w340", "`n⚡ LOCAL & SUBSCRIPTION MODELS")
+    HUD_Gui.SetFont("s9 cCDD6F4", "Cascadia Code")
+    HUD_Gui.Add("Text", "w340", "vibe-fast          Qwen3 14B (local)`ngpt-sol-developer  Sol Medium (subscription)`ngpt-sol-architect  Sol High (subscription)`nLocal Qwen: 24,576-token context")
+
+    HUD_Gui.SetFont("s10 bold ccba6f7", "Cascadia Code")
+    HUD_Gui.Add("Text", "ys w340", "`n🌐 CLOUD & RESEARCH MODELS")
+    HUD_Gui.SetFont("s9 cCDD6F4", "Cascadia Code")
+    HUD_Gui.Add("Text", "w340", "gemini-developer   Gemini Flash (OpenRouter)`ngemini-architect   Gemini Argon (OpenRouter)`nvibe-research      Sonar native web search`nResearch fallback: Tavily basic → Sol High")
+
+    HUD_Gui.SetFont("s9 cA6ADC8", "Cascadia Code")
+    HUD_Gui.Add("Text", "xs w700 Center", "`nDefault: Qwen → Sol Medium → Gemini Flash → Gemini Argon`nminiwin gateway: 100.96.121.73:4000 • Mac is a client • OpenRouter cap: $15/month`nCoding: codex -p developer / codex -p architect • Research: vibe-research <topic>")
+
     HUD_Gui.OnEvent("Escape", (*) => ToggleHUD())
     HUD_Gui.Show("Center AutoSize")
 }

@@ -1,6 +1,6 @@
 {
   "liteLLM": {
-    "baseUrl": "http://localhost:4000/v1"
+    "baseUrl": "http://miniwin:4000/v1"
   },
   "worktree": {
     "basePath": "~/workspace",

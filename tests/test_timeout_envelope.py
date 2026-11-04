@@ -11,7 +11,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 
 def _parse_gateway_models(text: str) -> dict[str, dict[str, int | None]]:
     models: dict[str, dict[str, int | None]] = {}
-    for block in re.split(r"\n\s*-\s*model_name:\s*", text)[1:]:
+    for block in re.split(r"\n\s*-\s*model_name:\s*", text.split("\ngeneral_settings:")[0])[1:]:
         lines = block.strip().splitlines()
         name = lines[0].strip()
         timeout_m = re.search(r"(?<!stream_)timeout:\s*(\d+)", block)
@@ -54,11 +54,11 @@ class TestTimeoutEnvelope(unittest.TestCase):
 
         allowed_fails_m = re.search(r"allowed_fails:\s*(\d+)", self.gateway_text)
         self.assertIsNotNone(allowed_fails_m)
-        self.assertEqual(int(allowed_fails_m.group(1)), 3)
+        self.assertEqual(int(allowed_fails_m.group(1)), 1)
 
         cooldown_m = re.search(r"cooldown_time:\s*(\d+)", self.gateway_text)
         self.assertIsNotNone(cooldown_m)
-        self.assertEqual(int(cooldown_m.group(1)), 15)
+        self.assertEqual(int(cooldown_m.group(1)), 60)
 
         self.assertIn("gpt-sol-developer", models)
         self.assertIn("gpt-sol-architect", models)
@@ -67,46 +67,30 @@ class TestTimeoutEnvelope(unittest.TestCase):
         self.assertIn("gemini-architect", models)
 
         fallbacks = _parse_router_fallbacks(self.gateway_text)
-        self.assertEqual(fallbacks["vibe-fast"], ["vibe-deep", "gemini-developer", "gpt-sol-developer", "gemini-architect"])
-        self.assertEqual(fallbacks["vibe-deep"], ["gemini-developer", "gpt-sol-developer", "gemini-architect"])
-        self.assertEqual(fallbacks["vibe-research"], ["gemini-developer", "gpt-sol-developer", "gemini-architect"])
-        self.assertEqual(fallbacks["gemini-developer"], ["gpt-sol-developer", "gemini-architect"])
-        self.assertEqual(fallbacks["gpt-sol-developer"], ["gemini-architect"])
+        self.assertEqual(fallbacks["vibe-fast"], ["gpt-sol-developer", "gemini-developer", "gemini-architect"])
+        self.assertNotIn("vibe-deep", models)
+        self.assertIn("vibe-research", models)
+        self.assertNotIn("vibe-research", fallbacks)
+        self.assertEqual(fallbacks["gemini-developer"], ["gemini-architect"])
+        self.assertEqual(fallbacks["gpt-sol-developer"], ["gemini-developer", "gemini-architect"])
+        def visit(node, path):
+            self.assertNotIn(node, path, "Fallback cycle: " + str(path + [node]))
+            for target in fallbacks.get(node, []):
+                self.assertIn(target, models)
+                visit(target, path + [node])
+        for node in fallbacks:
+            visit(node, [])
 
     def test_monotonic_timeout_hierarchy(self):
-        opencode_timeout_sec = self.opencode_cfg["provider"]["litellm"]["options"]["timeout"] / 1000
-        self.assertEqual(opencode_timeout_sec, 600)
-
+        caller = self.opencode_cfg["provider"]["litellm"]["options"]["timeout"] / 1000
         models = _parse_gateway_models(self.gateway_text)
-        gateway_deep_timeout = models["vibe-deep"]["timeout"]
-        gateway_deep_stream = models["vibe-deep"]["stream_timeout"]
-        gateway_argon_timeout = models["cloud-gemini-argon"]["timeout"]
-        gateway_flash_timeout = models["cloud-gemini-flash"]["timeout"]
-
-        lease_match = re.search(r"LEASE_ACQUIRE_TIMEOUT\s*=\s*(\d+)", self.dispatcher_py)
-        self.assertIsNotNone(lease_match)
-        lease_timeout = int(lease_match.group(1))
-
-        sock_match = re.search(r"UPSTREAM_SOCK_READ_TIMEOUT\s*=\s*(\d+)", self.dispatcher_py)
-        self.assertIsNotNone(sock_match)
-        sock_timeout = int(sock_match.group(1))
-
-        # Monotonicity checks:
-        # 1. Caller timeout (600s) > Gateway vibe-deep timeout (360s)
-        self.assertGreater(opencode_timeout_sec, gateway_deep_timeout)
-        # 2. Gateway vibe-deep timeout (360s) > Gateway stream timeout (270s)
-        self.assertGreater(gateway_deep_timeout, gateway_deep_stream)
-        # 3. Gateway stream timeout (270s) > Dispatcher socket read timeout (260s)
-        self.assertGreater(gateway_deep_stream, sock_timeout)
-        # 4. Dispatcher socket read timeout (260s) > Cold JIT swap timeout (180s)
-        self.assertGreater(sock_timeout, 180)
-        # 5. Cold swap (180s) > Busy lease wait (15s)
-        self.assertGreater(180, lease_timeout)
-        self.assertEqual(lease_timeout, 15)
-
-        # Cloud hierarchy checks:
-        self.assertGreater(opencode_timeout_sec, gateway_argon_timeout)
-        self.assertGreater(gateway_argon_timeout, gateway_flash_timeout)
+        gateway_timeout = int(re.search(r"request_timeout:\s*(\d+)", self.gateway_text).group(1))
+        self.assertGreater(caller, gateway_timeout)
+        for alias, values in models.items():
+            if values["timeout"] is not None:
+                self.assertGreater(gateway_timeout, values["timeout"], alias)
+            if values["stream_timeout"] is not None:
+                self.assertGreater(values["timeout"], values["stream_timeout"], alias)
 
 
 if __name__ == "__main__":

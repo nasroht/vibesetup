@@ -1,18 +1,17 @@
 <#
 .SYNOPSIS
-    Query VibeSetup mesh models (local fast, local deep, cloud argon, cloud flash).
+    Query VibeSetup mesh models (local fast, Sonar research, subscription and cloud models).
 
 .DESCRIPTION
     Wraps the unified mesh gateway to dispatch prompts, code, and files to:
       - fast    / vibe-fast           (Local RTX 5080 14B on miniwin)
-      - deep    / vibe-deep           (Local M2 Pro 30B MoE on mac-llm)
-      - research / vibe-research      (Local Deep Research on mac-llm)
+      - research / vibe-research      (Sonar web research via OpenRouter)
       - argon   / cloud-gemini-argon  (Google Gemini 4 Argon - Heavy reasoning)
       - flash   / cloud-gemini-flash  (Google Gemini 3.8 Flash - Fast cloud)
 
 .EXAMPLE
     .\scripts\Ask-Model.ps1 -Model fast "What is 7 * 8?"
-    .\scripts\Ask-Model.ps1 -Model deep -InputFile .\scripts\vibe-server.py "Review for edge cases"
+    .\scripts\Ask-Model.ps1 -Model flash -InputFile .\scripts\vibe-server.py "Review for edge cases"
     Get-Content .\spec.md | .\scripts\Ask-Model.ps1 -Model argon "Draft the initial ADR" -OutputFile .\docs\adr\draft.md
 #>
 
@@ -22,7 +21,7 @@ param(
     [string[]]$Prompt,
 
     [Parameter(Mandatory = $false)]
-    [ValidateSet("fast", "vibe-fast", "14b", "miniwin", "gpt-4o", "gpt-4o-mini", "deep", "vibe-deep", "30b", "mac", "argon", "gemini-argon", "cloud-gemini-argon", "flash", "gemini-flash", "cloud", "gemini", "cloud-gemini-flash", "research", "vibe-research")]
+    [ValidateSet("fast", "vibe-fast", "14b", "miniwin", "gpt-4o", "gpt-4o-mini", "argon", "gemini-argon", "cloud-gemini-argon", "flash", "gemini-flash", "cloud", "gemini", "cloud-gemini-flash", "research", "vibe-research", "gpt-sol-developer", "gpt-sol-architect", "gemini-developer", "gemini-architect", "gpt-astra-specialist")]
     [string]$Model = "fast",
 
     [Parameter(Mandatory = $false)]
@@ -77,15 +76,13 @@ end {
     }
 
     if ([string]::IsNullOrWhiteSpace($promptText) -and [string]::IsNullOrWhiteSpace($InputFile)) {
-        Write-Error "No prompt or input file provided. Usage: Ask-Model.ps1 [-Model fast|deep|argon|flash] 'Prompt...'"
+        Write-Error "No prompt or input file provided. Usage: Ask-Model.ps1 [-Model fast|research|argon|flash] 'Prompt...'"
         return
     }
 
     $color = switch -Wildcard ($Model) {
         "*fast*" { "Green" }
         "*14b*" { "Green" }
-        "*deep*" { "Cyan" }
-        "*30b*" { "Cyan" }
         "*argon*" { "Magenta" }
         "*flash*" { "Yellow" }
         default { "White" }

@@ -13,27 +13,20 @@
       "npm": "@ai-sdk/openai-compatible",
       "name": "Sovereign LiteLLM Gateway",
       "options": {
-        "baseURL": "http://100.105.134.125:4000/v1",
-        "apiKey": "litellm-local",
+        "baseURL": "http://100.96.121.73:4000/v1",
+        "apiKey": "{file:~/.config/vibesetup/litellm.key}",
         "timeout": 600000
       },
       "models": {
-        "vibe-deep": {
-          "name": "vibe-deep (Mac 14B MLX 32k -> Gemini)",
-          "limit": {
-            "context": 32768,
-            "output": 4096
-          }
-        },
         "vibe-fast": {
-          "name": "vibe-fast (Win 14B -> Mac 14B -> Gemini)",
+          "name": "vibe-fast (Win 14B -> Sol Medium -> Gemini)",
           "limit": {
             "context": 24576,
             "output": 4096
           }
         },
         "vibe-research": {
-          "name": "vibe-research (BigBang-v1 Deep Research -> Gemini)"
+          "name": "vibe-research (Sonar web research)"
         },
         "gpt-sol-developer": {
           "name": "gpt-sol-developer (GPT-6.1 Sol Medium - ChatGPT Sub)"
@@ -59,7 +52,7 @@
       }
     }
   },
-  "model": "litellm/vibe-deep",
+  "model": "litellm/vibe-fast",
   "small_model": "litellm/vibe-fast",
   "tools": {
     "execute": true

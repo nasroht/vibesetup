@@ -8,15 +8,17 @@ model: litellm:vibe-fast
 clients:
   - type: openai-compatible
     name: litellm
-    api_base: http://100.105.134.125:4000/v1
-    api_key: litellm-local
+    api_base: http://100.96.121.73:4000/v1
     models:
       - name: vibe-fast
         max_input_tokens: 24576
-      - name: vibe-deep
-        max_input_tokens: 32768
       - name: vibe-research
-        max_input_tokens: 32768
+      - name: gpt-sol-developer
+      - name: gpt-sol-architect
+      - name: gpt-astra-specialist
+      - name: gemini-developer
+      - name: gemini-architect
+      - name: cloud-gemini-argon
       - name: cloud-gemini-flash
         max_input_tokens: 1000000
 

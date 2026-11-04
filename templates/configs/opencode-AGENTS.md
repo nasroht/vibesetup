@@ -4,11 +4,13 @@ Applies to Antigravity, OpenCode, Paseo, and Codex sessions started under this u
 
 ## The Decision Matrix (Task Fit & Inference Tiering)
 
-Inference is governed by **Local-First with Managed Cloud Failover**. Compute eligibility is ordered strictly by cost and privacy: choose the first suitable tier, and never silently escalate cost or data exposure.
+Automatic fallback is authorized for the approved routes: local Qwen -> subscription-backed Sol Medium -> Gemini Flash -> Gemini Argon. Mac hosts are clients of miniwin; do not restore Mac model serving. Sonar research uses workflow-level Tavily -> Sol High fallback. Existing provider spending limits remain in force.
+
+Inference is governed by **Local Default with Convenience-First Managed Failover**. Default to the local tier, then use the approved subscription and managed cloud fallbacks when necessary; never activate an additional paid provider silently.
 
 | Tier | Route | Target Engines | Intended Workloads | Metered Cost |
 | :--- | :--- | :--- | :--- | :--- |
-| **1. Local Silicon** | `vibe-fast` (miniwin RTX 5080)<br>`vibe-deep` (mac-llm M2 Pro) | LM Studio / MLX / llama.cpp | • Code scaffolding, refactoring, formatting<br>• Unit test generation & syntax fixing<br>• Large-context codebase analysis & documentation crunching | **$0.00**<br>(0 API credits) |
+| **1. Local Silicon** | `vibe-fast` (miniwin RTX 5080; sole model gateway) | LM Studio on miniwin | • Code scaffolding, refactoring, formatting<br>• Unit test generation & syntax fixing<br>• Large-context codebase analysis & documentation crunching | **$0.00**<br>(0 API credits) |
 | **2. Subscription Quotas** | `gpt-sol-developer`<br>`gpt-sol-architect`<br>`gpt-astra-specialist` | OpenAI ChatGPT Plus OAuth (`chatgpt/*`) | • High-stakes architectural audits & second opinions<br>• Complex algorithmic reasoning & edge-case review<br>• Cross-model family validation | **$0.00**<br>(Flat subscription) |
 | **3. Managed Cloud Fallback** | `gemini-developer`<br>`gemini-architect` | Google Gemini 3.8 Flash<br>Gemini 4 Argon (OpenRouter) | • Automated failover when local and subscription tiers are busy or exhausted<br>• Hard budget caps enforced by LiteLLM router | **Metered Credits**<br>(Strictly controlled) |
 

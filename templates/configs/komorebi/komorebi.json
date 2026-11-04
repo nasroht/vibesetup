@@ -230,6 +230,16 @@
       "kind": "Exe",
       "id": "steam.exe",
       "matching_strategy": "Equals"
+    },
+    {
+      "kind": "Exe",
+      "id": "Discord.exe",
+      "matching_strategy": "Equals"
+    },
+    {
+      "kind": "Exe",
+      "id": "Spotify.exe",
+      "matching_strategy": "Equals"
     }
   ],
   "monitors": [
@@ -423,5 +433,11 @@
         }
       ]
     }
-  ]
+  ],
+  "animation": {
+    "enabled": true,
+    "style": "EaseOutQuad",
+    "fps": 240,
+    "duration": 140
+  }
 }

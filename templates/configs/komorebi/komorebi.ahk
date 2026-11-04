@@ -92,6 +92,11 @@ HideOSD() {
 }
 
 ShowWorkspaceOSD(activeIdx) {
+    ; Retired in favor of persistent Yasb top status bar
+    return
+}
+
+Old_ShowWorkspaceOSD(activeIdx) {
     global OSD_Gui, WorkspaceNames
     try {
         if (OSD_Gui != "")
@@ -193,7 +198,7 @@ GetWorkspaceForWindow(hwnd) {
     return -1
 }
 
-; Automatically sync Komorebi workspace and move window to its home workspace when activated
+; Automatically sync Komorebi workspace when active window changes (Alt+Tab, link click, or taskbar)
 SyncWorkspaceWithActiveWindow() {
     global CurrentWorkspaceIdx, LastActiveHwnd, LastSwitchedTick
     try {
@@ -213,12 +218,25 @@ SyncWorkspaceWithActiveWindow() {
             LastSwitchedTick := A_TickCount
             if (WinGetMinMax("ahk_id " . hwnd) == -1)
                 WinRestore("ahk_id " . hwnd)
-            Komorebic("move-to-workspace " . targetWs)
-            ShowWorkspaceOSD(targetWs + 1)
+            ; Switch view without re-inserting or re-stacking window containers
+            Komorebic("focus-workspace " . targetWs)
         }
     }
 }
-SetTimer(SyncWorkspaceWithActiveWindow, 80)
+SetTimer(SyncWorkspaceWithActiveWindow, 100)
+
+; Win32 Shell Hook: Event-driven 0ms window activation handling
+try {
+    DllCall("RegisterShellHookWindow", "Ptr", A_ScriptHwnd)
+    ShellHookMsg := DllCall("RegisterWindowMessage", "Str", "SHELLHOOK")
+    OnMessage(ShellHookMsg, ShellEventWatcher)
+}
+
+ShellEventWatcher(wParam, lParam, msg, hwnd) {
+    if (wParam == 4 || wParam == 0x8004) { ; HSHELL_WINDOWACTIVATED / HSHELL_RUDEAPPACTIVATED
+        SyncWorkspaceWithActiveWindow()
+    }
+}
 
 ; Auto-Restore & Auto-Focus on Workspace Switch
 ActivateWorkspaceWindows(idx) {

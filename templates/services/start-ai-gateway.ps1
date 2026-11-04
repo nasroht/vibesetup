@@ -127,6 +127,29 @@ public class $typeName {
     return $null
 }
 
+# Load OPENROUTER_API_KEY securely into ephemeral process environment
+$secureOpenRouter = Get-VibeGatewaySecret -TargetName "OPENROUTER_API_KEY"
+if ($secureOpenRouter) {
+    $env:OPENROUTER_API_KEY = $secureOpenRouter
+    Write-Host "OPENROUTER_API_KEY loaded securely (in-memory only)." -ForegroundColor Green
+} else {
+    # Check secrets.env fallback if exists
+    $secretsEnvPath = "$HOME\.config\vibesetup\secrets.env"
+    if (Test-Path $secretsEnvPath) {
+        $envLines = Get-Content $secretsEnvPath
+        foreach ($line in $envLines) {
+            if ($line -match "^\s*(?:export\s+)?OPENROUTER_API_KEY\s*=\s*(.+)$") {
+                $env:OPENROUTER_API_KEY = $matches[1].Trim().Trim('"').Trim("'")
+                Write-Host "OPENROUTER_API_KEY loaded from ~/.config/vibesetup/secrets.env." -ForegroundColor Green
+                break
+            }
+        }
+    }
+}
+if (-not $env:OPENROUTER_API_KEY) {
+    Write-Warning "OPENROUTER_API_KEY not found in Windows Credential Manager or secrets.env."
+}
+
 # Load GEMINI_API_KEY securely into ephemeral process environment
 $secureKey = Get-VibeGatewaySecret -TargetName "GEMINI_API_KEY"
 if ($secureKey) {

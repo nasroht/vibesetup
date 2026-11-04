@@ -665,12 +665,30 @@ def deploy_configs():
         except OSError:
             pass
 
-    # Deploy canonical OpenCode global policy (AGENTS.md) and agent profiles (.opencode/agents/*.md)
-    src_oc_agents_md = find_template("configs/opencode-AGENTS.md")
-    if os.path.exists(src_oc_agents_md):
+    # Deploy canonical global policy (AGENTS.md) to OpenCode/Paseo, Antigravity, and Codex
+    src_global_agents_md = find_template("configs/global-AGENTS.md")
+    if not os.path.exists(src_global_agents_md):
+        src_global_agents_md = find_template("configs/opencode-AGENTS.md")
+
+    if os.path.exists(src_global_agents_md):
+        # 1. OpenCode & Paseo
         dst_oc_agents_md = os.path.join(opencode_dir, "AGENTS.md")
-        shutil.copy2(src_oc_agents_md, dst_oc_agents_md)
+        shutil.copy2(src_global_agents_md, dst_oc_agents_md)
         print(f"Deployed -> {dst_oc_agents_md}")
+
+        # 2. Antigravity Global
+        gemini_cfg_dir = os.path.join(home, ".gemini", "config")
+        if os.path.isdir(gemini_cfg_dir):
+            dst_gemini_agents = os.path.join(gemini_cfg_dir, "AGENTS.md")
+            shutil.copy2(src_global_agents_md, dst_gemini_agents)
+            print(f"Deployed -> {dst_gemini_agents}")
+
+        # 3. Codex CLI Global
+        codex_cfg_dir = os.path.join(home, ".codex")
+        if os.path.isdir(codex_cfg_dir):
+            dst_codex_agents = os.path.join(codex_cfg_dir, "AGENTS.md")
+            shutil.copy2(src_global_agents_md, dst_codex_agents)
+            print(f"Deployed -> {dst_codex_agents}")
 
     repo_agents_dir = os.path.join(REPO_ROOT, ".opencode", "agents")
     global_agents_dir = os.path.join(opencode_dir, "agents")
@@ -1026,18 +1044,34 @@ def check_drift():
                     if hashlib.sha256(t_fp.read()).hexdigest() != hashlib.sha256(d_fp.read()).hexdigest():
                         drifted.append((name, "CONTENT_DRIFT", tmpl, deployed))
 
-    # Cross-host OpenCode parity checks (AGENTS.md + global agent profiles)
+    # Cross-host global agent policy checks (OpenCode/Paseo, Antigravity, Codex)
+    global_agents_tmpl = find_template("configs/global-AGENTS.md")
+    if not os.path.exists(global_agents_tmpl):
+        global_agents_tmpl = find_template("configs/opencode-AGENTS.md")
+
     oc_dir = os.path.join(home, ".config", "opencode")
-    oc_agents_tmpl = find_template("configs/opencode-AGENTS.md")
-    oc_agents_dep = os.path.join(oc_dir, "AGENTS.md")
-    if os.path.exists(oc_agents_tmpl):
-        checked += 1
-        if not os.path.exists(oc_agents_dep):
-            drifted.append(("opencode/AGENTS.md", "MISSING_ON_HOST", oc_agents_tmpl, oc_agents_dep))
-        else:
-            with open(oc_agents_tmpl, "rb") as t_fp, open(oc_agents_dep, "rb") as d_fp:
-                if hashlib.sha256(t_fp.read().replace(b"\r\n", b"\n")).hexdigest() != hashlib.sha256(d_fp.read().replace(b"\r\n", b"\n")).hexdigest():
-                    drifted.append(("opencode/AGENTS.md", "CONTENT_DRIFT", oc_agents_tmpl, oc_agents_dep))
+    target_global_policies = [
+        ("opencode/AGENTS.md", os.path.join(oc_dir, "AGENTS.md")),
+    ]
+    gemini_cfg_dir = os.path.join(home, ".gemini", "config")
+    if os.path.isdir(gemini_cfg_dir):
+        target_global_policies.append(("gemini/AGENTS.md", os.path.join(gemini_cfg_dir, "AGENTS.md")))
+    codex_cfg_dir = os.path.join(home, ".codex")
+    if os.path.isdir(codex_cfg_dir):
+        target_global_policies.append(("codex/AGENTS.md", os.path.join(codex_cfg_dir, "AGENTS.md")))
+
+    if os.path.exists(global_agents_tmpl):
+        with open(global_agents_tmpl, "rb") as t_fp:
+            tmpl_hash = hashlib.sha256(t_fp.read().replace(b"\r\n", b"\n")).hexdigest()
+        for label, dep_path in target_global_policies:
+            checked += 1
+            if not os.path.exists(dep_path):
+                drifted.append((label, "MISSING_ON_HOST", global_agents_tmpl, dep_path))
+            else:
+                with open(dep_path, "rb") as d_fp:
+                    dep_hash = hashlib.sha256(d_fp.read().replace(b"\r\n", b"\n")).hexdigest()
+                    if tmpl_hash != dep_hash:
+                        drifted.append((label, "CONTENT_DRIFT", global_agents_tmpl, dep_path))
 
     repo_oc_agents = os.path.join(REPO_ROOT, ".opencode", "agents")
     host_oc_agents = os.path.join(oc_dir, "agents")

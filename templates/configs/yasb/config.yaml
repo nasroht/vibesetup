@@ -27,7 +27,7 @@ bars:
 
 widgets:
   komorebi_workspaces:
-    type: "core.widgets.komorebi.workspaces.WorkspaceWidget"
+    type: "komorebi.workspaces.WorkspaceWidget"
     options:
       label_offline: "Komorebi Offline"
       label_workspace_btn: "{name}"
@@ -39,12 +39,12 @@ widgets:
       reverse_scroll_direction: false
 
   komorebi_layout:
-    type: "core.widgets.komorebi.active_layout.ActiveLayoutWidget"
+    type: "komorebi.active_layout.ActiveLayoutWidget"
     options:
       hide_if_offline: true
 
   active_window:
-    type: "core.widgets.yasb.active_window.ActiveWindowWidget"
+    type: "yasb.active_window.ActiveWindowWidget"
     options:
       label: "{win[title]}"
       label_alt: "{win[process][name]}"
@@ -52,32 +52,32 @@ widgets:
       max_length_ellipsis: "..."
 
   gpu:
-    type: "core.widgets.yasb.gpu.GpuWidget"
+    type: "yasb.gpu.GpuWidget"
     options:
       label: "󰢮 {info[utilization]}%"
       label_alt: "󰢮 {info[utilization]}% ({info[mem_used]}MB)"
       update_interval: 2000
 
   cpu:
-    type: "core.widgets.yasb.cpu.CpuWidget"
+    type: "yasb.cpu.CpuWidget"
     options:
       label: " {info[percent]}%"
       update_interval: 2000
 
   memory:
-    type: "core.widgets.yasb.memory.MemoryWidget"
+    type: "yasb.memory.MemoryWidget"
     options:
       label: " {info[percent]}%"
       update_interval: 3000
 
   volume:
-    type: "core.widgets.yasb.volume.VolumeWidget"
+    type: "yasb.volume.VolumeWidget"
     options:
       label: "󰕾 {volume}%"
       label_alt: "󰕾 {volume}%"
 
   clock:
-    type: "core.widgets.yasb.clock.ClockWidget"
+    type: "yasb.clock.ClockWidget"
     options:
-      timezones: ["local"]
-      format: "{%a %d %b  %H:%M}"
+      timezones: ["Europe/Oslo"]
+      label: "{%a %d %b  %H:%M}"

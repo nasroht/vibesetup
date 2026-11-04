@@ -1,5 +1,4 @@
-model = "vibe-deep"
-model_provider = "litellm"
+model = "gpt-6.1-sol"
 model_reasoning_effort = "low"
 
 [tui]
@@ -14,24 +13,23 @@ sandbox = "elevated"
 [projects.'c:\users\nasroht\documents\projects gh\vibesetup']
 trust_level = "trusted"
 
+# Sovereign LiteLLM Gateway Provider
 [model_providers.litellm]
 name = "LiteLLM Gateway"
 base_url = "http://127.0.0.1:4000/v1"
 env_key = "LITELLM_API_KEY"
 wire_api = "responses"
 
-[profiles.fast]
-model = "vibe-fast"
-model_provider = "litellm"
-
+# Profiles to switch to local silicon on demand
 [profiles.deep]
 model = "vibe-deep"
 model_provider = "litellm"
 
-[profiles.cloud]
-model = "gpt-sol-developer"
+[profiles.fast]
+model = "vibe-fast"
 model_provider = "litellm"
 
+# Mesh MCP Tools available to ALL sessions (OpenAI and local alike)
 [mcp_servers.mesh_tools]
 enabled = true
 command = "python"

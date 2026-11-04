@@ -6,6 +6,9 @@ chcp 65001 | Out-Null
 [Console]::InputEncoding  = [System.Text.Encoding]::UTF8
 $OutputEncoding           = [System.Text.Encoding]::UTF8
 
+# Mesh Environment Variables
+$env:LITELLM_API_KEY = "litellm-local"
+
 # 0b. Fastfetch System Banner
 if ($host.Name -eq 'ConsoleHost' -and [Environment]::UserInteractive) {
     if (Get-Command fastfetch -ErrorAction SilentlyContinue) {

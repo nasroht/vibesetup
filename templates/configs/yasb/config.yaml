@@ -42,6 +42,7 @@ widgets:
     type: "komorebi.active_layout.ActiveLayoutWidget"
     options:
       hide_if_offline: true
+      label: "⊞ {layout_name}"
 
   active_window:
     type: "yasb.active_window.ActiveWindowWidget"
@@ -55,7 +56,7 @@ widgets:
     type: "yasb.gpu.GpuWidget"
     options:
       label: "󰢮 {info[utilization]}%"
-      label_alt: "󰢮 {info[utilization]}% ({info[mem_used]}MB)"
+      label_alt: "󰢮 {info[utilization]}% ({info[mem_used]})"
       update_interval: 2000
 
   cpu:
@@ -63,18 +64,21 @@ widgets:
     options:
       label: " {info[percent]}%"
       update_interval: 2000
+      menu:
+        enabled: false
 
   memory:
     type: "yasb.memory.MemoryWidget"
     options:
-      label: " {info[percent]}%"
+      label: " {virtual_mem_percent}%"
+      label_alt: " {virtual_mem_used} / {virtual_mem_total}"
       update_interval: 3000
 
   volume:
     type: "yasb.volume.VolumeWidget"
     options:
-      label: "󰕾 {volume}%"
-      label_alt: "󰕾 {volume}%"
+      label: "󰕾 {level}%"
+      label_alt: "󰕾 {level}%"
 
   clock:
     type: "yasb.clock.ClockWidget"

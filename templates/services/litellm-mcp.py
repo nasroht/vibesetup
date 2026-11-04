@@ -24,7 +24,7 @@ HISTORY_SCHEMA = {
     "type": "object",
     "properties": {
         "model": {
-            "type": "string", "enum": ["vibe-fast", "vibe-deep", "vibe-research", "cloud-gemini-flash", "cloud-gemini-argon"],
+            "type": "string", "enum": ["vibe-fast", "vibe-deep", "vibe-research", "gpt-sol-developer", "gpt-sol-architect", "gpt-astra-specialist", "gemini-developer", "gemini-architect", "cloud-gemini-flash", "cloud-gemini-argon"],
             "default": "vibe-deep"
         },
         "messages": {
@@ -107,7 +107,7 @@ TOOLS = [
                 },
                 "model": {
                     "type": "string",
-                    "enum": ["vibe-fast", "vibe-deep", "vibe-research", "cloud-gemini-flash", "cloud-gemini-argon"],
+                    "enum": ["vibe-fast", "vibe-deep", "vibe-research", "gpt-sol-developer", "gpt-sol-architect", "gpt-astra-specialist", "gemini-developer", "gemini-architect", "cloud-gemini-flash", "cloud-gemini-argon"],
                     "default": "vibe-deep",
                     "description": "Which virtual model tier on LiteLLM to route to."
                 },
@@ -273,7 +273,7 @@ def call_tavily_search(query: str, search_depth: str = "advanced", max_results: 
         return "\n\n".join(lines)
 
 
-SUPPORTED_MODELS = ("vibe-fast", "vibe-deep", "vibe-research", "cloud-gemini-flash", "cloud-gemini-argon")
+SUPPORTED_MODELS = ("vibe-fast", "vibe-deep", "vibe-research", "gpt-sol-developer", "gpt-sol-architect", "gpt-astra-specialist", "gemini-developer", "gemini-architect", "cloud-gemini-flash", "cloud-gemini-argon")
 
 
 def call_litellm_chat(prompt: str, model: str = "vibe-deep", system: str = "") -> str:

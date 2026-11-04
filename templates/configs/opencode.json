@@ -35,11 +35,26 @@
         "vibe-research": {
           "name": "vibe-research (BigBang-v1 Deep Research -> Gemini)"
         },
+        "gpt-sol-developer": {
+          "name": "gpt-sol-developer (GPT-6.1 Sol Medium - ChatGPT Sub)"
+        },
+        "gpt-sol-architect": {
+          "name": "gpt-sol-architect (GPT-6.1 Sol High - ChatGPT Sub)"
+        },
+        "gpt-astra-specialist": {
+          "name": "gpt-astra-specialist (GPT-6 Astra - Frontier)"
+        },
+        "gemini-developer": {
+          "name": "gemini-developer (Gemini 3.8 Flash)"
+        },
+        "gemini-architect": {
+          "name": "gemini-architect (Gemini 4 Argon)"
+        },
         "cloud-gemini-flash": {
-          "name": "cloud-gemini-flash (Gemini 3.8 Flash)"
+          "name": "cloud-gemini-flash (Legacy Alias)"
         },
         "cloud-gemini-argon": {
-          "name": "cloud-gemini-argon (Gemini 4 Argon -> Flash)"
+          "name": "cloud-gemini-argon (Legacy Alias)"
         }
       }
     }

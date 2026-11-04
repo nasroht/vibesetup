@@ -157,9 +157,53 @@ def render_mac_litellm_config(nodes):
         "",
     ])
     
-    # Cloud Safety Nets (Prepaid Capped Failover via OpenRouter)
+    # Cloud Models: Role-Based Tiering (OpenAI Subscription & OpenRouter Google API)
     lines.extend([
-        "  # Cloud Safety Net 1: OpenRouter Gemini 3.8 Flash (Prepaid Capped Tier)",
+        "  # Developer Tier: GPT-6.1 Sol Medium (Interactive coding via ChatGPT Subscription)",
+        "  - model_name: gpt-sol-developer",
+        "    litellm_params:",
+        "      model: chatgpt/gpt-6.1-sol",
+        "      stream_timeout: 90",
+        "      timeout: 180",
+        "      max_retries: 0",
+        "      extra_body:",
+        "        reasoning_effort: medium",
+        "",
+        "  # Architect Tier: GPT-6.1 Sol High (Substantial engineering via ChatGPT Subscription)",
+        "  - model_name: gpt-sol-architect",
+        "    litellm_params:",
+        "      model: chatgpt/gpt-6.1-sol",
+        "      stream_timeout: 120",
+        "      timeout: 300",
+        "      max_retries: 0",
+        "      extra_body:",
+        "        reasoning_effort: high",
+        "",
+        "  # Specialist Tier: GPT-6 Astra (Frontier deep reasoning via ChatGPT Subscription)",
+        "  - model_name: gpt-astra-specialist",
+        "    litellm_params:",
+        "      model: chatgpt/gpt-6-astra",
+        "      stream_timeout: 180",
+        "      timeout: 360",
+        "      max_retries: 0",
+        "",
+        "  # Developer Tier: Google Gemini 3.8 Flash (Free/Low-cost API Tier)",
+        "  - model_name: gemini-developer",
+        "    litellm_params:",
+        "      model: openrouter/google/gemini-3.8-flash",
+        "      api_key: os.environ/OPENROUTER_API_KEY",
+        "      timeout: 90",
+        "      max_retries: 0",
+        "",
+        "  # Architect Tier: Google Gemini 4 Argon (Paid Capped Tier via OpenRouter)",
+        "  - model_name: gemini-architect",
+        "    litellm_params:",
+        "      model: openrouter/google/gemini-4-argon",
+        "      api_key: os.environ/OPENROUTER_API_KEY",
+        "      timeout: 180",
+        "      max_retries: 0",
+        "",
+        "  # Legacy Compatibility Route: cloud-gemini-flash",
         "  - model_name: cloud-gemini-flash",
         "    litellm_params:",
         "      model: openrouter/google/gemini-3.8-flash",
@@ -167,7 +211,7 @@ def render_mac_litellm_config(nodes):
         "      timeout: 90",
         "      max_retries: 0",
         "",
-        "  # Cloud Safety Net 2: OpenRouter Gemini 4 Argon (Prepaid Capped Tier)",
+        "  # Legacy Compatibility Route: cloud-gemini-argon",
         "  - model_name: cloud-gemini-argon",
         "    litellm_params:",
         "      model: openrouter/google/gemini-4-argon",
@@ -212,18 +256,29 @@ def render_mac_litellm_config(nodes):
         "  model_group_alias:",
         "    gpt-4o: vibe-fast",
         "    gpt-4o-mini: vibe-fast",
+        "    cloud-openai-codex: gpt-sol-developer",
+        "    cloud-chatgpt-sol: gpt-sol-developer",
+        "    cloud-gemini-flash: gemini-developer",
+        "    cloud-gemini-argon: gemini-architect",
         "  fallbacks:",
-        "    - gpt-4o: [\"vibe-deep\", \"cloud-gemini-flash\", \"cloud-gemini-argon\"]",
-        "    - gpt-4o-mini: [\"vibe-deep\", \"cloud-gemini-flash\", \"cloud-gemini-argon\"]",
-        "    - vibe-fast: [\"vibe-deep\", \"cloud-gemini-flash\", \"cloud-gemini-argon\"]",
-        "    - vibe-deep: [\"cloud-gemini-flash\", \"cloud-gemini-argon\"]",
-        "    - vibe-research: [\"cloud-gemini-flash\", \"cloud-gemini-argon\"]",
-        "    - cloud-gemini-flash: [\"cloud-gemini-argon\"]",
-        "    - cloud-gemini-argon: [\"cloud-gemini-flash\"]",
+        "    - gpt-4o: [\"vibe-deep\", \"gemini-developer\", \"gpt-sol-developer\", \"gemini-architect\"]",
+        "    - gpt-4o-mini: [\"vibe-deep\", \"gemini-developer\", \"gpt-sol-developer\", \"gemini-architect\"]",
+        "    - vibe-fast: [\"vibe-deep\", \"gemini-developer\", \"gpt-sol-developer\", \"gemini-architect\"]",
+        "    - vibe-deep: [\"gemini-developer\", \"gpt-sol-developer\", \"gemini-architect\"]",
+        "    - vibe-research: [\"gemini-developer\", \"gpt-sol-developer\", \"gemini-architect\"]",
+        "    - gemini-developer: [\"gpt-sol-developer\", \"gemini-architect\"]",
+        "    - gpt-sol-developer: [\"gemini-architect\"]",
+        "    - gpt-sol-architect: [\"gpt-sol-developer\", \"gemini-architect\"]",
+        "    - gpt-astra-specialist: [\"gpt-sol-architect\", \"gemini-architect\"]",
+        "    - gemini-architect: [\"gpt-sol-developer\"]",
+        "    - cloud-gemini-flash: [\"gpt-sol-developer\", \"gemini-architect\"]",
+        "    - cloud-gemini-argon: [\"gpt-sol-developer\"]",
         "  context_window_fallbacks:",
-        "    - vibe-fast: [\"vibe-deep\", \"cloud-gemini-flash\", \"cloud-gemini-argon\"]",
-        "    - vibe-deep: [\"cloud-gemini-flash\", \"cloud-gemini-argon\"]",
-        "    - vibe-research: [\"cloud-gemini-flash\", \"cloud-gemini-argon\"]",
+        "    - vibe-fast: [\"vibe-deep\", \"gemini-developer\", \"gpt-sol-developer\", \"gemini-architect\"]",
+        "    - vibe-deep: [\"gemini-developer\", \"gpt-sol-developer\", \"gemini-architect\"]",
+        "    - vibe-research: [\"gemini-developer\", \"gpt-sol-developer\", \"gemini-architect\"]",
+        "    - gemini-developer: [\"gpt-sol-developer\", \"gemini-architect\"]",
+        "    - gpt-sol-developer: [\"gemini-architect\"]",
         "  content_policy_fallbacks: []",
         "  num_retries: 0",
         ""
@@ -292,7 +347,55 @@ models:
     defaultCompletionOptions:
       contextLength: {fast_ctx}
       temperature: 0.2
-  - name: cloud-gemini-flash (Gemini 3.8 Flash Failover)
+  - name: gpt-sol-developer (GPT-6.1 Sol Medium via ChatGPT Sub)
+    provider: openai
+    model: gpt-sol-developer
+    apiBase: http://{gateway_ip}:4000/v1
+    apiKey: litellm-local
+    roles:
+      - chat
+      - edit
+      - apply
+  - name: gpt-sol-architect (GPT-6.1 Sol High via ChatGPT Sub)
+    provider: openai
+    model: gpt-sol-architect
+    apiBase: http://{gateway_ip}:4000/v1
+    apiKey: litellm-local
+    roles:
+      - chat
+      - edit
+      - apply
+  - name: gpt-astra-specialist (GPT-6 Astra Deep Reasoning)
+    provider: openai
+    model: gpt-astra-specialist
+    apiBase: http://{gateway_ip}:4000/v1
+    apiKey: litellm-local
+    roles:
+      - chat
+      - edit
+  - name: gemini-developer (Gemini 3.8 Flash Failover)
+    provider: openai
+    model: gemini-developer
+    apiBase: http://{gateway_ip}:4000/v1
+    apiKey: litellm-local
+    roles:
+      - chat
+      - edit
+      - apply
+    defaultCompletionOptions:
+      contextLength: 1000000
+  - name: gemini-architect (Gemini 4 Argon Paid Tier)
+    provider: openai
+    model: gemini-architect
+    apiBase: http://{gateway_ip}:4000/v1
+    apiKey: litellm-local
+    roles:
+      - chat
+      - edit
+      - apply
+    defaultCompletionOptions:
+      contextLength: 1000000
+  - name: cloud-gemini-flash (Legacy Alias)
     provider: openai
     model: cloud-gemini-flash
     apiBase: http://{gateway_ip}:4000/v1
@@ -366,11 +469,26 @@ def render_opencode_config(nodes):
                     "vibe-research": {
                         "name": "vibe-research (BigBang-v1 Deep Research -> Gemini)"
                     },
+                    "gpt-sol-developer": {
+                        "name": "gpt-sol-developer (GPT-6.1 Sol Medium - ChatGPT Sub)"
+                    },
+                    "gpt-sol-architect": {
+                        "name": "gpt-sol-architect (GPT-6.1 Sol High - ChatGPT Sub)"
+                    },
+                    "gpt-astra-specialist": {
+                        "name": "gpt-astra-specialist (GPT-6 Astra - Frontier)"
+                    },
+                    "gemini-developer": {
+                        "name": "gemini-developer (Gemini 3.8 Flash)"
+                    },
+                    "gemini-architect": {
+                        "name": "gemini-architect (Gemini 4 Argon)"
+                    },
                     "cloud-gemini-flash": {
-                        "name": "cloud-gemini-flash (Gemini 3.8 Flash)"
+                        "name": "cloud-gemini-flash (Legacy Alias)"
                     },
                     "cloud-gemini-argon": {
-                        "name": "cloud-gemini-argon (Gemini 4 Argon -> Flash)"
+                        "name": "cloud-gemini-argon (Legacy Alias)"
                     }
                 }
             }

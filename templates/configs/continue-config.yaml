@@ -28,7 +28,55 @@ models:
     defaultCompletionOptions:
       contextLength: 24576
       temperature: 0.2
-  - name: cloud-gemini-flash (Gemini 3.8 Flash Failover)
+  - name: gpt-sol-developer (GPT-6.1 Sol Medium via ChatGPT Sub)
+    provider: openai
+    model: gpt-sol-developer
+    apiBase: http://100.105.134.125:4000/v1
+    apiKey: litellm-local
+    roles:
+      - chat
+      - edit
+      - apply
+  - name: gpt-sol-architect (GPT-6.1 Sol High via ChatGPT Sub)
+    provider: openai
+    model: gpt-sol-architect
+    apiBase: http://100.105.134.125:4000/v1
+    apiKey: litellm-local
+    roles:
+      - chat
+      - edit
+      - apply
+  - name: gpt-astra-specialist (GPT-6 Astra Deep Reasoning)
+    provider: openai
+    model: gpt-astra-specialist
+    apiBase: http://100.105.134.125:4000/v1
+    apiKey: litellm-local
+    roles:
+      - chat
+      - edit
+  - name: gemini-developer (Gemini 3.8 Flash Failover)
+    provider: openai
+    model: gemini-developer
+    apiBase: http://100.105.134.125:4000/v1
+    apiKey: litellm-local
+    roles:
+      - chat
+      - edit
+      - apply
+    defaultCompletionOptions:
+      contextLength: 1000000
+  - name: gemini-architect (Gemini 4 Argon Paid Tier)
+    provider: openai
+    model: gemini-architect
+    apiBase: http://100.105.134.125:4000/v1
+    apiKey: litellm-local
+    roles:
+      - chat
+      - edit
+      - apply
+    defaultCompletionOptions:
+      contextLength: 1000000
+  - name: cloud-gemini-flash (Legacy Alias)
     provider: openai
     model: cloud-gemini-flash
     apiBase: http://100.105.134.125:4000/v1

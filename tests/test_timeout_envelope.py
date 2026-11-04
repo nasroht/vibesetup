@@ -60,12 +60,18 @@ class TestTimeoutEnvelope(unittest.TestCase):
         self.assertIsNotNone(cooldown_m)
         self.assertEqual(int(cooldown_m.group(1)), 15)
 
+        self.assertIn("gpt-sol-developer", models)
+        self.assertIn("gpt-sol-architect", models)
+        self.assertIn("gpt-astra-specialist", models)
+        self.assertIn("gemini-developer", models)
+        self.assertIn("gemini-architect", models)
+
         fallbacks = _parse_router_fallbacks(self.gateway_text)
-        self.assertEqual(fallbacks["vibe-fast"], ["vibe-deep", "cloud-gemini-flash", "cloud-gemini-argon"])
-        self.assertEqual(fallbacks["vibe-deep"], ["cloud-gemini-flash", "cloud-gemini-argon"])
-        self.assertEqual(fallbacks["vibe-research"], ["cloud-gemini-flash", "cloud-gemini-argon"])
-        self.assertEqual(fallbacks["cloud-gemini-flash"], ["cloud-gemini-argon"])
-        self.assertEqual(fallbacks["cloud-gemini-argon"], ["cloud-gemini-flash"])
+        self.assertEqual(fallbacks["vibe-fast"], ["vibe-deep", "gemini-developer", "gpt-sol-developer", "gemini-architect"])
+        self.assertEqual(fallbacks["vibe-deep"], ["gemini-developer", "gpt-sol-developer", "gemini-architect"])
+        self.assertEqual(fallbacks["vibe-research"], ["gemini-developer", "gpt-sol-developer", "gemini-architect"])
+        self.assertEqual(fallbacks["gemini-developer"], ["gpt-sol-developer", "gemini-architect"])
+        self.assertEqual(fallbacks["gpt-sol-developer"], ["gemini-architect"])
 
     def test_monotonic_timeout_hierarchy(self):
         opencode_timeout_sec = self.opencode_cfg["provider"]["litellm"]["options"]["timeout"] / 1000

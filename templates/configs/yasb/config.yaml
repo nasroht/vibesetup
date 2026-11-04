@@ -55,23 +55,26 @@ widgets:
   gpu:
     type: "yasb.gpu.GpuWidget"
     options:
-      label: "󰢮 {info[utilization]}%"
-      label_alt: "󰢮 {info[utilization]}% ({info[mem_used]})"
+      label: "󰢮 GPU: {info[utilization]}%"
+      label_alt: "󰢮 GPU: {info[utilization]}% ({info[mem_used]})"
       update_interval: 2000
 
   cpu:
     type: "yasb.cpu.CpuWidget"
     options:
-      label: " {info[percent]}%"
+      label: " CPU: {info[percent][total]}%"
+      label_alt: " CPU: {info[percent][total]}%"
       update_interval: 2000
       menu:
         enabled: false
+      callbacks:
+        on_left: "do_nothing"
 
   memory:
     type: "yasb.memory.MemoryWidget"
     options:
-      label: " {virtual_mem_percent}%"
-      label_alt: " {virtual_mem_used} / {virtual_mem_total}"
+      label: " RAM: {virtual_mem_percent}%"
+      label_alt: " RAM: {virtual_mem_used} / {virtual_mem_total}"
       update_interval: 3000
 
   volume:

@@ -1,0 +1,134 @@
+{
+  "captured_at": "2026-11-05T07:52:16.5543193+01:00",
+  "last_boot": "2026-11-03T17:05:11.5000000+01:00",
+  "host": "MINIWIN",
+  "health": [
+    {
+      "component": "LM Studio",
+      "http_status": 200,
+      "models": [
+        "qwen3-14b",
+        "qwen3.8-27b",
+        "qwen3.5-9b",
+        "qwen/qwen3-14b",
+        "apto-as/qwen2.5-coder-14b-instruct",
+        "johnroger/qwen2.5-coder-14b-instruct",
+        "qwen/qwen2.5-coder-14b-instruct@q5_k_m",
+        "qwen/qwen2.5-coder-14b-instruct@q6_k",
+        "qwen/qwen3-coder-30b",
+        "text-embedding-nomic-embed-text-v1.5"
+      ]
+    },
+    {
+      "component": "Gateway",
+      "http_status": 200,
+      "models": [
+        "cloud-chatgpt-sol",
+        "cloud-gemini-argon",
+        "cloud-gemini-flash",
+        "cloud-openai-codex",
+        "gpt-4o",
+        "gpt-4o-mini",
+        "vibe-fast",
+        "gpt-sol-developer",
+        "gpt-sol-architect",
+        "gpt-astra-specialist",
+        "gemini-developer",
+        "gemini-architect",
+        "vibe-embed",
+        "vibe-research"
+      ]
+    },
+    {
+      "component": "WebUI",
+      "http_status": 200
+    },
+    {
+      "component": "Image service",
+      "http_status": 200
+    },
+    {
+      "component": "LM Studio residency",
+      "loaded": [
+        {
+          "id": "qwen3-14b",
+          "state": "loaded",
+          "loaded_context_length": 24576
+        }
+      ]
+    },
+    {
+      "component": "Paseo TCP",
+      "connected": true
+    }
+  ],
+  "tasks": [
+    {
+      "name": "VibeSetup-Launch-WM",
+      "state": "Ready",
+      "enabled": true,
+      "trigger_types": [
+        "MSFT_TaskTimeTrigger"
+      ],
+      "user": "nasroht",
+      "last_result": 0,
+      "restart_count": 0
+    },
+    {
+      "name": "VibeSetup-LiteLLM-Gateway",
+      "state": "Ready",
+      "enabled": true,
+      "trigger_types": [
+        "MSFT_TaskLogonTrigger"
+      ],
+      "user": "nasroht",
+      "last_result": 0,
+      "restart_count": 3
+    },
+    {
+      "name": "VibeSetup-LMStudio-Server",
+      "state": "Ready",
+      "enabled": true,
+      "trigger_types": [
+        "MSFT_TaskLogonTrigger"
+      ],
+      "user": "nasroht",
+      "last_result": 267011,
+      "restart_count": 3
+    },
+    {
+      "name": "VibeSetup-RecoveryOnly-Guard",
+      "state": "Running",
+      "enabled": true,
+      "trigger_types": [
+        "MSFT_TaskLogonTrigger",
+        "MSFT_TaskTimeTrigger"
+      ],
+      "user": "nasroht",
+      "last_result": 2147946720,
+      "restart_count": 0
+    }
+  ],
+  "services": [
+    {
+      "name": "sshd",
+      "start_type": "Automatic",
+      "status": "Running"
+    },
+    {
+      "name": "Tailscale",
+      "start_type": "Automatic",
+      "status": "Running"
+    }
+  ],
+  "desktop_startup": "HKCU Run VibeSetup-WM -> launch_workspaces.vbs -> Komorebi, AutoHotkey, terminal, Flow Launcher, TranslucentTB, YASB",
+  "gaps": [
+    "No Paseo scheduled task/service/startup registration found; launcher files alone do not establish automatic startup",
+    "No WebUI scheduled task/service/startup registration found",
+    "Image Ensure-VibeServer function is defined but not called by the running guard script; no separate startup registration found",
+    "Gateway hidden wrapper launches asynchronously; scheduled task Ready/exit 0 does not prove child health or restart supervision",
+    "Guard last task result nonzero while currently Running; requires post-login observation"
+  ],
+  "listener_inventory_limit": "Get-NetTCPConnection/netstat did not consistently enumerate known healthy listeners; HTTP checks are the baseline for endpoint availability",
+  "mutations": "Only workspace evidence files written; no operational configuration, task, model or service mutation"
+}

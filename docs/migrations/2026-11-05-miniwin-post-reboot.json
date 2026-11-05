@@ -1,0 +1,82 @@
+{
+  "date_local": "2026-11-05",
+  "timezone": "Europe/Oslo",
+  "boot_observed": "2026-11-05T09:21:07.5000000+01:00",
+  "status": "RECOVERED_WITH_TASKBAR_COMPATIBILITY_GAP",
+  "komorebi": {
+    "native_state_pass": true,
+    "monitors": 1,
+    "workspaces": 6,
+    "yasb_pipe_connected": true
+  },
+  "gateway": {
+    "http_status": 200,
+    "aliases": 14,
+    "startup_fix": "Wait up to 120 seconds for preferred Tailscale address; hidden wrapper propagates child exit status",
+    "next_reboot_tested": false
+  },
+  "lmstudio": {
+    "http_status": 200,
+    "loaded_model": "qwen3-14b",
+    "context": 24576
+  },
+  "webui": {
+    "http_status": 200
+  },
+  "image_service": {
+    "http_status": 200,
+    "generation_tested": false
+  },
+  "paseo": {
+    "tcp_connected": false,
+    "startup": "Owner uses IDE-launch option; no Windows-autostart replacement installed"
+  },
+  "email_sync": {
+    "started_in_visible_terminal": true,
+    "wrapper_pid_observed": 24668,
+    "child_pid_observed": 31192,
+    "completion_or_transfer_totals_verified": false
+  },
+  "calendar_sync": {
+    "interval": "PT5M",
+    "last_result_observed": 0,
+    "last_run_observed": "2026-11-05T09:59:01+01:00",
+    "next_run_observed": "2026-11-05T10:04:00+01:00",
+    "summary": {
+      "create": 0,
+      "update": 0,
+      "delete": 0,
+      "skipped": 114
+    }
+  },
+  "flow_launcher": {
+    "primary_user_shortcut": "Win+Space via owner AHK script",
+    "native_shortcut": "Ctrl+Alt+F12",
+    "native_registration_error_after_recovery": false,
+    "physical_primary_shortcut_tested": false
+  },
+  "taskbar": {
+    "status": "UNRESOLVED",
+    "owner_visual_check": "Still opaque",
+    "windows_build": "26220.9836",
+    "translucenttb_version": "2026.2",
+    "latest_release_verified": true,
+    "upstream_matching_report": "https://github.com/TranslucentTB/TranslucentTB/issues/1394",
+    "explorer_refreshed": true,
+    "appearance_copies_consistent": true
+  },
+  "verification": {
+    "python_unittest": "PASS 155/155",
+    "host_drift": "PASS 0 across 35 scripts",
+    "powershell_parse": "PASS 7 scripts",
+    "ahk_validate": "PASS",
+    "boot_readiness_cases": "PASS immediate, delayed, timeout",
+    "git_diff_check": "PASS",
+    "working_change_secret_scan": "PASS zero leaks across 8 phase files"
+  },
+  "desktop_task": {
+    "original_action_restored": true,
+    "principal_unchanged": true
+  },
+  "committed_or_pushed": false
+}

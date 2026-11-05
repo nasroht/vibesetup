@@ -213,6 +213,8 @@ In OpenCode, select the **research** agent, or run `opencode run --agent researc
 
 **Super + <** (Windows key + <) opens the single supported cheatsheet: the native AutoHotkey HUD. Press the shortcut again or Escape to close it. It shows desktop shortcuts, the six model roles and the current fallback order. Its source is [komorebi.ahk](templates/configs/komorebi/komorebi.ahk). The duplicate terminal/browser cheatsheet and its launchers have been retired; there is no separate `cheatsheet --gui` view to keep synchronized.
 
+TranslucentTB was uninstalled on 2026-11-05 because taskbar transparency failed on Windows build 26220.9836. Its [saved configuration](templates/configs/windows/translucenttb.json) remains available for a future retry; the desktop launcher no longer starts it. A weekly check follows [upstream issue 1394](https://github.com/TranslucentTB/TranslucentTB/issues/1394) and official releases. See the [retirement receipt](docs/migrations/2026-11-05-translucenttb-retirement.md).
+
 ## Creative and research services
 
 - **Images:** The owner reports working image generation in Open WebUI. Preserve that experience and its shared family output path. Separate VibeSetup image-API admission was previously accepted in a *closed* state; reconcile exact generation paths before changing either. Do not equate successful health checks with enabled/authorized image generation.

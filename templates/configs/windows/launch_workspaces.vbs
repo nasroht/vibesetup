@@ -54,13 +54,9 @@ If fso.FileExists(flowExe) Then
     WshShell.Run "cmd /c tasklist /fi ""imagename eq Flow.Launcher.exe"" | find /i ""Flow.Launcher.exe"" >nul || start """" """ & flowExe & """", 0, False
 End If
 
-' 8. Ensure TranslucentTB is running
-tbExe = userProf & "\scoop\apps\translucenttb\current\TranslucentTB.exe"
-If fso.FileExists(tbExe) Then
-    WshShell.Run "cmd /c tasklist /fi ""imagename eq TranslucentTB.exe"" | find /i ""TranslucentTB.exe"" >nul || start """" """ & tbExe & """", 0, False
-End If
+' TranslucentTB is retired pending Windows compatibility; its config remains in Git.
 
-' 9. Ensure YASB Top Status Bar is running
+' 8. Ensure YASB Top Status Bar is running
 yasbExe = userProf & "\scoop\apps\yasb\current\yasb.exe"
 If fso.FileExists(yasbExe) Then
     WshShell.Run "cmd /c tasklist /fi ""imagename eq yasb.exe"" | find /i ""yasb.exe"" >nul || start """" """ & yasbExe & """", 0, False

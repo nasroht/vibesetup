@@ -187,6 +187,22 @@ if (-not $TS_IP) {
     $TS_IP = "100.96.121.73"
 }
 
+# Login can precede Tailscale assigning its address. Never widen the binding.
+$tailscaleReady = $false
+for ($bindAttempt = 0; $bindAttempt -lt 60; $bindAttempt++) {
+    $assignedAddress = Get-NetIPAddress -AddressFamily IPv4 -IPAddress $TS_IP -ErrorAction SilentlyContinue |
+        Where-Object AddressState -eq 'Preferred'
+    if ($assignedAddress) {
+        $tailscaleReady = $true
+        break
+    }
+    if ($bindAttempt -eq 0) { Write-Host "Waiting for gateway Tailscale address ${TS_IP}..." }
+    Start-Sleep -Seconds 2
+}
+if (-not $tailscaleReady) {
+    throw "Gateway Tailscale address ${TS_IP} was not ready within 120 seconds."
+}
+
 Write-Host "Starting primary LiteLLM Gateway on ${TS_IP}:4000..." -ForegroundColor Cyan
 if ($env:VIBE_LITELLM_EXE -and (Test-Path -LiteralPath $env:VIBE_LITELLM_EXE)) {
     & $env:VIBE_LITELLM_EXE --config $ConfigPath --host $TS_IP --port 4000

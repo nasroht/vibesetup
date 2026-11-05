@@ -23,7 +23,7 @@ win + p                 : komorebic toggle-pause
 win + q                 : wt.exe
 
 # Launch App Search (Hyprland default: Super+Space)
-win + space             : start "" "%LOCALAPPDATA%\FlowLauncher\Flow.Launcher.exe"
+# AutoHotkey owns Win+Space; do not register it in whkd.
 
 # Dropdown Quick Terminal (Alt+Space matches Linux Ghostty dropdown)
 alt + space             : wt.exe -w _quake --title "Quake Terminal" --suppressApplicationTitle

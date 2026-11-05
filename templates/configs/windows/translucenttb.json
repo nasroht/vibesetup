@@ -7,24 +7,34 @@
     "show_line": false
   },
   "visible_window_appearance": {
+    "enabled": true,
     "accent": "clear",
     "color": "#00000000",
     "show_peek": true,
     "show_line": false
   },
   "maximized_window_appearance": {
+    "enabled": true,
     "accent": "clear",
     "color": "#00000000",
     "show_peek": true,
     "show_line": false
   },
   "start_opened_appearance": {
+    "enabled": true,
     "accent": "clear",
     "color": "#00000000",
     "show_peek": true,
     "show_line": false
   },
+  "task_view_opened_appearance": {
+    "enabled": true,
+    "accent": "clear",
+    "color": "#00000000",
+    "show_line": false
+  },
   "search_opened_appearance": {
+    "enabled": true,
     "accent": "clear",
     "color": "#00000000",
     "show_peek": true,

@@ -429,7 +429,7 @@ $#p::Komorebic("toggle-pause")
 ; Launch Terminal (Hyprland default: Super+Q)
 $#q::Run("wt.exe -w new")
 
-; Launch App Search (Hyprland default: Super+Space)
+; AutoHotkey owns Super+Space; Flow's native registration fails on this Windows build.
 $#Space::{
     flowExe := EnvGet("LOCALAPPDATA") . "\FlowLauncher\Flow.Launcher.exe"
     if FileExist(flowExe)

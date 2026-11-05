@@ -470,7 +470,7 @@
         {
           "name": "spotify",
           "layout": "VerticalStack",
-          "initial_workspace_rules": [
+          "workspace_rules": [
             {
               "kind": "Exe",
               "id": "Spotify.exe",
@@ -484,7 +484,7 @@
   "animation": {
     "enabled": true,
     "style": "EaseOutQuad",
-    "fps": 240,
+    "fps": 120,
     "duration": 140
   }
 }

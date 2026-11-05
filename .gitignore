@@ -76,3 +76,6 @@ scripts/Sync-GDriveToLocal.ps1
 # Paseo & isolated Git worktrees
 /.worktrees/
 /.paseo/
+
+# Private advisory escalation records (sanitized before any deliberate publication).
+/.vibesetup/handoffs/

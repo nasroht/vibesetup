@@ -43,10 +43,11 @@ model_list:
       max_retries: 0
       reasoning_effort: high
 
-  # Specialist Tier: GPT-6 Astra (Frontier deep reasoning via ChatGPT Subscription)
+  # Specialist Tier: GPT-6 Astra Medium (bounded final review via ChatGPT Subscription)
   - model_name: gpt-astra-specialist
     litellm_params:
       model: chatgpt/gpt-6-astra
+      reasoning_effort: medium
       stream_timeout: 180
       timeout: 360
       max_retries: 0

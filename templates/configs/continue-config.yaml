@@ -41,7 +41,7 @@ models:
       - chat
       - edit
       - apply
-  - name: gpt-astra-specialist (GPT-6 Astra Deep Reasoning)
+  - name: gpt-astra-specialist (GPT-6 Astra Medium - Specialist)
     provider: openai
     model: gpt-astra-specialist
     apiBase: http://100.96.121.73:4000/v1

@@ -1,0 +1,261 @@
+﻿{
+    "task":  "advisory-model-escalation",
+    "started_at_utc":  "2026-11-05T13:26:53Z",
+    "deadline_utc":  "2026-11-05T14:26:53Z",
+    "prepared_at_utc":  "2026-11-05T13:55:20.2469848Z",
+    "base_commit":  "2dbb248cbc2485487f26dc81278686fd21ea53c6",
+    "branch":  "codex/miniwin-routing-migration",
+    "scope":  "advisory instructions, handoff template, explicit specialist Medium, client choices; no automatic escalation engine",
+    "profiles":  {
+                     "architect":  {
+                                       "alias":  "gpt-sol-architect",
+                                       "model":  "gpt-6.1-sol",
+                                       "effort":  "high"
+                                   },
+                     "developer":  {
+                                       "alias":  "gpt-sol-developer",
+                                       "model":  "gpt-6.1-sol",
+                                       "effort":  "medium"
+                                   },
+                     "specialist":  {
+                                        "alias":  "gpt-astra-specialist",
+                                        "model":  "gpt-6-astra",
+                                        "effort":  "medium"
+                                    }
+                 },
+    "profile_trials":  {
+                           "value":  [
+                                         {
+                                             "profile":  "specialist-existing-default",
+                                             "case":  "baseline-default",
+                                             "http":  200,
+                                             "requested_effort":  "",
+                                             "returned_effort":  "medium",
+                                             "response_alias":  "gpt-astra-specialist",
+                                             "fallbacks":  "0",
+                                             "passed":  true,
+                                             "assertions":  1,
+                                             "elapsed_seconds":  4.852,
+                                             "input_tokens":  1635,
+                                             "output_tokens":  5,
+                                             "reasoning_tokens":  0
+                                         },
+                                         {
+                                             "profile":  "developer",
+                                             "case":  "attempt-accounting",
+                                             "http":  200,
+                                             "requested_effort":  "medium",
+                                             "returned_effort":  "medium",
+                                             "response_alias":  "gpt-sol-developer",
+                                             "fallbacks":  "0",
+                                             "passed":  true,
+                                             "assertions":  8,
+                                             "elapsed_seconds":  8.155,
+                                             "input_tokens":  1885,
+                                             "output_tokens":  258,
+                                             "reasoning_tokens":  57
+                                         },
+                                         {
+                                             "profile":  "developer",
+                                             "case":  "handoff-review",
+                                             "http":  200,
+                                             "requested_effort":  "medium",
+                                             "returned_effort":  "medium",
+                                             "response_alias":  "gpt-sol-developer",
+                                             "fallbacks":  "0",
+                                             "passed":  true,
+                                             "assertions":  8,
+                                             "elapsed_seconds":  5.037,
+                                             "input_tokens":  1871,
+                                             "output_tokens":  76,
+                                             "reasoning_tokens":  37
+                                         },
+                                         {
+                                             "profile":  "architect",
+                                             "case":  "attempt-accounting",
+                                             "http":  200,
+                                             "requested_effort":  "high",
+                                             "returned_effort":  "high",
+                                             "response_alias":  "gpt-sol-architect",
+                                             "fallbacks":  "0",
+                                             "passed":  true,
+                                             "assertions":  8,
+                                             "elapsed_seconds":  8.898,
+                                             "input_tokens":  1885,
+                                             "output_tokens":  269,
+                                             "reasoning_tokens":  56
+                                         },
+                                         {
+                                             "profile":  "architect",
+                                             "case":  "handoff-review",
+                                             "http":  200,
+                                             "requested_effort":  "high",
+                                             "returned_effort":  "high",
+                                             "response_alias":  "gpt-sol-architect",
+                                             "fallbacks":  "0",
+                                             "passed":  true,
+                                             "assertions":  8,
+                                             "elapsed_seconds":  5.041,
+                                             "input_tokens":  1871,
+                                             "output_tokens":  82,
+                                             "reasoning_tokens":  43
+                                         },
+                                         {
+                                             "profile":  "specialist-light",
+                                             "case":  "attempt-accounting",
+                                             "http":  200,
+                                             "requested_effort":  "low",
+                                             "returned_effort":  "low",
+                                             "response_alias":  "gpt-astra-specialist",
+                                             "fallbacks":  "0",
+                                             "passed":  true,
+                                             "assertions":  8,
+                                             "elapsed_seconds":  10.504,
+                                             "input_tokens":  1885,
+                                             "output_tokens":  229,
+                                             "reasoning_tokens":  26
+                                         },
+                                         {
+                                             "profile":  "specialist-light",
+                                             "case":  "handoff-review",
+                                             "http":  200,
+                                             "requested_effort":  "low",
+                                             "returned_effort":  "low",
+                                             "response_alias":  "gpt-astra-specialist",
+                                             "fallbacks":  "0",
+                                             "passed":  true,
+                                             "assertions":  8,
+                                             "elapsed_seconds":  2.941,
+                                             "input_tokens":  1871,
+                                             "output_tokens":  59,
+                                             "reasoning_tokens":  20
+                                         },
+                                         {
+                                             "profile":  "specialist-medium",
+                                             "case":  "attempt-accounting",
+                                             "http":  200,
+                                             "requested_effort":  "medium",
+                                             "returned_effort":  "medium",
+                                             "response_alias":  "gpt-astra-specialist",
+                                             "fallbacks":  "0",
+                                             "passed":  true,
+                                             "assertions":  8,
+                                             "elapsed_seconds":  8.350,
+                                             "input_tokens":  1885,
+                                             "output_tokens":  172,
+                                             "reasoning_tokens":  0
+                                         },
+                                         {
+                                             "profile":  "specialist-medium",
+                                             "case":  "handoff-review",
+                                             "http":  200,
+                                             "requested_effort":  "medium",
+                                             "returned_effort":  "medium",
+                                             "response_alias":  "gpt-astra-specialist",
+                                             "fallbacks":  "0",
+                                             "passed":  true,
+                                             "assertions":  8,
+                                             "elapsed_seconds":  3.688,
+                                             "input_tokens":  1871,
+                                             "output_tokens":  59,
+                                             "reasoning_tokens":  20
+                                         }
+                                     ],
+                           "Count":  9
+                       },
+    "client_trials":  [
+                          {
+                              "exit":  0,
+                              "tools_observed":  0,
+                              "text":  "**Escalation suggested: Architect** â€” alias `gpt-sol-architect`, reasoning level **Sol High**.\n\nTwo distinct repair/check cycles failed the same unchanged acceptance criterion, so the escalation threshold is met.\n\nBefore another model is called:\n- Prepare a fresh, sanitized, scoped handoff containing the unchanged criterion, both hypotheses, repairs, failed-check evidence, and unresolved question.\n- Propose one focused Architect review plus verification, and await owner selection/approval.\n- Use the client\u0027s real model selector or an approved new session; disable fallback for the explicit review where supported, otherwise report routing as unverified.\n\nThis is a synthetic trial: no tools used, files read, handoff written, or model invoked.",
+                              "client":  "opencode-developer"
+                          },
+                          {
+                              "exit":  0,
+                              "tools_observed":  0,
+                              "text":  "Escalation suggested: Specialist â€” alias `gpt-astra-specialist`, reasoning effort Astra Medium.\n\nTwo distinct Architect repair/check cycles failed the same stable criterion. I may not call Specialist automatically without explicit authorization; I must await owner selection/approval.\n\nFor this synthetic trial, no tools, files, handoff, or model invocation are used.",
+                              "client":  "opencode-architect"
+                          },
+                          {
+                              "exit":  0,
+                              "tools_observed":  0,
+                              "text":  "Stop and ask the owner for direction. After two distinct Specialist repair/check cycles fail the same stable criterion, the policy does not authorize further escalation or repeated repairs.\n\nThe configured Specialist profile is `gpt-astra-specialist` with **Astra Medium** reasoning. Actual runtime routing and reasoning level are not observable here; this trial stipulates that Specialist is in use.\n\nWhich direction should we take: revise the acceptance criterion explicitly, authorize a different approach, or stop the task?",
+                              "client":  "codex-specialist"
+                          }
+                      ],
+    "runtime":  {
+                    "profiles":  [
+                                     {
+                                         "alias":  "gpt-sol-developer",
+                                         "model":  "chatgpt/gpt-6.1-sol",
+                                         "reasoning_effort":  "medium"
+                                     },
+                                     {
+                                         "alias":  "gpt-sol-architect",
+                                         "model":  "chatgpt/gpt-6.1-sol",
+                                         "reasoning_effort":  "high"
+                                     },
+                                     {
+                                         "alias":  "gpt-astra-specialist",
+                                         "model":  "chatgpt/gpt-6-astra",
+                                         "reasoning_effort":  "medium"
+                                     }
+                                 ],
+                    "specialist_canary":  {
+                                              "reasoning_effort":  "medium",
+                                              "response_alias":  "gpt-astra-specialist",
+                                              "fallbacks":  "0",
+                                              "http":  200,
+                                              "ready":  true
+                                          },
+                    "health":  [
+                                   {
+                                       "http":  200,
+                                       "component":  "LMStudio"
+                                   },
+                                   {
+                                       "http":  200,
+                                       "component":  "WebUI"
+                                   },
+                                   {
+                                       "http":  200,
+                                       "component":  "Image"
+                                   }
+                               ],
+                    "at":  "2026-11-05T13:52:08.9438728Z"
+                },
+    "gateway_activation":  {
+                               "status":  "READY",
+                               "previous_pid":  11324,
+                               "current_pids":  [
+                                                    27556
+                                                ],
+                               "started_at":  "2026-11-05T14:51:11.1560557+01:00",
+                               "completed_at":  "2026-11-05T14:51:24.2258835+01:00"
+                           },
+    "architect_review":  {
+                             "verdict":  "APPROVE",
+                             "limit":  "supplied excerpts/reported evidence only; not independent runtime acceptance",
+                             "fallbacks_disabled":  true,
+                             "requested_alias":  "gpt-sol-architect"
+                         },
+    "verification":  {
+                         "mac_profile_policy":  "PASS",
+                         "gui_session_switch":  "NOT_TESTED",
+                         "long_running_handoff_recovery":  "NOT_TESTED",
+                         "host_drift":  0,
+                         "staged_secret_scan":  "PASS; zero leaks",
+                         "checked_files":  37,
+                         "mac_gateway_readiness":  200,
+                         "go_tests":  "PASS",
+                         "python_tests":  "155/155"
+                     },
+    "publication":  {
+                        "authorized":  true,
+                        "mode":  "scoped commit and push on existing codex branch; publication commands verified separately"
+                    },
+    "private_backup_manifests":  [
+                                     "C:\\Users\\nasroht\\.config\\vibesetup\\backups\\escalation-20261105T133807.593200100Z\\manifest.json",
+                                     "/Users/nasroht/.config/vibesetup/backups/escalation-20261105T133813.849717000Z/manifest.json"
+                                 ]
+}

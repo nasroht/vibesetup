@@ -1,0 +1,3 @@
+model = "gpt-astra-specialist"
+model_provider = "litellm"
+model_reasoning_effort = "medium"

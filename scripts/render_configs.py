@@ -158,7 +158,7 @@ models:
       - chat
       - edit
       - apply
-  - name: gpt-astra-specialist (GPT-6 Astra Deep Reasoning)
+  - name: gpt-astra-specialist (GPT-6 Astra Medium - Specialist)
     provider: openai
     model: gpt-astra-specialist
     apiBase: http://{gateway_ip}:4000/v1
@@ -261,7 +261,7 @@ def render_opencode_config(nodes):
                         "name": "gpt-sol-architect (GPT-6.1 Sol High - ChatGPT Sub)"
                     },
                     "gpt-astra-specialist": {
-                        "name": "gpt-astra-specialist (GPT-6 Astra - Frontier)"
+                        "name": "gpt-astra-specialist (GPT-6 Astra Medium - Specialist)"
                     },
                     "gemini-developer": {
                         "name": "gemini-developer (Gemini 3.8 Flash)"

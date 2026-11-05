@@ -37,7 +37,7 @@ func TestSubscriptionReasoningIsCompatibleWithBothAPIs(t *testing.T) {
 	if err = yaml.Unmarshal(data, &config); err != nil {
 		t.Fatal(err)
 	}
-	for alias, effort := range map[string]string{"gpt-sol-developer": "medium", "gpt-sol-architect": "high"} {
+	for alias, effort := range map[string]string{"gpt-sol-developer": "medium", "gpt-sol-architect": "high", "gpt-astra-specialist": "medium"} {
 		found := false
 		for _, model := range config.Models {
 			if model.Name != alias {

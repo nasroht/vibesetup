@@ -180,18 +180,25 @@ A production-quality execution system needs ownership leases, crash recovery, de
 
 ## Model routing and provider spending
 
-miniwin serves the gateway at `http://100.96.121.73:4000/v1` over Tailscale. Windows and Mac clients use the same six primary aliases. Mac model serving and the old `vibe-deep` route are retired.
+miniwin serves the gateway at `http://100.96.121.73:4000/v1` over Tailscale. Windows and Mac clients use the same primary aliases and optional Specialist profile. Mac model serving and the old `vibe-deep` route are retired.
 
 | Alias | Backend / role | Example |
 |---|---|---|
 | `vibe-fast` | Local Qwen3 14B; default quick coding | `aichat -m litellm:vibe-fast "Review this"` |
 | `gpt-sol-developer` | ChatGPT subscription Sol Medium; implementation | `codex -p developer` |
 | `gpt-sol-architect` | ChatGPT subscription Sol High; architecture/review | `codex -p architect` |
+| `gpt-astra-specialist` | ChatGPT subscription Astra Medium; focused final escalation | `codex -p specialist` |
 | `gemini-developer` | OpenRouter Gemini Flash | `aichat -m litellm:gemini-developer "Review this"` |
 | `gemini-architect` | OpenRouter Gemini Argon | `aichat -m litellm:gemini-architect "Review this design"` |
 | `vibe-research` | OpenRouter standard Sonar; native web search | `vibe-research "Research this topic"` |
 
-Default coding fallback is **Qwen → subscription Sol Medium → Gemini Flash → Gemini Argon**. Sol High requests can fall back to Sol Medium, Flash and Argon. Flash can fall back to Argon; Argon is terminal. Astra, local Nomic embeddings and existing compatibility aliases remain available. No additional paid provider is enabled on exhaustion.
+Default coding fallback is **Qwen → subscription Sol Medium → Gemini Flash → Gemini Argon**. Sol High requests can fall back to Sol Medium, Flash and Argon. Flash can fall back to Argon; Argon is terminal. Local Nomic embeddings and existing compatibility aliases remain available. No additional paid provider is enabled on exhaustion.
+
+**Advisory escalation pilot (2026-11-05):** Developer (Sol Medium) recommends Architect (Sol High) after two distinct unsuccessful repair/check cycles against the same acceptance criterion, or earlier for a concrete unresolved design question. Architect can then recommend Specialist (Astra Medium). The agent explains the reason, saves a sanitized handoff, and waits for your selection/approval unless that continuation is already authorized. It does not automatically call a second model to grade ordinary answers. Repeated unchanged tests, unavailable resources, missing information, and infrastructure errors are not counted as failed repairs. Counts and evidence survive compaction through the saved record.
+
+This quality workflow is separate from LiteLLM's error/context-overflow fallbacks. A weak answer does not itself produce a router error. Explicit reviews should disable fallbacks where supported and report unknown/downgraded routing honestly. Astra Medium is a different model family, not a claim that its effort label ranks above Sol High. A live baseline found the previously unspecified Astra default was already Medium; the pilot makes that setting explicit. Small synthetic trials check behavior and usage only, not a general intelligence ranking or a guaranteed cost saving.
+
+Use the OpenCode model picker or its `architect` / `specialist` primary agents; Paseo exposes the same gateway models through its underlying agent. Optional Codex CLI profiles are `codex -p developer`, `codex -p architect`, and `codex -p specialist`. Existing sessions may need to reload instructions. The native Codex desktop model selector is not necessarily the LiteLLM provider; pass the handoff manually and identify the actual profile. See [workflow, limits and client paths](docs/agent-guides/MODEL_ESCALATION.md), [handoff template](docs/agent-guides/HANDOFF_TEMPLATE.md), and [trial/deployment evidence](docs/migrations/2026-11-05-advisory-model-escalation.md).
 
 The `vibe-research` command orchestrates **Sonar → Tavily basic search → Sol High** when the primary request fails, lacks sources or needs an explicit quality retry. A direct model call such as `aichat -m litellm:vibe-research` uses Sonar alone. Successful sourced Sonar answers do not trigger redundant Tavily searches. To retry an inadequate answer, use `vibe-research --fallback-reason "Evidence was stale" "Original question"`. Check important cited claims; URL syntax checks do not corroborate page content.
 

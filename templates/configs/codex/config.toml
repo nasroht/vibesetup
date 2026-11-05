@@ -22,8 +22,8 @@ wire_api = "responses"
 command = "vibe-gateway-key"
 
 
-# Optional gateway profiles are separate fast.config.toml and architect.config.toml files.
-# Provider compatibility (Responses API) needs a real client acceptance test.
+# Optional gateway profiles are separate fast.config.toml, developer.config.toml,
+# architect.config.toml and specialist.config.toml files, loaded by codex -p NAME.
 
 # Mesh MCP Tools available to ALL sessions (OpenAI and local alike)
 [mcp_servers.mesh_tools]

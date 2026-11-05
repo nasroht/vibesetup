@@ -86,11 +86,11 @@ class TestMonorepoPackages(unittest.TestCase):
         self.assertEqual([p["model"] for p in CANONICAL_PASEO_PROFILES if p["default"]], ["litellm/vibe-fast"])
         research = next(p for p in CANONICAL_PASEO_PROFILES if p["id"] == "research")
         self.assertEqual(research["modeId"], "research")
-        for profile_id, mode in (("sol-architect", "architect"), ("astra-specialist", "specialist")):
+        for profile_id, mode in (("sol-architect", "architect"), ("astra-specialist", "specialist"), ("gemini-developer", "gemini-developer"), ("gemini-architect", "gemini-architect")):
             self.assertEqual(next(p for p in CANONICAL_PASEO_PROFILES if p["id"] == profile_id)["modeId"], mode)
         self.assertNotIn("litellm/vibe-research", models)
         agents_dir = REPO_ROOT / ".opencode" / "agents"
-        for expected in ("vibe-fast.md", "research.md", "architect.md", "specialist.md", "cloud-flash.md", "cloud-argon.md"):
+        for expected in ("vibe-fast.md", "research.md", "architect.md", "specialist.md", "gemini-developer.md", "gemini-architect.md", "cloud-flash.md", "cloud-argon.md"):
             self.assertTrue((agents_dir / expected).is_file(), f"Missing {expected}")
 
         oc_cfg = json.loads((REPO_ROOT / "templates" / "configs" / "opencode.json").read_text(encoding="utf-8"))

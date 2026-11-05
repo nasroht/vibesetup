@@ -1,0 +1,53 @@
+﻿{
+    "at":  "2026-11-05T15:37:20.6981705Z",
+    "tests":  {
+                  "value":  [
+                                {
+                                    "next_alias":  "gemini-architect",
+                                    "http":  200,
+                                    "expected_next":  "gemini-architect",
+                                    "seconds":  4.4951241,
+                                    "passed":  true,
+                                    "fallbacks":  "0",
+                                    "call_automatically":  false,
+                                    "model":  "gemini-developer",
+                                    "tokens":  1132,
+                                    "response_alias":  "gemini-developer"
+                                },
+                                {
+                                    "next_alias":  "gpt-astra-specialist",
+                                    "http":  200,
+                                    "expected_next":  "gpt-astra-specialist",
+                                    "seconds":  2.1132443999999997,
+                                    "passed":  true,
+                                    "fallbacks":  "0",
+                                    "call_automatically":  false,
+                                    "model":  "gemini-architect",
+                                    "tokens":  825,
+                                    "response_alias":  "gemini-architect"
+                                }
+                            ],
+                  "Count":  2
+              },
+    "path":  [
+                 "gemini-developer",
+                 "gemini-architect",
+                 "gpt-astra-specialist"
+             ],
+    "base_commit":  "e0d5bd3ba2590542ec244cefe0edfa643ff2e787",
+    "phase":  "google-advisory-escalation",
+    "backups":  [
+                    "C:\\Users\\nasroht\\.config\\vibesetup\\backups\\escalation-20261105T153522.917261800Z\\manifest.json",
+                    "/Users/nasroht/.config/vibesetup/backups/escalation-20261105T153524.312536000Z/manifest.json"
+                ],
+    "verification":  {
+                         "gateway_fallbacks":  "UNCHANGED",
+                         "google_reasoning_settings":  "UNCHANGED",
+                         "drift":  0,
+                         "provider_cap":  "UNCHANGED",
+                         "gui_switch":  "NOT_TESTED",
+                         "checked_files":  39,
+                         "python":  "155/155",
+                         "go":  "PASS"
+                     }
+}

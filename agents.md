@@ -29,7 +29,7 @@ VibeSetup is a private, production-quality, local-first AI development and creat
 
 ## Task execution and evidence
 
-- **Advisory model escalation:** Follow the advisory escalation section in the installed global policy and [the handoff workflow](docs/agent-guides/MODEL_ESCALATION.md). Recommend `gpt-sol-architect` after Developer is stuck, then `gpt-astra-specialist` after Architect is stuck. Save a fresh, scoped handoff before recommending the switch; recommendations do not authorize a model call, deployment, or extra provider spending.
+- **Advisory model escalation:** Follow the advisory escalation section in the installed global policy and [the handoff workflow](docs/agent-guides/MODEL_ESCALATION.md). Recommend the selected family's Architect (`gpt-sol-architect` for Sol; `gemini-architect` for Gemini Flash), then optional `gpt-astra-specialist` after Architect is stuck. Save a fresh, scoped handoff before recommending the switch; recommendations do not authorize a model call, deployment, or extra provider spending.
 
 - Read task-specific allowed/forbidden paths, dependencies, attempt limits and safe tests. Do not let two workers claim conflicting files or reuse a stale lease without verified recovery.
 - Distinguish `WAITING_RESOURCES`, recoverable transient errors, `BLOCKED` human decisions and tested completion. A local worker cannot independently certify its own production acceptance.

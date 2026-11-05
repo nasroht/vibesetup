@@ -12,6 +12,9 @@ Use this workflow when a task is stuck and a focused review may help. It is an i
 
 Reasoning labels apply within a model family: Astra Medium is a different model review, not a numerically higher effort than Sol High. No universal superiority is promised. Keep the local-default route and existing availability/context fallback chains. Explicit review calls should disable fallbacks where supported; otherwise record the actual route as unknown or downgraded instead of claiming verified Architect/Specialist review.
 
+
+Google quality escalation follows **Gemini Flash (`gemini-developer`) -> Gemini Argon (`gemini-architect`) -> optional Astra Medium Specialist**. Legacy `cloud-gemini-flash` / `cloud-gemini-argon` selections use the same path. The final Specialist is the existing OpenAI subscription route; no third Google model or new provider is added. Google reviews stay within existing spending limits and await owner approval. OpenCode/Paseo provide `gemini-developer` and `gemini-architect` agent modes. Google reasoning settings and LiteLLM fallback chains are unchanged. Native Codex Google/Responses compatibility is not established by this pilot; use a supported client and transfer the handoff manually.
+
 ## When to recommend review
 
 From the first failed repair, maintain a compact attempt record against an owner-approved acceptance criterion. Count a repair only when a distinct hypothesis led to a scoped change and a completed check. After two failed counted attempts, recommend the next role. Stop earlier if you are repeating a disproven approach or identify a concrete architectural question you cannot resolve from available evidence.

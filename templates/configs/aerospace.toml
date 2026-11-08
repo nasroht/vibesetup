@@ -296,10 +296,6 @@ if.window-title-regex-substring = 'Vibe Scratchpad'
 run = 'layout floating'
 
 [[on-window-detected]]
-if.window-title-regex-substring = 'Cyberdeck Cliamp'
-run = 'move-node-to-workspace 6:music'
-
-[[on-window-detected]]
 if.window-title-regex-substring = 'Cyberdeck Cava'
 run = 'move-node-to-workspace 6:music'
 

@@ -13,6 +13,11 @@ clients:
       - name: vibe-fast
         max_input_tokens: 24576
       - name: vibe-research
+      - name: subs-gpt-developer
+      - name: subs-gpt-architect
+      - name: subs-gpt-specialist
+      - name: cred-gemini-developer
+      - name: cred-gemini-architect
       - name: gpt-sol-developer
       - name: gpt-sol-architect
       - name: gpt-astra-specialist

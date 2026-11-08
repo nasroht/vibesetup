@@ -178,21 +178,33 @@ A production-quality execution system needs ownership leases, crash recovery, de
 
 **Morning coffee summary:** per-project tasks completed, commits and diffs, tests and independent validation, deployed versus unmerged status, recovered/failed attempts, resource waits, approval requests, cloud calls/expenses, and supported one-action review/keep/revert operations with a clear blast radius.
 
-## Model routing and provider spending
+## Model routing, unified taxonomy and provider spending
 
-miniwin serves the gateway at `http://100.96.121.73:4000/v1` over Tailscale. Windows and Mac clients use the same primary aliases and optional Specialist profile. Mac model serving and the old `vibe-deep` route are retired.
+miniwin serves the gateway at `http://100.96.121.73:4000/v1` over Tailscale. Windows and Mac clients share an intuitive, prefix-based 3-tier model taxonomy designed to make cost and billing transparent:
 
-| Alias | Backend / role | Example |
-|---|---|---|
-| `vibe-fast` | Local Qwen3 14B; default quick coding | `aichat -m litellm:vibe-fast "Review this"` |
-| `gpt-sol-developer` | ChatGPT subscription Sol Medium; implementation | `codex -p developer` |
-| `gpt-sol-architect` | ChatGPT subscription Sol High; architecture/review | `codex -p architect` |
-| `gpt-astra-specialist` | ChatGPT subscription Astra Medium; focused final escalation | `codex -p specialist` |
-| `gemini-developer` | OpenRouter Gemini Flash | `aichat -m litellm:gemini-developer "Review this"` |
-| `gemini-architect` | OpenRouter Gemini Argon | `aichat -m litellm:gemini-architect "Review this design"` |
-| `vibe-research` | OpenRouter standard Sonar; native web search | `vibe-research "Research this topic"` |
+- **`vibe-` (Tier 1: Local Silicon):** Hosted on `miniwin`'s local RTX 5080 (16GB VRAM) via LM Studio. Free, unlimited, private ($0.00 metered).
+- **`subs-` (Tier 2: Flat Subscription Quota):** Proxied via LiteLLM's `chatgpt/*` OAuth bridge using ChatGPT Plus. Flat monthly fee ($0.00 metered credits).
+- **`cred-` (Tier 3: Metered Cloud Credits):** Google Gemini models via OpenRouter. Paid credits strictly enforced under a hard \$15.00/month budget cap.
 
-Default coding fallback is **Qwen → subscription Sol Medium → Gemini Flash → Gemini Argon**. Sol High requests can fall back to Sol Medium, Flash and Argon. Flash can fall back to Argon; Argon is terminal. Local Nomic embeddings and existing compatibility aliases remain available. No additional paid provider is enabled on exhaustion.
+See [Unified Model Routing Architecture](docs/architecture/UNIFIED_MODEL_ROUTING.md) for complete details on client isolation, token sanitization, and failover mechanics.
+
+| Unified Identifier | Prefix / Cost | Backend Target | Role / Purpose | Legacy Aliases |
+| :--- | :--- | :--- | :--- | :--- |
+| `vibe-fast` | `vibe-` ($0.00) | LM Studio `qwen3-14b` | Default quick coding & refactoring | `fast`, `gpt-4o`, `gpt-4o-mini` |
+| `vibe-research` | `vibe-` (Free/Low) | OpenRouter `perplexity/sonar` | Native web research & citations | `research` |
+| `vibe-embed` | `vibe-` ($0.00) | LM Studio `nomic-embed-text-v1.5` | Local semantic embeddings | — |
+| `subs-gpt-developer` | `subs-` (Flat Sub) | LiteLLM `chatgpt/gpt-6.1-sol` (Medium) | Primary interactive implementation | `gpt-sol-developer`, `cloud-chatgpt-sol` |
+| `subs-gpt-architect` | `subs-` (Flat Sub) | LiteLLM `chatgpt/gpt-6.1-sol` (High) | Deep engineering & refactoring | `gpt-sol-architect` |
+| `subs-gpt-specialist` | `subs-` (Flat Sub) | LiteLLM `chatgpt/gpt-6-astra` | Bounded edge-case review | `gpt-astra-specialist` |
+| `cred-gemini-developer` | `cred-` (Metered) | OpenRouter `google/gemini-3.8-flash` | Automated failover (1M context) | `gemini-developer`, `cloud-gemini-flash` |
+| `cred-gemini-architect` | `cred-` (Metered) | OpenRouter `google/gemini-4-argon` | Terminal audit failover (1M context) | `gemini-architect`, `cloud-gemini-argon` |
+
+### Client Isolation & Subscription Boundaries
+- **Native macOS `ChatGPT.app`:** Completely decoupled from LiteLLM. Uses native OpenAI model definitions (`gpt-6.1-sol`, `gpt-6-astra`, etc.) in `~/.codex/config.toml` with zero custom `model_catalog_json` injection, preventing schema crashes and model picker corruption.
+- **Antigravity:** Operates on its native internal Google AI Pro quota; accesses outside tools, file operations, and git via MCP (`litellm-gateway`).
+- **Paseo & OpenCode:** Connect directly to the sovereign LiteLLM gateway (`http://100.96.121.73:4000/v1`) using the unified `vibe-`, `subs-`, and `cred-` routes.
+
+Default coding fallback is **Qwen (`vibe-fast`) → subscription Sol Medium (`subs-gpt-developer`) → Gemini Flash (`cred-gemini-developer`) → Gemini Argon (`cred-gemini-architect`)**. Sol High requests can fall back to Sol Medium, Flash, and Argon. Flash falls back to Argon; Argon is terminal. Legacy aliases map transparently to their prefixed counterparts. No additional paid provider is enabled on exhaustion.
 
 
 Google quality escalation follows **Gemini Flash (`gemini-developer`) -> Gemini Argon (`gemini-architect`) -> optional Astra Medium Specialist**. Legacy `cloud-gemini-flash` / `cloud-gemini-argon` selections use the same path. The final Specialist is the existing OpenAI subscription route; no third Google model or new provider is added. Google reviews stay within existing spending limits and await owner approval. OpenCode/Paseo provide `gemini-developer` and `gemini-architect` agent modes. Google reasoning settings and LiteLLM fallback chains are unchanged. Native Codex Google/Responses compatibility is not established by this pilot; use a supported client and transfer the handoff manually. See [Google escalation checks and rollback](docs/migrations/2026-11-05-google-advisory-escalation.md).

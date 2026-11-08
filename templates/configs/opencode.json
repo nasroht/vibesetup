@@ -25,20 +25,35 @@
             "output": 4096
           }
         },
+        "subs-gpt-developer": {
+          "name": "subs-gpt-developer (GPT-6.1 Sol Medium - ChatGPT Sub)"
+        },
+        "subs-gpt-architect": {
+          "name": "subs-gpt-architect (GPT-6.1 Sol High - ChatGPT Sub)"
+        },
+        "subs-gpt-specialist": {
+          "name": "subs-gpt-specialist (GPT-6 Astra Medium - Specialist)"
+        },
+        "cred-gemini-developer": {
+          "name": "cred-gemini-developer (Gemini 3.8 Flash - OpenRouter)"
+        },
+        "cred-gemini-architect": {
+          "name": "cred-gemini-architect (Gemini 4 Argon - OpenRouter)"
+        },
         "gpt-sol-developer": {
-          "name": "gpt-sol-developer (GPT-6.1 Sol Medium - ChatGPT Sub)"
+          "name": "gpt-sol-developer (Legacy Alias)"
         },
         "gpt-sol-architect": {
-          "name": "gpt-sol-architect (GPT-6.1 Sol High - ChatGPT Sub)"
+          "name": "gpt-sol-architect (Legacy Alias)"
         },
         "gpt-astra-specialist": {
-          "name": "gpt-astra-specialist (GPT-6 Astra Medium - Specialist)"
+          "name": "gpt-astra-specialist (Legacy Alias)"
         },
         "gemini-developer": {
-          "name": "gemini-developer (Gemini 3.8 Flash)"
+          "name": "gemini-developer (Legacy Alias)"
         },
         "gemini-architect": {
-          "name": "gemini-architect (Gemini 4 Argon)"
+          "name": "gemini-architect (Legacy Alias)"
         },
         "cloud-gemini-flash": {
           "name": "cloud-gemini-flash (Legacy Alias)"

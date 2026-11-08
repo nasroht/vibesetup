@@ -140,6 +140,54 @@ models:
     apiKey: ${{{{ secrets.LITELLM_API_KEY }}}}
     roles:
       - chat
+  - name: subs-gpt-developer (GPT-6.1 Sol Medium via ChatGPT Sub)
+    provider: openai
+    model: subs-gpt-developer
+    apiBase: http://{gateway_ip}:4000/v1
+    apiKey: ${{{{ secrets.LITELLM_API_KEY }}}}
+    roles:
+      - chat
+      - edit
+      - apply
+  - name: subs-gpt-architect (GPT-6.1 Sol High via ChatGPT Sub)
+    provider: openai
+    model: subs-gpt-architect
+    apiBase: http://{gateway_ip}:4000/v1
+    apiKey: ${{{{ secrets.LITELLM_API_KEY }}}}
+    roles:
+      - chat
+      - edit
+      - apply
+  - name: subs-gpt-specialist (GPT-6 Astra Medium - Specialist)
+    provider: openai
+    model: subs-gpt-specialist
+    apiBase: http://{gateway_ip}:4000/v1
+    apiKey: ${{{{ secrets.LITELLM_API_KEY }}}}
+    roles:
+      - chat
+      - edit
+  - name: cred-gemini-developer (Gemini 3.8 Flash - OpenRouter Credits)
+    provider: openai
+    model: cred-gemini-developer
+    apiBase: http://{gateway_ip}:4000/v1
+    apiKey: ${{{{ secrets.LITELLM_API_KEY }}}}
+    roles:
+      - chat
+      - edit
+      - apply
+    defaultCompletionOptions:
+      contextLength: 1000000
+  - name: cred-gemini-architect (Gemini 4 Argon - OpenRouter Credits)
+    provider: openai
+    model: cred-gemini-architect
+    apiBase: http://{gateway_ip}:4000/v1
+    apiKey: ${{{{ secrets.LITELLM_API_KEY }}}}
+    roles:
+      - chat
+      - edit
+      - apply
+    defaultCompletionOptions:
+      contextLength: 1000000
   - name: gpt-sol-developer (GPT-6.1 Sol Medium via ChatGPT Sub)
     provider: openai
     model: gpt-sol-developer
@@ -254,20 +302,35 @@ def render_opencode_config(nodes):
                         "name": "vibe-fast (Win 14B -> Sol Medium -> Gemini)",
                         "limit": {"context": fast_ctx, "output": 4096}
                     },
+                    "subs-gpt-developer": {
+                        "name": "subs-gpt-developer (GPT-6.1 Sol Medium - ChatGPT Sub)"
+                    },
+                    "subs-gpt-architect": {
+                        "name": "subs-gpt-architect (GPT-6.1 Sol High - ChatGPT Sub)"
+                    },
+                    "subs-gpt-specialist": {
+                        "name": "subs-gpt-specialist (GPT-6 Astra Medium - Specialist)"
+                    },
+                    "cred-gemini-developer": {
+                        "name": "cred-gemini-developer (Gemini 3.8 Flash - OpenRouter)"
+                    },
+                    "cred-gemini-architect": {
+                        "name": "cred-gemini-architect (Gemini 4 Argon - OpenRouter)"
+                    },
                     "gpt-sol-developer": {
-                        "name": "gpt-sol-developer (GPT-6.1 Sol Medium - ChatGPT Sub)"
+                        "name": "gpt-sol-developer (Legacy Alias)"
                     },
                     "gpt-sol-architect": {
-                        "name": "gpt-sol-architect (GPT-6.1 Sol High - ChatGPT Sub)"
+                        "name": "gpt-sol-architect (Legacy Alias)"
                     },
                     "gpt-astra-specialist": {
-                        "name": "gpt-astra-specialist (GPT-6 Astra Medium - Specialist)"
+                        "name": "gpt-astra-specialist (Legacy Alias)"
                     },
                     "gemini-developer": {
-                        "name": "gemini-developer (Gemini 3.8 Flash)"
+                        "name": "gemini-developer (Legacy Alias)"
                     },
                     "gemini-architect": {
-                        "name": "gemini-architect (Gemini 4 Argon)"
+                        "name": "gemini-architect (Legacy Alias)"
                     },
                     "cloud-gemini-flash": {
                         "name": "cloud-gemini-flash (Legacy Alias)"
@@ -332,6 +395,11 @@ clients:
       - name: vibe-fast
         max_input_tokens: {fast_ctx}
       - name: vibe-research
+      - name: subs-gpt-developer
+      - name: subs-gpt-architect
+      - name: subs-gpt-specialist
+      - name: cred-gemini-developer
+      - name: cred-gemini-architect
       - name: gpt-sol-developer
       - name: gpt-sol-architect
       - name: gpt-astra-specialist
@@ -376,16 +444,23 @@ apis:
         max-input-chars: 4000000
       vibe-research:
         aliases: ["research"]
-      gpt-sol-developer:
-        aliases: ["developer"]
-      gpt-sol-architect:
+      subs-gpt-developer:
+        aliases: ["developer", "subs-sol"]
+      subs-gpt-architect:
         aliases: ["architect"]
-      gpt-astra-specialist:
+      subs-gpt-specialist:
         aliases: ["specialist"]
+      cred-gemini-developer:
+        aliases: ["flash", "cred-flash"]
+      cred-gemini-architect:
+        aliases: ["argon", "cred-argon"]
+      gpt-sol-developer: {{}}
+      gpt-sol-architect: {{}}
+      gpt-astra-specialist: {{}}
       gemini-developer: {{}}
       gemini-architect: {{}}
       cloud-gemini-argon:
-        aliases: ["argon"]
+        aliases: ["legacy-argon"]
       cloud-gemini-flash:
         aliases: ["cloud", "gemini"]
         max-input-chars: 4000000

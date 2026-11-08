@@ -4,7 +4,7 @@
 # ==============================================================================
 
 model_list:
-  # Tier 1: Ultra-fast 14B on local RTX 5080
+  # Tier 1: Local Silicon (vibe-) - Ultra-fast 14B on local RTX 5080 ($0 metered)
   - model_name: vibe-fast
     litellm_params:
       model: openai/qwen3-14b
@@ -25,7 +25,39 @@ model_list:
       timeout: 90
       max_retries: 0
 
-  # Developer Tier: GPT-6.1 Sol Medium (Interactive coding via ChatGPT Subscription)
+  # Tier 1: Local Embeddings (Nomic Embed Text v1.5 on miniwin)
+  - model_name: vibe-embed
+    litellm_params:
+      model: openai/text-embedding-nomic-embed-text-v1.5
+      api_base: "http://127.0.0.1:1234/v1"
+      api_key: lm-studio
+
+  # Tier 2: Subscription Quotas (subs-) - ChatGPT Plus OAuth Bridge ($0 metered)
+  - model_name: subs-gpt-developer
+    litellm_params:
+      model: chatgpt/gpt-6.1-sol
+      stream_timeout: 90
+      timeout: 180
+      max_retries: 0
+      reasoning_effort: medium
+
+  - model_name: subs-gpt-architect
+    litellm_params:
+      model: chatgpt/gpt-6.1-sol
+      stream_timeout: 120
+      timeout: 300
+      max_retries: 0
+      reasoning_effort: high
+
+  - model_name: subs-gpt-specialist
+    litellm_params:
+      model: chatgpt/gpt-6-astra
+      reasoning_effort: medium
+      stream_timeout: 180
+      timeout: 360
+      max_retries: 0
+
+  # Tier 2 Compatibility Aliases
   - model_name: gpt-sol-developer
     litellm_params:
       model: chatgpt/gpt-6.1-sol
@@ -34,7 +66,6 @@ model_list:
       max_retries: 0
       reasoning_effort: medium
 
-  # Architect Tier: GPT-6.1 Sol High (Substantial engineering via ChatGPT Subscription)
   - model_name: gpt-sol-architect
     litellm_params:
       model: chatgpt/gpt-6.1-sol
@@ -43,7 +74,6 @@ model_list:
       max_retries: 0
       reasoning_effort: high
 
-  # Specialist Tier: GPT-6 Astra Medium (bounded final review via ChatGPT Subscription)
   - model_name: gpt-astra-specialist
     litellm_params:
       model: chatgpt/gpt-6-astra
@@ -52,7 +82,22 @@ model_list:
       timeout: 360
       max_retries: 0
 
-  # Developer Tier: Google Gemini 3.8 Flash (OpenRouter API Tier)
+  # Tier 3: Metered Cloud Credits (cred-) - OpenRouter API (Budget-Capped)
+  - model_name: cred-gemini-developer
+    litellm_params:
+      model: openrouter/google/gemini-3.8-flash
+      api_key: os.environ/OPENROUTER_API_KEY
+      timeout: 90
+      max_retries: 0
+
+  - model_name: cred-gemini-architect
+    litellm_params:
+      model: openrouter/google/gemini-4-argon
+      api_key: os.environ/OPENROUTER_API_KEY
+      timeout: 180
+      max_retries: 0
+
+  # Tier 3 Compatibility Aliases
   - model_name: gemini-developer
     litellm_params:
       model: openrouter/google/gemini-3.8-flash
@@ -60,7 +105,6 @@ model_list:
       timeout: 90
       max_retries: 0
 
-  # Architect Tier: Google Gemini 4 Argon (Paid Capped Tier via OpenRouter)
   - model_name: gemini-architect
     litellm_params:
       model: openrouter/google/gemini-4-argon
@@ -84,13 +128,6 @@ model_list:
       timeout: 180
       max_retries: 0
 
-  # Local Embeddings (Nomic Embed Text v1.5 on miniwin)
-  - model_name: vibe-embed
-    litellm_params:
-      model: openai/text-embedding-nomic-embed-text-v1.5
-      api_base: "http://127.0.0.1:1234/v1"
-      api_key: lm-studio
-
 general_settings:
   master_key: os.environ/LITELLM_MASTER_KEY
   dangerously_permit_weak_or_unset_master_key: false
@@ -108,22 +145,33 @@ router_settings:
   model_group_alias:
     gpt-4o: vibe-fast
     gpt-4o-mini: vibe-fast
-    cloud-openai-codex: gpt-sol-developer
-    cloud-chatgpt-sol: gpt-sol-developer
-    cloud-gemini-flash: gemini-developer
-    cloud-gemini-argon: gemini-architect
+    cloud-openai-codex: subs-gpt-developer
+    cloud-chatgpt-sol: subs-gpt-developer
+    cloud-gemini-flash: cred-gemini-developer
+    cloud-gemini-argon: cred-gemini-architect
+    gpt-sol-developer: subs-gpt-developer
+    gpt-sol-architect: subs-gpt-architect
+    gpt-astra-specialist: subs-gpt-specialist
+    gemini-developer: cred-gemini-developer
+    gemini-architect: cred-gemini-architect
   # Acyclic: local -> subscription -> Flash -> Argon. Research has no model fallback.
   fallbacks:
-    - gpt-4o: ["gpt-sol-developer", "gemini-developer", "gemini-architect"]
-    - gpt-4o-mini: ["gpt-sol-developer", "gemini-developer", "gemini-architect"]
+    - gpt-4o: ["subs-gpt-developer", "cred-gemini-developer", "cred-gemini-architect"]
+    - gpt-4o-mini: ["subs-gpt-developer", "cred-gemini-developer", "cred-gemini-architect"]
     - vibe-fast: ["gpt-sol-developer", "gemini-developer", "gemini-architect"]
+    - subs-gpt-developer: ["cred-gemini-developer", "cred-gemini-architect"]
+    - subs-gpt-architect: ["subs-gpt-developer", "cred-gemini-developer", "cred-gemini-architect"]
+    - subs-gpt-specialist: ["subs-gpt-architect", "subs-gpt-developer", "cred-gemini-developer", "cred-gemini-architect"]
     - gpt-sol-developer: ["gemini-developer", "gemini-architect"]
     - gpt-sol-architect: ["gpt-sol-developer", "gemini-developer", "gemini-architect"]
     - gpt-astra-specialist: ["gpt-sol-architect", "gpt-sol-developer", "gemini-developer", "gemini-architect"]
+    - cred-gemini-developer: ["cred-gemini-architect"]
     - gemini-developer: ["gemini-architect"]
     - cloud-gemini-flash: ["gemini-architect"]
   context_window_fallbacks:
-    - vibe-fast: ["gpt-sol-developer", "gemini-developer", "gemini-architect"]
+    - vibe-fast: ["subs-gpt-developer", "cred-gemini-developer", "cred-gemini-architect"]
+    - subs-gpt-developer: ["cred-gemini-developer", "cred-gemini-architect"]
+    - cred-gemini-developer: ["cred-gemini-architect"]
     - gpt-sol-developer: ["gemini-developer", "gemini-architect"]
     - gemini-developer: ["gemini-architect"]
   content_policy_fallbacks: []

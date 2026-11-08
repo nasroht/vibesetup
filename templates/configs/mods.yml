@@ -16,16 +16,23 @@ apis:
         max-input-chars: 4000000
       vibe-research:
         aliases: ["research"]
-      gpt-sol-developer:
-        aliases: ["developer"]
-      gpt-sol-architect:
+      subs-gpt-developer:
+        aliases: ["developer", "subs-sol"]
+      subs-gpt-architect:
         aliases: ["architect"]
-      gpt-astra-specialist:
+      subs-gpt-specialist:
         aliases: ["specialist"]
+      cred-gemini-developer:
+        aliases: ["flash", "cred-flash"]
+      cred-gemini-architect:
+        aliases: ["argon", "cred-argon"]
+      gpt-sol-developer: {}
+      gpt-sol-architect: {}
+      gpt-astra-specialist: {}
       gemini-developer: {}
       gemini-architect: {}
       cloud-gemini-argon:
-        aliases: ["argon"]
+        aliases: ["legacy-argon"]
       cloud-gemini-flash:
         aliases: ["cloud", "gemini"]
         max-input-chars: 4000000

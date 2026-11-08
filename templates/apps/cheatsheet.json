@@ -1,181 +1,189 @@
 {
-    "title":  "VibeSetup Sovereign Hotkey Cheat Sheet",
-    "version":  "1.0",
-    "last_updated":  "2026-10-24",
-    "categories":  [
-                       {
-                           "name":  "Virtual Desktops \u0026 Navigation",
-                           "color":  "#89b4fa",
-                           "shortcuts":  [
-                                             {
-                                                 "keys":  "Ctrl + Win + Left / Right",
-                                                 "action":  "Switch between Virtual Desktops (Web, Code, Term, Gaming, Audio)"
-                                             },
-                                             {
-                                                 "keys":  "Win + Tab",
-                                                 "action":  "Task View: overview all virtual desktops and open windows"
-                                             }
-                                         ]
-                       },
-                       {
-                           "name":  "Window Routing \u0026 Workspaces",
-                           "color":  "#a6e3a1",
-                           "shortcuts":  [
-                                             {
-                                                 "keys":  "Alt + Shift + 1..9",
-                                                 "action":  "Move active window to Desktop N \u0026 follow"
-                                             },
-                                             {
-                                                 "keys":  "Alt + Shift + O",
-                                                 "action":  "Auto-Organize all open apps to home desktops"
-                                             }
-                                         ]
-                       },
-                       {
-                           "name":  "Tiling, Snapping \u0026 Splitting",
-                           "color":  "#fab387",
-                           "shortcuts":  [
-                                             {
-                                                 "keys":  "Win + Left",
-                                                 "action":  "Snap window to Left half"
-                                             },
-                                             {
-                                                 "keys":  "Win + Right",
-                                                 "action":  "Snap window to Right half"
-                                             },
-                                             {
-                                                 "keys":  "Win + Up (after split)",
-                                                 "action":  "Snap window to Top quarter corner"
-                                             },
-                                             {
-                                                 "keys":  "Win + Down (after split)",
-                                                 "action":  "Snap window to Bottom quarter corner"
-                                             },
-                                             {
-                                                 "keys":  "Win + Z",
-                                                 "action":  "Open Windows 11 Snap Layouts picker"
-                                             }
-                                         ]
-                       },
-                       {
-                           "name":  "Window States \u0026 Minimize",
-                           "color":  "#cba6f7",
-                           "shortcuts":  [
-                                             {
-                                                 "keys":  "Win + Up",
-                                                 "action":  "Maximize active window"
-                                             },
-                                             {
-                                                 "keys":  "Win + Down",
-                                                 "action":  "Restore / Minimize active window"
-                                             },
-                                             {
-                                                 "keys":  "Win + D",
-                                                 "action":  "Show / Hide Desktop toggle"
-                                             },
-                                             {
-                                                 "keys":  "Win + Home",
-                                                 "action":  "Minimize all windows EXCEPT active one"
-                                             },
-                                             {
-                                                 "keys":  "Alt + Tab",
-                                                 "action":  "App switcher (Isolated to current desktop only)"
-                                             }
-                                         ]
-                       },
-                       {
-                           "name":  "Quick Launch \u0026 Utilities",
-                           "color":  "#f38ba8",
-                           "shortcuts":  [
-                                             {
-                                                 "keys":  "Alt + 3",
-                                                 "action":  "Jump to Desktop 3: Term (Dedicated Terminal Workspace)"
-                                             },
-                                             {
-                                                 "keys":  "Alt + \u003c",
-                                                 "action":  "Toggle this Floating Cheat Sheet HUD overlay (Escape to dismiss)"
-                                             },
-                                             {
-                                                 "keys":  "Alt + F1",
-                                                 "action":  "Fallback hotkey to toggle Cheat Sheet HUD"
-                                             },
-                                             {
-                                                 "keys":  "Win + V",
-                                                 "action":  "Clipboard History Manager"
-                                             },
-                                             {
-                                                 "keys":  "Win + Shift + S",
-                                                 "action":  "Snipping Tool area screenshot"
-                                             }
-                                         ]
-                       },
-                       {
-                           "name":  "Sovereign AI Models (Inference \u0026 Diffusion)",
-                           "color":  "#fab387",
-                           "shortcuts":  [
-                                             {
-                                                 "keys":  "vibe-img wallpaper",
-                                                 "action":  "FLUX.2 Klein 16:9 + Real-ESRGAN x4 upscale (7680x4288 / 8K): vibe-img wallpaper -Prompt \"cyberpunk city\""
-                                             },
-                                             {
-                                                 "keys":  "vibe-img icon",
-                                                 "action":  "FLUX.2 Klein 1:1 + rembg transparency + multi-res .ico: vibe-img icon -Prompt \"badge\" -Output icon"
-                                             },
-                                             {
-                                                 "keys":  "vibe-img generate",
-                                                 "action":  "FLUX.2 Klein custom ratios (1:1, 16:9, 9:16, 4:3, 21:9): vibe-img generate -Prompt \"art\" -Aspect 16:9"
-                                             },
-                                             {
-                                                 "keys":  "vibe-img edit",
-                                                 "action":  "FLUX.2 Klein image-to-image editing: vibe-img edit -Input photo.png -Prompt \"add neon visor\""
-                                             },
-                                             {
-                                                 "keys":  "vibe-research",
-                                                 "action":  "BigBang-v1 21GB: aichat -m litellm:vibe-research \"topic\" (research/JIT acceptance pending; no cloud fallback)"
-                                             },
-                                             {
-                                                 "keys":  "vibe-fast",
-                                                 "action":  "Qwen3 14B: mods -m vibe-fast \"review\" (RTX 5080, native tools, 24,576-token context)"
-                                             },
-                                             {
-                                                 "keys":  "vibe-deep",
-                                                 "action":  "Qwen3 30B MoE: aichat -m litellm:vibe-deep \"plan\" (Mac M2 Pro, 24,576-token context)"
-                                             },
-                                             {
-                                                 "keys":  "vibe-video / comfyui",
-                                                 "action":  "ComfyUI + Wan 2.1 Video: comfyui (manages http://127.0.0.1:8188 background server; flags: -Status, -Stop, -Foreground)"
-                                             }
-                                         ]
-                       },
-                       {
-                           "name":  "AI Coding Tools Stack",
-                           "color":  "#cba6f7",
-                           "shortcuts":  [
-                                             {
-                                                 "keys":  "opencode",
-                                                 "action":  "OpenCode CLI: opencode (terminal coding agent with multi-file edits, LSP, auto-compaction)"
-                                             },
-                                             {
-                                                 "keys":  "Continue (VS Code)",
-                                                 "action":  "Continue: Ctrl + I for inline code gen/edits, Ctrl + L for chat"
-                                             },
-                                             {
-                                                 "keys":  "Roo Code (VS Code)",
-                                                 "action":  "Roo Code: Autonomous sidebar agent with file tool execution and diff approvals"
-                                             },
-                                             {
-                                                 "keys":  "mods (Charm)",
-                                                 "action":  "Mods CLI: cat file.go | mods -m vibe-fast \"prompt\" (Unix piping \u0026 terminal reasoning)"
-                                             },
-                                             {
-                                                 "keys":  "aichat (Sigoden)",
-                                                 "action":  "AIChat CLI: aichat -m litellm:vibe-fast (interactive shell \u0026 instant REPL)"
-                                             },
-                                             {
-                                                 "keys":  "vibe-gui",
-                                                 "action":  "Vibe Control Center GUI: vibe-gui (Catppuccin WPF dashboard for local models, media, and mesh)"
-                                             }
-                                         ]
-                       }
-                   ]
+    "title": "VibeSetup Sovereign Hotkey Cheat Sheet",
+    "version": "1.0",
+    "last_updated": "2026-10-24",
+    "categories": [
+        {
+            "name": "Virtual Desktops & Navigation",
+            "color": "#89b4fa",
+            "shortcuts": [
+                {
+                    "keys": "Alt + 1..6",
+                    "action": "Direct switch to Workspace (1:web, 2:code, 3:term, 4:gaming, 5:chat, 6:music)"
+                },
+                {
+                    "keys": "Ctrl + Win + Left / Right",
+                    "action": "Switch between Virtual Desktops (Web, Code, Term, Gaming, Audio)"
+                },
+                {
+                    "keys": "Win + Tab",
+                    "action": "Task View: overview all virtual desktops and open windows"
+                }
+            ]
+        },
+        {
+            "name": "Window Routing & Workspaces",
+            "color": "#a6e3a1",
+            "shortcuts": [
+                {
+                    "keys": "Alt + Shift + 1..9",
+                    "action": "Move active window to Desktop N & follow"
+                },
+                {
+                    "keys": "Alt + Shift + O",
+                    "action": "Auto-Organize all open apps to home desktops"
+                }
+            ]
+        },
+        {
+            "name": "Tiling, Snapping & Splitting",
+            "color": "#fab387",
+            "shortcuts": [
+                {
+                    "keys": "Win + Left",
+                    "action": "Snap window to Left half"
+                },
+                {
+                    "keys": "Win + Right",
+                    "action": "Snap window to Right half"
+                },
+                {
+                    "keys": "Win + Up (after split)",
+                    "action": "Snap window to Top quarter corner"
+                },
+                {
+                    "keys": "Win + Down (after split)",
+                    "action": "Snap window to Bottom quarter corner"
+                },
+                {
+                    "keys": "Win + Z",
+                    "action": "Open Windows 11 Snap Layouts picker"
+                }
+            ]
+        },
+        {
+            "name": "Window States & Minimize",
+            "color": "#cba6f7",
+            "shortcuts": [
+                {
+                    "keys": "Win + Up",
+                    "action": "Maximize active window"
+                },
+                {
+                    "keys": "Win + Down",
+                    "action": "Restore / Minimize active window"
+                },
+                {
+                    "keys": "Win + D",
+                    "action": "Show / Hide Desktop toggle"
+                },
+                {
+                    "keys": "Win + Home",
+                    "action": "Minimize all windows EXCEPT active one"
+                },
+                {
+                    "keys": "Alt + Tab",
+                    "action": "App switcher (Isolated to current desktop only)"
+                }
+            ]
+        },
+        {
+            "name": "Quick Launch & Utilities",
+            "color": "#f38ba8",
+            "shortcuts": [
+                {
+                    "keys": "Super + >",
+                    "action": "Toggle this Floating Cheat Sheet HUD overlay (Escape to dismiss)"
+                },
+                {
+                    "keys": "Alt + 3",
+                    "action": "Jump to Desktop 3: Term (Dedicated Terminal Workspace)"
+                },
+                {
+                    "keys": "Alt + <",
+                    "action": "Toggle this Floating Cheat Sheet HUD overlay (Escape to dismiss)"
+                },
+                {
+                    "keys": "Alt + F1",
+                    "action": "Fallback hotkey to toggle Cheat Sheet HUD"
+                },
+                {
+                    "keys": "Win + V",
+                    "action": "Clipboard History Manager"
+                },
+                {
+                    "keys": "Win + Shift + S",
+                    "action": "Snipping Tool area screenshot"
+                }
+            ]
+        },
+        {
+            "name": "Sovereign AI Models (Inference & Diffusion)",
+            "color": "#fab387",
+            "shortcuts": [
+                {
+                    "keys": "vibe-img wallpaper",
+                    "action": "FLUX.2 Klein 16:9 + Real-ESRGAN x4 upscale (7680x4288 / 8K): vibe-img wallpaper -Prompt \"cyberpunk city\""
+                },
+                {
+                    "keys": "vibe-img icon",
+                    "action": "FLUX.2 Klein 1:1 + rembg transparency + multi-res .ico: vibe-img icon -Prompt \"badge\" -Output icon"
+                },
+                {
+                    "keys": "vibe-img generate",
+                    "action": "FLUX.2 Klein custom ratios (1:1, 16:9, 9:16, 4:3, 21:9): vibe-img generate -Prompt \"art\" -Aspect 16:9"
+                },
+                {
+                    "keys": "vibe-img edit",
+                    "action": "FLUX.2 Klein image-to-image editing: vibe-img edit -Input photo.png -Prompt \"add neon visor\""
+                },
+                {
+                    "keys": "vibe-research",
+                    "action": "BigBang-v1 21GB: aichat -m litellm:vibe-research \"topic\" (research/JIT acceptance pending; no cloud fallback)"
+                },
+                {
+                    "keys": "vibe-fast",
+                    "action": "Qwen3 14B: mods -m vibe-fast \"review\" (RTX 5080, native tools, 24,576-token context)"
+                },
+                {
+                    "keys": "vibe-deep",
+                    "action": "Qwen3 30B MoE: aichat -m litellm:vibe-deep \"plan\" (Mac M2 Pro, 24,576-token context)"
+                },
+                {
+                    "keys": "vibe-video / comfyui",
+                    "action": "ComfyUI + Wan 2.1 Video: comfyui (manages http://127.0.0.1:8188 background server; flags: -Status, -Stop, -Foreground)"
+                }
+            ]
+        },
+        {
+            "name": "AI Coding Tools Stack",
+            "color": "#cba6f7",
+            "shortcuts": [
+                {
+                    "keys": "opencode",
+                    "action": "OpenCode CLI: opencode (terminal coding agent with multi-file edits, LSP, auto-compaction)"
+                },
+                {
+                    "keys": "Continue (VS Code)",
+                    "action": "Continue: Ctrl + I for inline code gen/edits, Ctrl + L for chat"
+                },
+                {
+                    "keys": "Roo Code (VS Code)",
+                    "action": "Roo Code: Autonomous sidebar agent with file tool execution and diff approvals"
+                },
+                {
+                    "keys": "mods (Charm)",
+                    "action": "Mods CLI: cat file.go | mods -m vibe-fast \"prompt\" (Unix piping & terminal reasoning)"
+                },
+                {
+                    "keys": "aichat (Sigoden)",
+                    "action": "AIChat CLI: aichat -m litellm:vibe-fast (interactive shell & instant REPL)"
+                },
+                {
+                    "keys": "vibe-gui",
+                    "action": "Vibe Control Center GUI: vibe-gui (Catppuccin WPF dashboard for local models, media, and mesh)"
+                }
+            ]
+        }
+    ]
 }

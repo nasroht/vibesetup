@@ -34,14 +34,19 @@ def print_terminal_cheatsheet():
 
     bar = "─" * 76
 
-    # Section 1: Amethyst & macOS Spaces
-    print(f"{BOLD}{BLUE}┌── 🚀 Amethyst Tiling & macOS Spaces {bar[:43]}┐{RESET}")
-    print(f"{BLUE}│{RESET}  {LAVENDER}Option + Shift + Space{RESET}  Toggle window layout (tall ⇆ bsp ⇆ fullscreen ⇆ wide)")
-    print(f"{BLUE}│{RESET}  {LAVENDER}Option + Shift + H/L{RESET}    Shrink / Expand focused window column width")
-    print(f"{BLUE}│{RESET}  {LAVENDER}Option + Shift + J/K{RESET}    Cycle focus through open windows on active Space")
-    print(f"{BLUE}│{RESET}  {LAVENDER}Option + Shift + Enter{RESET}  Swap focused window with master/main pane")
-    print(f"{BLUE}│{RESET}  {LAVENDER}Option + Shift + 1..4{RESET}   Throw focused window directly to Space 1..4")
-    print(f"{BLUE}│{RESET}  {LAVENDER}Ctrl + 1..4 / Swipes{RESET}    Native macOS Mission Control Spaces snap")
+    # Section 1: AeroSpace Tiling & Workspaces
+    print(f"{BOLD}{BLUE}┌── 🚀 AeroSpace Tiling & Workspaces {bar[:43]}┐{RESET}")
+    print(f"{BLUE}│{RESET}  {LAVENDER}Alt + 1..6{RESET}              Switch to workspace (1:web, 2:code, 3:term, 4:gaming, 5:chat, 6:music)")
+    print(f"{BLUE}│{RESET}  {LAVENDER}Alt + Shift + 1..6{RESET}        Move focused window to workspace")
+    print(f"{BLUE}│{RESET}  {LAVENDER}Alt + H / J / K / L{RESET}       Focus window left / down / up / right (or Arrow keys)")
+    print(f"{BLUE}│{RESET}  {LAVENDER}Alt + Shift + H/J/K/L{RESET}     Move window left / down / up / right (or Arrow keys)")
+    print(f"{BLUE}│{RESET}  {LAVENDER}Alt + V{RESET}                   Toggle window floating / tiling")
+    print(f"{BLUE}│{RESET}  {LAVENDER}Alt + F{RESET}                   Toggle window fullscreen")
+    print(f"{BLUE}│{RESET}  {LAVENDER}Alt + C{RESET}                   Close active window")
+    print(f"{BLUE}│{RESET}  {LAVENDER}Alt + /  |  Alt + ,{RESET}        Layout tiles (horizontal/vertical) | accordion")
+    print(f"{BLUE}│{RESET}  {LAVENDER}Alt + Ctrl + Left/Right{RESET}   Resize split smart -50 / +50")
+    print(f"{BLUE}│{RESET}  {LAVENDER}Super + > (Cmd+Shift+.){RESET}   Toggle this Cheatsheet HUD overlay")
+    print(f"{BLUE}│{RESET}  {LAVENDER}Alt + Shift + R{RESET}           Reload AeroSpace configuration")
     print(f"{BLUE}└───{bar}┘{RESET}\n")
 
     # Section 2: vibe-img 4 Options
@@ -98,7 +103,9 @@ def main():
     if args.gui:
         open_gui()
     elif args.json:
-        json_path = Path.home() / "Projects" / "vibesetup" / "templates" / "cheatsheet.json"
+        json_path = Path.home() / ".local" / "share" / "vibesetup" / "cheatsheet.json"
+        if not json_path.exists():
+            json_path = Path.home() / "Projects" / "vibesetup" / "templates" / "apps" / "cheatsheet.json"
         if json_path.exists():
             print(json_path.read_text())
         else:

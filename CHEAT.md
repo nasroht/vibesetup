@@ -1,30 +1,29 @@
 # VibeSetup Sovereign AI Mesh & Desktop Cheatsheet
 
-Unified cross-platform keybindings, workstation shortcuts, and AI operations for **Windows (Komorebi/WHKD)** and **Linux (CachyOS/Hyprland)**.
+Unified cross-platform keybindings, workstation shortcuts, and AI operations for **Windows (Komorebi/WHKD)**, **macOS (AeroSpace)**, and **Linux (CachyOS/Hyprland)**.
 
 ---
 
 ## 1. Unified Desktop & Window Keybindings
 
-Modifier: **`SUPER` / `Win` Key** (Cross-platform consistency).
+Modifiers: **`SUPER` (`Win` / `Cmd`)** and **`Alt` (`Option`)** (Cross-platform parity).
 
-| Shortcut | Action | Windows (Komorebi / WHKD) | Linux (CachyOS / Hyprland) |
-| :--- | :--- | :--- | :--- |
-| **`SUPER + 1` .. `6`** | Switch to Workspace 1..6 | `komorebic focus-workspace 0..5` | `workspace, 1..6` |
-| **`SUPER + Shift + 1` .. `6`** | Move Window to Workspace 1..6 | `komorebic move-to-workspace 0..5` | `movetoworkspace, 1..6` |
-| **`SUPER + Left / Right / Up / Down`** | Focus Window Direction | `komorebic focus left/right/up/down` | `movefocus, l/r/u/d` |
-| **`SUPER + Shift + Left / Right / Up / Down`** | Move / Swap Window | `komorebic move left/right/up/down` | `movewindow, l/r/u/d` |
-| **`SUPER + Shift + Return`** | Promote to Master Window | `komorebic promote` | `layoutmsg, swapwithmaster` |
-| **`SUPER + Q`** | Launch Terminal | `WindowsTerminal.exe` / `Ghostty` | `ghostty` |
-| **`SUPER + C`** | Close Active Window | `komorebic close` | `killactive` |
-| **`SUPER + V`** | Toggle Floating Window | `komorebic toggle-float` | `togglefloating` |
-| **`SUPER + M`** | Toggle Fullscreen / Monocle | `komorebic toggle-monocle` | `fullscreen, 1` |
-| **`SUPER + Space`** | App Search / Launcher | Flow Launcher (`Flow.Launcher.exe`) | Wofi Launcher (`wofi --show drun`) |
-| **`SUPER + L`** | Lock Workstation | Windows Lock Screen (Native) | Hyprlock (`hyprlock`) |
-| **`Alt + Space`** | Dropdown Quick Terminal | Windows Quake Terminal (`wt -w _quake`)| Ghostty Dropdown Scratchpad |
-| **`SUPER + <` / `SUPER + \`** | Cheatsheet & Keybinds HUD | Opens HUD in Quake dropdown terminal (`cheatsheet`)| Opens `cheatsheet` in Ghostty scratchpad |
-| **`SUPER + A`** | Audio Mixer (Per-App Volume) | EarTrumpet Flyout (`vibe-audio toggle-flyout`) | `pwvucontrol` / `pavucontrol` (Floating) |
-| **`SUPER + Ctrl + A`** | Instant Audio Output Switch | Audio Sink Toggle (`vibe-audio toggle-sink`) | `toggle-audio-sink.sh` (Cycle device) |
+| Shortcut | Action | Windows (Komorebi / WHKD) | macOS (AeroSpace) | Linux (CachyOS / Hyprland) |
+| :--- | :--- | :--- | :--- | :--- |
+| **`Alt / SUPER + 1` .. `6`** | Switch to Workspace 1..6 | `komorebic focus-workspace 0..5` | `workspace 1:web` .. `6:music` | `workspace, 1..6` |
+| **`Alt / SUPER + Shift + 1` .. `6`** | Move Window to Workspace 1..6 | `komorebic move-to-workspace 0..5` | `move-node-to-workspace 1..6` | `movetoworkspace, 1..6` |
+| **`Alt + Arrows` / `HJKL`** | Focus Window Direction | `komorebic focus left/down/up/right` | `focus left/down/up/right` | `movefocus, l/d/u/r` |
+| **`Alt + Shift + Arrows` / `HJKL`** | Move / Swap Window | `komorebic move left/down/up/right` | `move left/down/up/right` | `movewindow, l/d/u/r` |
+| **`Alt + V`** | Toggle Floating Window | `komorebic toggle-float` | `layout floating tiling` | `togglefloating` |
+| **`Alt + F`** | Toggle Fullscreen / Maximize | `komorebic toggle-monocle` | `fullscreen` | `fullscreen, 1` |
+| **`Alt + C`** | Close Active Window | `komorebic close` | `close` | `killactive` |
+| **`Alt + /` \| `Alt + ,`** | Layout: Tiles \| Accordion | Toggle layout presets | `layout tiles` \| `accordion` | Dynamic tiling |
+| **`Alt + Ctrl + Left / Right`** | Resize Split Ratio | Preset ratio resize | `resize smart -50` / `+50` | Split resize |
+| **`Alt + Shift + R`** | Reload Config | `whkd -r` / Komorebi reload | `reload-config` | `hyprctl reload` |
+| **`SUPER + Space`** | App Search / Launcher | Flow Launcher (`Flow.Launcher.exe`) | Raycast (`Raycast.app`) | Wofi Launcher (`wofi --show drun`) |
+| **`SUPER + >` / `SUPER + <`** | Cheatsheet & Keybinds HUD | Opens HUD in Quake dropdown terminal (`cheatsheet`) | Opens floating HUD (`cheatsheet --gui`) | Opens `cheatsheet` in Ghostty scratchpad |
+| **`SUPER + A`** | Audio Mixer (Per-App Volume) | EarTrumpet Flyout (`vibe-audio toggle-flyout`) | Control Center / Sound | `pwvucontrol` (Floating) |
+| **`SUPER + Ctrl + A`** | Instant Audio Output Switch | Audio Sink Toggle (`vibe-audio toggle-sink`) | Audio Device Toggle | `toggle-audio-sink.sh` |
 
 ---
 

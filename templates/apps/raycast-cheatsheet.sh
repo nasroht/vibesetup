@@ -8,6 +8,6 @@
 # Optional parameters:
 # @raycast.icon ⚡
 # @raycast.packageName Sovereign AI Mesh
-# @raycast.description View Sovereign AI hotkeys, vibe-img commands, and Amethyst shortcuts
+# @raycast.description View Sovereign AI hotkeys, vibe-img commands, and AeroSpace shortcuts
 
 cheatsheet --gui

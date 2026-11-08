@@ -11,6 +11,7 @@ VibeSetup is a private, production-quality, local-first AI development and creat
 - Only owner-authorized administrative identities on `miniwin` or `mac-llm` may initiate privileged cross-node changes. A host name or Tailscale address by itself is not authorization. Children's WebUI/future coding sessions must not administer other nodes or access private projects.
 - Preserve separate family chat/workspaces. Shared generated images are intentional; sharing images must not disclose private chats or credentials.
 - Resource constraints are not failures: park eligible work with backoff and support operator-triggered reevaluation. Never evict or rebind production models merely to satisfy a queued coding task.
+- **macOS Top Bar Invariant (Bulletproof Single Native Bar):** Never install, configure, re-enable, or experiment with custom top bars or overlay bars (such as SketchyBar, Polybar, simple-bar, or notch overlays) on `mac-llm`. macOS uses exclusively the single native stock menu bar with auto-hide disabled (`_HIHideMenuBar = false`, `autohide menu bar = false`). AeroSpace tiles windows with `outer.top = 8` cleanly beneath the native bar, and SwipeAeroSpace handles workspace overview. Never attempt to replace, duplicate, or hide the native macOS menu bar again.
 
 ## Work and authorization
 

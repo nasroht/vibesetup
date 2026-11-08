@@ -52,13 +52,13 @@ exec-on-workspace-change = [
 # Mouse follows focus across monitors
 on-focused-monitor-changed = ['move-mouse monitor-lazy-center']
 
-# Gaps (8px sides/bottom + 34px top to clear the 28px SketchyBar pill bar by 6px across all display scalings)
+# Gaps (8px all around; with native macOS menu bar set to auto-hide, SketchyBar sits inside the 39px notch zone and windows start 8px below it)
 [gaps]
 inner.horizontal = 8
 inner.vertical = 8
 outer.left = 8
 outer.bottom = 8
-outer.top = 34
+outer.top = 8
 outer.right = 8
 
 [mode.main.binding]

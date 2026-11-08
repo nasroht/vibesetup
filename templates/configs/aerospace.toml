@@ -52,13 +52,13 @@ exec-on-workspace-change = [
 # Mouse follows focus across monitors
 on-focused-monitor-changed = ['move-mouse monitor-lazy-center']
 
-# Gaps (8px Catppuccin Mocha breathing room for 5px JankyBorders + 36px top bar clearance)
+# Gaps (8px Catppuccin Mocha breathing room; macOS visibleFrame automatically accounts for the top menu bar / notch across all display scalings)
 [gaps]
 inner.horizontal = 8
 inner.vertical = 8
 outer.left = 8
 outer.bottom = 8
-outer.top = 36
+outer.top = 8
 outer.right = 8
 
 [mode.main.binding]

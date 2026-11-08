@@ -36,7 +36,4 @@ defaults write -g NSAutomaticWindowAnimationsEnabled -bool false
 defaults write com.apple.dock autohide-delay -float 0
 defaults write com.apple.dock autohide-time-modifier -float 0.15
 
-# Auto-hide stock macOS menu bar so SketchyBar pills flank the notch cleanly
-defaults write NSGlobalDomain _HIHideMenuBar -bool true
-
 echo "macOS defaults successfully applied."

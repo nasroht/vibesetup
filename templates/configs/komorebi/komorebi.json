@@ -23,7 +23,13 @@
     "unfocused_border": "Surface0",
     "bar_accent": "Mauve"
   },
-  "manage_rules": [],
+  "manage_rules": [
+    {
+      "kind": "Exe",
+      "id": "Spotify.exe",
+      "matching_strategy": "Equals"
+    }
+  ],
   "ignore_rules": [
     {
       "kind": "Exe",
@@ -288,6 +294,11 @@
       "kind": "Exe",
       "id": "Spotify.exe",
       "matching_strategy": "Equals"
+    },
+    {
+      "kind": "Exe",
+      "id": "WindowsTerminal.exe",
+      "matching_strategy": "Equals"
     }
   ],
   "tray_and_multi_window_applications": [
@@ -469,29 +480,7 @@
         },
         {
           "name": "term",
-          "layout": "VerticalStack",
-          "initial_workspace_rules": [
-            {
-              "kind": "Exe",
-              "id": "WindowsTerminal.exe",
-              "matching_strategy": "Equals"
-            },
-            {
-              "kind": "Exe",
-              "id": "pwsh.exe",
-              "matching_strategy": "Equals"
-            },
-            {
-              "kind": "Exe",
-              "id": "powershell.exe",
-              "matching_strategy": "Equals"
-            },
-            {
-              "kind": "Exe",
-              "id": "cmd.exe",
-              "matching_strategy": "Equals"
-            }
-          ]
+          "layout": "VerticalStack"
         },
         {
           "name": "gaming",
@@ -552,8 +541,18 @@
               "matching_strategy": "Equals"
             },
             {
+              "kind": "Exe",
+              "id": "cava.exe",
+              "matching_strategy": "Equals"
+            },
+            {
               "kind": "Title",
               "id": "Cyberdeck Cava",
+              "matching_strategy": "Contains"
+            },
+            {
+              "kind": "Title",
+              "id": "cava.exe",
               "matching_strategy": "Contains"
             }
           ],
@@ -564,8 +563,18 @@
               "matching_strategy": "Equals"
             },
             {
+              "kind": "Exe",
+              "id": "cava.exe",
+              "matching_strategy": "Equals"
+            },
+            {
               "kind": "Title",
               "id": "Cyberdeck Cava",
+              "matching_strategy": "Contains"
+            },
+            {
+              "kind": "Title",
+              "id": "cava.exe",
               "matching_strategy": "Contains"
             }
           ]

@@ -147,15 +147,24 @@ WorkspaceAppMap := [
     ["WindowsTerminal.exe", "pwsh.exe", "powershell.exe", "cmd.exe"],
     ["Battle.net.exe", "steam.exe", "wow.exe", "WowClassic.exe"],
     ["Discord.exe"],
-    ["Spotify.exe"]
+    ["Spotify.exe", "WindowsTerminal.exe", "cava.exe"]
 ]
 
 UncloakAndRepaint(hwnd) {
     try {
         uncloak := Buffer(4, 0)
-        DllCall("dwmapi\DwmSetWindowAttribute", "Ptr", hwnd, "UInt", 14, "Ptr", uncloak, "UInt", 4)
+        DllCall("dwmapi\DwmSetWindowAttribute", "Ptr", hwnd, "UInt", 13, "Ptr", uncloak, "UInt", 4)
         DllCall("user32\RedrawWindow", "Ptr", hwnd, "Ptr", 0, "Ptr", 0, "UInt", 0x0585)
     }
+}
+
+IsWindowCloaked(hwnd) {
+    try {
+        cloaked := Buffer(4, 0)
+        DllCall("dwmapi\DwmGetWindowAttribute", "Ptr", hwnd, "UInt", 14, "Ptr", cloaked, "UInt", 4)
+        return NumGet(cloaked, 0, "Int") != 0
+    }
+    return false
 }
 
 ActivateWorkspaceWindows(idx) {
@@ -170,9 +179,18 @@ ActivateWorkspaceWindows(idx) {
             try {
                 if (hwnd == quakeHwnd || hwnd == hudHwnd)
                     continue
-                t := WinGetTitle("ahk_id " . hwnd)
-                if (InStr(t, "_quake") || InStr(t, "Quake Terminal") || (idx == 2 && InStr(t, "Cyberdeck Cava")))
+                if ((WinGetStyle("ahk_id " . hwnd) & 0x10000000) == 0)
                     continue
+                t := WinGetTitle("ahk_id " . hwnd)
+                if (t == "" || InStr(t, "GDI+ Window") || InStr(t, "_quake") || InStr(t, "Quake Terminal"))
+                    continue
+                if (appExe == "WindowsTerminal.exe") {
+                    isCava := (InStr(t, "Cyberdeck Cava") || InStr(t, "cava"))
+                    if (idx == 5 && !isCava)
+                        continue
+                    if (idx != 5 && isCava)
+                        continue
+                }
                 if (WinGetMinMax("ahk_id " . hwnd) == -1)
                     WinRestore("ahk_id " . hwnd)
                 UncloakAndRepaint(hwnd)
@@ -357,9 +375,12 @@ GetQuakeHwnd() {
     if (hwnd := WinExist("_quake ahk_class CASCADIA_HOSTING_WINDOW_CLASS"))
         return hwnd
 
-    ; Fallback: find by Cascadia window geometry (avoiding single-letter variable collisions)
+    ; Fallback: find by Cascadia window geometry (excluding Cyberdeck Cava)
     for candidateHwnd in WinGetList("ahk_class CASCADIA_HOSTING_WINDOW_CLASS") {
         try {
+            candTitle := WinGetTitle("ahk_id " . candidateHwnd)
+            if (InStr(candTitle, "Cyberdeck Cava") || InStr(candTitle, "cava"))
+                continue
             WinGetPos(&winX, &winY, &winW, &winH, "ahk_id " . candidateHwnd)
             if ((winY >= -10 && winY <= 20) || (winY == -32000 && winW > 200))
                 return candidateHwnd
@@ -401,26 +422,48 @@ $!Space::ToggleQuake()
 ; One-Key "OLED Music Deck" (Alt+D -> Workspace 6: Top Spotify 65% + Bottom Cava 35%)
 ; =====================================================================
 SettleMusicDeck() {
-    Komorebic('workspace-rule title "Cyberdeck Cava" 0 5')
     Komorebic("enforce-workspace-rules")
     Komorebic("focus-workspace 5")
+    ActivateWorkspaceWindows(5)
     Komorebic("layout-ratios -r 0.65 0.35")
     Komorebic("retile")
+}
+
+RunVibeDeckSettle() {
+    RunHidden('pwsh.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "C:\Scripts\vibe-deck.ps1" -SettleOnly')
 }
 
 LaunchMusicDeck(*) {
     ShowOSD("  [🎧 OLED Music Deck: Spotify 65% + Cava 35%]  ", -1800)
     Komorebic("workspace-layout 0 5 horizontal-stack")
-    Komorebic('workspace-rule title "Cyberdeck Cava" 0 5')
     SwitchWorkspace(5)
+    Sleep(100)
 
     try {
         ProcessClose("cava.exe")
-        for hwnd in WinGetList("Cyberdeck Cava ahk_class CASCADIA_HOSTING_WINDOW_CLASS")
-            WinClose("ahk_id " . hwnd)
+        for hwnd in WinGetList("ahk_class CASCADIA_HOSTING_WINDOW_CLASS") {
+            t := WinGetTitle("ahk_id " . hwnd)
+            if (InStr(t, "Cyberdeck Cava") || InStr(t, "cava")) {
+                WinClose("ahk_id " . hwnd)
+                if IsWindowCloaked(hwnd) {
+                    cavaPid := WinGetPID("ahk_id " . hwnd)
+                    if (cavaPid)
+                        ProcessClose(cavaPid)
+                }
+            }
+        }
         for sHwnd in WinGetList("ahk_exe Spotify.exe") {
-            if (WinGetMinMax("ahk_id " . sHwnd) == 1)
+            if ((WinGetStyle("ahk_id " . sHwnd) & 0x10000000) == 0)
+                continue
+            UncloakAndRepaint(sHwnd)
+            if (WinGetMinMax("ahk_id " . sHwnd) == -1)
                 WinRestore("ahk_id " . sHwnd)
+            if IsWindowCloaked(sHwnd) {
+                while ProcessExist("Spotify.exe")
+                    ProcessClose("Spotify.exe")
+                Sleep(250)
+                break
+            }
         }
     }
 
@@ -436,17 +479,18 @@ LaunchMusicDeck(*) {
     }
 
     cavaExe := EnvGet("USERPROFILE") . "\scoop\shims\cava.exe"
-    cavaCfg := EnvGet("USERPROFILE") . "\.config\cava\config"
     if FileExist(cavaExe) {
-        Run('wt.exe -w new --title "Cyberdeck Cava" --suppressApplicationTitle "' . cavaExe . '" -p "' . cavaCfg . '"')
+        Run('wt.exe -w new --title "Cyberdeck Cava" --suppressApplicationTitle "' . cavaExe . '"')
     }
 
     SetTimer(SettleMusicDeck, -700)
-    SetTimer(SettleMusicDeck, -1400)
+    SetTimer(RunVibeDeckSettle, -1100)
+    SetTimer(SettleMusicDeck, -1600)
 }
 
 $!d::LaunchMusicDeck()
 $!SC020::LaunchMusicDeck()
+OnMessage(0x8001, (*) => LaunchMusicDeck())
 
 ; Cheatsheet & Keybinds HUD (Norwegian < / \ and US \)
 $#SC056::ToggleHUD()

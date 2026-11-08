@@ -401,8 +401,9 @@ $!Space::ToggleQuake()
 ; One-Key "OLED Music Deck" (Alt+D -> Workspace 6: Top Spotify 65% + Bottom Cava 35%)
 ; =====================================================================
 SettleMusicDeck() {
+    Komorebic('workspace-rule title "Cyberdeck Cava" 0 5')
+    Komorebic("enforce-workspace-rules")
     Komorebic("focus-workspace 5")
-    Komorebic("focus up")
     Komorebic("layout-ratios -r 0.65 0.35")
     Komorebic("retile")
 }
@@ -410,10 +411,17 @@ SettleMusicDeck() {
 LaunchMusicDeck(*) {
     ShowOSD("  [🎧 OLED Music Deck: Spotify 65% + Cava 35%]  ", -1800)
     Komorebic("workspace-layout 0 5 horizontal-stack")
+    Komorebic('workspace-rule title "Cyberdeck Cava" 0 5')
     SwitchWorkspace(5)
 
     try {
         ProcessClose("cava.exe")
+        for hwnd in WinGetList("Cyberdeck Cava ahk_class CASCADIA_HOSTING_WINDOW_CLASS")
+            WinClose("ahk_id " . hwnd)
+        for sHwnd in WinGetList("ahk_exe Spotify.exe") {
+            if (WinGetMinMax("ahk_id " . sHwnd) == 1)
+                WinRestore("ahk_id " . sHwnd)
+        }
     }
 
     spotifyExe := EnvGet("USERPROFILE") . "\scoop\apps\spotify\current\Spotify.exe"
@@ -428,11 +436,13 @@ LaunchMusicDeck(*) {
     }
 
     cavaExe := EnvGet("USERPROFILE") . "\scoop\shims\cava.exe"
+    cavaCfg := EnvGet("USERPROFILE") . "\.config\cava\config"
     if FileExist(cavaExe) {
-        Run('wt.exe -w new --title "Cyberdeck Cava" --suppressApplicationTitle "' . cavaExe . '"')
+        Run('wt.exe -w new --title "Cyberdeck Cava" --suppressApplicationTitle "' . cavaExe . '" -p "' . cavaCfg . '"')
     }
 
-    SetTimer(SettleMusicDeck, -900)
+    SetTimer(SettleMusicDeck, -700)
+    SetTimer(SettleMusicDeck, -1400)
 }
 
 $!d::LaunchMusicDeck()

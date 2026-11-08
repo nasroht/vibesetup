@@ -43,13 +43,15 @@ for ($i = 0; $i -lt 20; $i++) {
 }
 
 # 4. Launch Bottom pane: cava in a dedicated Windows Terminal window
-Start-Process -FilePath "wt.exe" -ArgumentList "-w new --title `"Cyberdeck Cava`" --suppressApplicationTitle `"$cavaExe`""
+$cavaCfg = Join-Path $HOME ".config\cava\config"
+Start-Process -FilePath "wt.exe" -ArgumentList "-w new --title `"Cyberdeck Cava`" --suppressApplicationTitle `"$cavaExe`" -p `"$cavaCfg`""
 
 # Wait for Cyberdeck Cava window to register and settle
 Start-Sleep -Milliseconds 900
 
 # 5. Ensure Workspace 6 is focused, Cava is bottom stack and Spotify is top master at 65% / 35%
+& $komorebic workspace-rule title "Cyberdeck Cava" 0 5 | Out-Null
+& $komorebic enforce-workspace-rules | Out-Null
 & $komorebic focus-workspace 5 | Out-Null
-& $komorebic focus up | Out-Null
 & $komorebic layout-ratios -r 0.65 0.35 | Out-Null
 & $komorebic retile | Out-Null

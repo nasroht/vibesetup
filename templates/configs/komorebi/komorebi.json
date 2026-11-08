@@ -556,6 +556,18 @@
               "id": "Cyberdeck Cava",
               "matching_strategy": "Contains"
             }
+          ],
+          "workspace_rules": [
+            {
+              "kind": "Exe",
+              "id": "Spotify.exe",
+              "matching_strategy": "Equals"
+            },
+            {
+              "kind": "Title",
+              "id": "Cyberdeck Cava",
+              "matching_strategy": "Contains"
+            }
           ]
         }
       ]

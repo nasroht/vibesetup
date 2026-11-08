@@ -609,7 +609,11 @@ def deploy_configs():
             cava_dir = os.path.join(home, ".config", "cava")
             os.makedirs(cava_dir, exist_ok=True)
             with open(cava_src, "r", encoding="utf-8") as cf:
-                cava_txt = cf.read().replace("method = portaudio", "method = wasapi")
+                cava_txt = (
+                    cf.read()
+                    .replace("method = portaudio", "# method = wasapi (default on Windows)")
+                    .replace("source = auto", "# source = auto")
+                )
             with open(os.path.join(cava_dir, "config"), "w", encoding="utf-8", newline="\n") as cf:
                 cf.write(cava_txt)
             print(f"Deployed (WASAPI) -> {os.path.join(cava_dir, 'config')}")

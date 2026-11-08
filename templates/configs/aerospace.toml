@@ -18,8 +18,7 @@ persistent-workspaces = [
     '3:term',
     '4:gaming',
     '5:chat',
-    '6:music',
-    'S'
+    '6:music'
 ]
 
 # Start AeroSpace at login & auto-reload on file save

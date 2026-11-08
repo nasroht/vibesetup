@@ -24,4 +24,19 @@ defaults write com.apple.finder AppleShowAllFiles -bool true
 defaults write com.apple.desktopservices DSDontWriteNetworkStores -bool true
 defaults write com.apple.desktopservices DSDontWriteUSBStores -bool true
 
+# AeroSpace & Tiling WM stability defaults
+defaults write com.apple.spaces spans-displays -bool true
+defaults write com.apple.dock expose-group-apps -bool true
+
+# Hyprland-style window drag anywhere (Ctrl + Cmd + Left-Drag)
+defaults write -g NSWindowShouldDragOnGesture -bool true
+
+# Zero-latency window animations and Dock reveal
+defaults write -g NSAutomaticWindowAnimationsEnabled -bool false
+defaults write com.apple.dock autohide-delay -float 0
+defaults write com.apple.dock autohide-time-modifier -float 0.15
+
+# Auto-hide stock macOS menu bar so SketchyBar pills flank the notch cleanly
+defaults write NSGlobalDomain _HIHideMenuBar -bool true
+
 echo "macOS defaults successfully applied."

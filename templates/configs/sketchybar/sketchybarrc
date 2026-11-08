@@ -1,0 +1,131 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# SketchyBar 2.0 Configuration — Catppuccin Mocha Pill Bar for AeroSpace
+# Features:
+# - Dynamic workspace app vector glyphs (Nerd Font)
+# - Mode-reactive Service/Rescue Mode badge
+# - Dual-node Sovereign AI Mesh telemetry (mac-llm M2 Pro + miniwin RTX 5080)
+# ==============================================================================
+
+PLUGIN_DIR="$HOME/.config/sketchybar/plugins"
+
+# Catppuccin Mocha Palette
+BAR_COLOR=0xd911111b        # Crust (85% opacity)
+PILL_BG=0xf01e1e2e          # Base
+PILL_INACTIVE=0xf0181825    # Mantle
+MAUVE=0xffcba6f7
+SAPPHIRE=0xff89b4fa
+GREEN=0xffa6e3a1
+PEACH=0xfffab387
+RED=0xfff38ba8
+TEXT=0xffcdd6f4
+SUBTEXT=0xffa6adc8
+SURFACE1=0xff45475a
+
+sketchybar --bar \
+  height=32 \
+  blur_radius=24 \
+  position=top \
+  sticky=on \
+  padding_left=10 \
+  padding_right=10 \
+  color="$BAR_COLOR" \
+  y_offset=2 \
+  margin=6 \
+  corner_radius=10
+
+sketchybar --default \
+  updates=when_shown \
+  icon.font="JetBrainsMono Nerd Font:Bold:13.0" \
+  icon.color="$TEXT" \
+  icon.padding_left=8 \
+  icon.padding_right=4 \
+  label.font="JetBrainsMono Nerd Font:SemiBold:12.0" \
+  label.color="$TEXT" \
+  label.padding_left=4 \
+  label.padding_right=8 \
+  padding_left=3 \
+  padding_right=3 \
+  background.color="$PILL_BG" \
+  background.corner_radius=8 \
+  background.height=24 \
+  background.border_width=1 \
+  background.border_color="$SURFACE1"
+
+# Register AeroSpace custom events
+sketchybar --add event aerospace_workspace_change
+sketchybar --add event aerospace_mode_change
+
+# ------------------------------------------------------------------------------
+# LEFT: AeroSpace Workspaces (1..6 — 1:1 parity with miniwin) + Mode Badge + Focused App Pill
+# ------------------------------------------------------------------------------
+WORKSPACES=("1:web" "2:code" "3:term" "4:gaming" "5:chat" "6:music")
+for ws in "${WORKSPACES[@]}"; do
+  num="${ws%%:*}"
+  sketchybar --add item "space.$num" left \
+    --subscribe "space.$num" aerospace_workspace_change front_app_switched space_windows_change \
+    --set "space.$num" \
+      icon="$num" \
+      label="${ws#*:}" \
+      background.color="$PILL_INACTIVE" \
+      click_script="/opt/homebrew/bin/aerospace workspace '$ws'" \
+      script="$PLUGIN_DIR/aerospace.sh '$ws'"
+done
+
+sketchybar --add item mode_indicator left \
+  --subscribe mode_indicator aerospace_mode_change \
+  --set mode_indicator \
+    drawing=off \
+    icon="󰒓" \
+    icon.color=0xff11111b \
+    label="RESCUE MODE" \
+    label.color=0xff11111b \
+    background.color="$PEACH" \
+    background.border_color="$RED" \
+    script="$PLUGIN_DIR/mode_indicator.sh"
+
+sketchybar --add item front_app left \
+  --set front_app \
+    icon="󰣆" \
+    icon.color="$SAPPHIRE" \
+    background.color="$PILL_BG" \
+    background.border_color="$SAPPHIRE" \
+    script="$PLUGIN_DIR/front_app.sh" \
+  --subscribe front_app front_app_switched
+
+# ------------------------------------------------------------------------------
+# RIGHT: Clock, Battery, CPU/RAM, Sovereign AI Mesh (mac-llm + miniwin)
+# ------------------------------------------------------------------------------
+sketchybar --add item clock right \
+  --set clock \
+    update_freq=10 \
+    icon="󰥔" \
+    icon.color="$MAUVE" \
+    background.border_color="$MAUVE" \
+    script="$PLUGIN_DIR/sys_stats.sh clock"
+
+sketchybar --add item battery right \
+  --set battery \
+    update_freq=60 \
+    icon="󰁹" \
+    icon.color="$GREEN" \
+    script="$PLUGIN_DIR/sys_stats.sh battery" \
+  --subscribe battery system_woke power_source_change
+
+sketchybar --add item sys_load right \
+  --set sys_load \
+    update_freq=5 \
+    icon="󰍛" \
+    icon.color="$SAPPHIRE" \
+    script="$PLUGIN_DIR/sys_stats.sh load"
+
+sketchybar --add item ai_gateway right \
+  --set ai_gateway \
+    update_freq=12 \
+    icon="󰚩" \
+    icon.color="$GREEN" \
+    label="AI MESH" \
+    click_script="$HOME/.local/bin/vibe-swap-mode.sh toggle >/dev/null 2>&1 || true; /opt/homebrew/bin/sketchybar --trigger aerospace_workspace_change" \
+    script="$PLUGIN_DIR/ai_gateway.sh"
+
+sketchybar --update

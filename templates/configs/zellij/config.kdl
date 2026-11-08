@@ -1,0 +1,8 @@
+// ==============================================================================
+// Zellij Configuration — Catppuccin Mocha
+// ==============================================================================
+
+theme "catppuccin-mocha"
+simplified_ui false
+pane_frames true
+copy_on_select true

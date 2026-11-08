@@ -1,0 +1,372 @@
+# ==============================================================================
+# AeroSpace Configuration (~/.aerospace.toml)
+# VibeSetup Mac-LLM — Sovereign AI Mesh (Catppuccin Mocha + miniwin WHKD Parity)
+# ==============================================================================
+# Keybinding Philosophy (miniwin Komorebi/Hyprland as Source of Truth):
+# - Workspaces 1..6 match miniwin 1:1: 1:web, 2:code, 3:term, 4:gaming, 5:chat, 6:music
+# - Super (Cmd) mirrors miniwin's Win key for workspaces, arrows, monocle, retile,
+#   resize, and HUD, while preserving macOS native Cmd+C (Copy), Cmd+V (Paste),
+#   Cmd+F (Find), and Cmd+Q (Quit App) by binding Close/Float/Launch on Alt / Cmd+Shift.
+# ==============================================================================
+
+config-version = 2
+
+# Persistent workspaces (1:1 parity with miniwin Komorebi workspaces)
+persistent-workspaces = [
+    '1:web',
+    '2:code',
+    '3:term',
+    '4:gaming',
+    '5:chat',
+    '6:music'
+]
+
+# Start AeroSpace at login & auto-reload on file save
+start-at-login = true
+auto-reload-config = true
+
+# Prevent macOS Cmd+H from hiding windows away from the tiling manager
+automatically-unhide-macos-hidden-apps = true
+
+# Tree normalizations for predictable i3/Hyprland split behavior
+enable-normalization-flatten-containers = true
+enable-normalization-opposite-orientation-for-nested-containers = true
+accordion-padding = 30
+default-root-container-layout = 'tiles'
+default-root-container-orientation = 'auto'
+
+# Launch JankyBorders (Catppuccin Mauve->Sapphire Gradient), SketchyBar 2.0, and SwipeAeroSpace
+after-login-command = []
+after-startup-command = [
+    'exec-and-forget /opt/homebrew/bin/borders active_color="gradient(top_left=0xffcba6f7,bottom_right=0xff89b4fa)" inactive_color=0xff313244 width=5.0 hidpi=on style=round',
+    'exec-and-forget /opt/homebrew/bin/sketchybar',
+    'exec-and-forget open -a /Applications/SwipeAeroSpace.app'
+]
+
+# Notify SketchyBar whenever workspace changes
+exec-on-workspace-change = [
+    '/bin/bash', '-c',
+    '/opt/homebrew/bin/sketchybar --trigger aerospace_workspace_change FOCUSED_WORKSPACE=$AEROSPACE_FOCUSED_WORKSPACE'
+]
+
+# Mouse follows focus across monitors
+on-focused-monitor-changed = ['move-mouse monitor-lazy-center']
+
+# Gaps (8px Catppuccin Mocha breathing room for 5px JankyBorders + 36px top bar clearance)
+[gaps]
+inner.horizontal = 8
+inner.vertical = 8
+outer.left = 8
+outer.bottom = 8
+outer.top = 36
+outer.right = 8
+
+[mode.main.binding]
+# ------------------------------------------------------------------------------
+# Workspaces 1..6 (Matches miniwin: Win + 1..6 & Frees Option+4 for Norwegian '$')
+# ------------------------------------------------------------------------------
+cmd-1 = 'workspace 1:web'
+cmd-2 = 'workspace 2:code'
+cmd-3 = 'workspace 3:term'
+cmd-4 = 'workspace 4:gaming'
+cmd-5 = 'workspace 5:chat'
+cmd-6 = 'workspace 6:music'
+
+# Move window to workspace AND follow focus (Matches miniwin: Win + Shift + 1..6)
+cmd-shift-1 = ['move-node-to-workspace 1:web', 'workspace 1:web']
+cmd-shift-2 = ['move-node-to-workspace 2:code', 'workspace 2:code']
+cmd-shift-3 = ['move-node-to-workspace 3:term', 'workspace 3:term']
+cmd-shift-4 = ['move-node-to-workspace 4:gaming', 'workspace 4:gaming']
+cmd-shift-5 = ['move-node-to-workspace 5:chat', 'workspace 5:chat']
+cmd-shift-6 = ['move-node-to-workspace 6:music', 'workspace 6:music']
+
+alt-shift-1 = ['move-node-to-workspace 1:web', 'workspace 1:web']
+alt-shift-2 = ['move-node-to-workspace 2:code', 'workspace 2:code']
+alt-shift-3 = ['move-node-to-workspace 3:term', 'workspace 3:term']
+alt-shift-4 = ['move-node-to-workspace 4:gaming', 'workspace 4:gaming']
+alt-shift-5 = ['move-node-to-workspace 5:chat', 'workspace 5:chat']
+alt-shift-6 = ['move-node-to-workspace 6:music', 'workspace 6:music']
+
+# Cycle workspaces (Matches miniwin: Win + PageDown / PageUp) & Ping-Pong (Alt + Tab)
+cmd-pageDown = 'workspace --wrap-around next'
+cmd-pageUp = 'workspace --wrap-around prev'
+alt-tab = 'workspace-back-and-forth'
+
+# ------------------------------------------------------------------------------
+# Focus Navigation (Matches miniwin: Win + Arrows, plus Alt + Arrows / HJKL)
+# ------------------------------------------------------------------------------
+cmd-left = 'focus left'
+cmd-down = 'focus down'
+cmd-up = 'focus up'
+cmd-right = 'focus right'
+alt-left = 'focus left'
+alt-down = 'focus down'
+alt-up = 'focus up'
+alt-right = 'focus right'
+alt-h = 'focus left'
+alt-j = 'focus down'
+alt-k = 'focus up'
+alt-l = 'focus right'
+
+# ------------------------------------------------------------------------------
+# Move Window Navigation (Matches miniwin: Win + Shift + Arrows, plus Alt + Shift)
+# ------------------------------------------------------------------------------
+cmd-shift-left = 'move left'
+cmd-shift-down = 'move down'
+cmd-shift-up = 'move up'
+cmd-shift-right = 'move right'
+alt-shift-left = 'move left'
+alt-shift-down = 'move down'
+alt-shift-up = 'move up'
+alt-shift-right = 'move right'
+alt-shift-h = 'move left'
+alt-shift-j = 'move down'
+alt-shift-k = 'move up'
+alt-shift-l = 'move right'
+
+# Promote / Swap to master (Matches miniwin: Win + Shift + Return)
+cmd-shift-enter = 'move left'
+
+# ------------------------------------------------------------------------------
+# Window Operations (miniwin parity + macOS Cmd+C/V/F/Q protection)
+# ------------------------------------------------------------------------------
+# Toggle Monocle / Fullscreen (Matches miniwin: Win + M, plus Alt + F / Cmd + Shift + F)
+cmd-m = 'fullscreen'
+alt-f = 'fullscreen'
+cmd-shift-f = 'fullscreen'
+
+# Toggle Floating (miniwin is Win + V; on Mac Alt + V / Cmd + Shift + V preserves Cmd+V Paste)
+alt-v = 'layout floating tiling'
+cmd-shift-v = 'layout floating tiling'
+
+# Close Window (miniwin is Win + C; on Mac Alt + C / Cmd + Shift + C preserves Cmd+C Copy)
+alt-c = 'close'
+cmd-shift-c = 'close'
+
+# Launch Terminal (miniwin is Win + Q; on Mac Alt + Q / Cmd + Return preserves Cmd+Q Quit)
+alt-q = 'exec-and-forget open -na /Applications/Ghostty.app'
+cmd-enter = 'exec-and-forget open -na /Applications/Ghostty.app'
+
+# Retile / Balance Splits (Matches miniwin: Win + Shift + R, plus Alt + B)
+cmd-shift-r = 'balance-sizes'
+alt-b = 'balance-sizes'
+
+# Reload Config (Matches miniwin: Win + O, plus Alt + Shift + R)
+cmd-o = 'reload-config'
+alt-shift-r = 'reload-config'
+
+# Resize Active Container (Matches miniwin: Win + Plus / Minus, plus Alt + Ctrl + Arrows)
+cmd-equal = 'resize smart +50'
+cmd-minus = 'resize smart -50'
+alt-equal = 'resize smart +50'
+alt-minus = 'resize smart -50'
+alt-ctrl-left = 'resize smart -50'
+alt-ctrl-right = 'resize smart +50'
+
+# Window tiling layouts (tiles / accordion)
+alt-slash = 'layout tiles horizontal vertical'
+alt-comma = 'layout accordion horizontal vertical'
+
+# ------------------------------------------------------------------------------
+# Scratchpad Pocket (Alt + S) & Coffee Shop Cyberdeck (Alt + D / Super + Shift + D)
+# ------------------------------------------------------------------------------
+alt-s = 'exec-and-forget /Users/nasroht/.local/bin/vibe-scratchpad'
+alt-d = 'exec-and-forget /Users/nasroht/.local/bin/vibe-deck'
+cmd-shift-d = 'exec-and-forget /Users/nasroht/.local/bin/vibe-deck'
+
+# ------------------------------------------------------------------------------
+# Cheatsheet & Keybinds HUD (Matches miniwin: Super + < / > on Norwegian ISO layout)
+# ------------------------------------------------------------------------------
+cmd-sectionSign = 'exec-and-forget /Users/nasroht/.local/bin/cheatsheet --toggle'
+cmd-shift-sectionSign = 'exec-and-forget /Users/nasroht/.local/bin/cheatsheet --toggle'
+alt-sectionSign = 'exec-and-forget /Users/nasroht/.local/bin/cheatsheet --toggle'
+alt-shift-sectionSign = 'exec-and-forget /Users/nasroht/.local/bin/cheatsheet --toggle'
+cmd-backtick = 'exec-and-forget /Users/nasroht/.local/bin/cheatsheet --toggle'
+cmd-shift-backtick = 'exec-and-forget /Users/nasroht/.local/bin/cheatsheet --toggle'
+alt-backtick = 'exec-and-forget /Users/nasroht/.local/bin/cheatsheet --toggle'
+alt-shift-backtick = 'exec-and-forget /Users/nasroht/.local/bin/cheatsheet --toggle'
+cmd-shift-period = 'exec-and-forget /Users/nasroht/.local/bin/cheatsheet --toggle'
+alt-shift-period = 'exec-and-forget /Users/nasroht/.local/bin/cheatsheet --toggle'
+cmd-shift-comma = 'exec-and-forget /Users/nasroht/.local/bin/cheatsheet --toggle'
+alt-shift-comma = 'exec-and-forget /Users/nasroht/.local/bin/cheatsheet --toggle'
+cmd-backslash = 'exec-and-forget /Users/nasroht/.local/bin/cheatsheet --toggle'
+alt-backslash = 'exec-and-forget /Users/nasroht/.local/bin/cheatsheet --toggle'
+
+# ------------------------------------------------------------------------------
+# Service / Rescue Mode (Alt + Shift + ; or Win/Cmd + P pause equivalent)
+# Shifts JankyBorders & SketchyBar to Peach/Red Rescue palette
+# ------------------------------------------------------------------------------
+alt-shift-semicolon = [
+    'mode service',
+    'exec-and-forget /opt/homebrew/bin/borders active_color="gradient(top_left=0xfff38ba8,bottom_right=0xfffab387)" width=6.5',
+    'exec-and-forget /opt/homebrew/bin/sketchybar --trigger aerospace_mode_change MODE=service'
+]
+
+[mode.service.binding]
+esc = [
+    'reload-config',
+    'mode main',
+    'exec-and-forget /opt/homebrew/bin/borders active_color="gradient(top_left=0xffcba6f7,bottom_right=0xff89b4fa)" width=5.0',
+    'exec-and-forget /opt/homebrew/bin/sketchybar --trigger aerospace_mode_change MODE=main'
+]
+r = [
+    'flatten-workspace-tree',
+    'mode main',
+    'exec-and-forget /opt/homebrew/bin/borders active_color="gradient(top_left=0xffcba6f7,bottom_right=0xff89b4fa)" width=5.0',
+    'exec-and-forget /opt/homebrew/bin/sketchybar --trigger aerospace_mode_change MODE=main'
+]
+b = [
+    'balance-sizes',
+    'mode main',
+    'exec-and-forget /opt/homebrew/bin/borders active_color="gradient(top_left=0xffcba6f7,bottom_right=0xff89b4fa)" width=5.0',
+    'exec-and-forget /opt/homebrew/bin/sketchybar --trigger aerospace_mode_change MODE=main'
+]
+f = [
+    'layout floating tiling',
+    'mode main',
+    'exec-and-forget /opt/homebrew/bin/borders active_color="gradient(top_left=0xffcba6f7,bottom_right=0xff89b4fa)" width=5.0',
+    'exec-and-forget /opt/homebrew/bin/sketchybar --trigger aerospace_mode_change MODE=main'
+]
+backspace = [
+    'close-all-windows-but-current',
+    'mode main',
+    'exec-and-forget /opt/homebrew/bin/borders active_color="gradient(top_left=0xffcba6f7,bottom_right=0xff89b4fa)" width=5.0',
+    'exec-and-forget /opt/homebrew/bin/sketchybar --trigger aerospace_mode_change MODE=main'
+]
+alt-shift-h = [
+    'join-with left',
+    'mode main',
+    'exec-and-forget /opt/homebrew/bin/borders active_color="gradient(top_left=0xffcba6f7,bottom_right=0xff89b4fa)" width=5.0',
+    'exec-and-forget /opt/homebrew/bin/sketchybar --trigger aerospace_mode_change MODE=main'
+]
+alt-shift-j = [
+    'join-with down',
+    'mode main',
+    'exec-and-forget /opt/homebrew/bin/borders active_color="gradient(top_left=0xffcba6f7,bottom_right=0xff89b4fa)" width=5.0',
+    'exec-and-forget /opt/homebrew/bin/sketchybar --trigger aerospace_mode_change MODE=main'
+]
+alt-shift-k = [
+    'join-with up',
+    'mode main',
+    'exec-and-forget /opt/homebrew/bin/borders active_color="gradient(top_left=0xffcba6f7,bottom_right=0xff89b4fa)" width=5.0',
+    'exec-and-forget /opt/homebrew/bin/sketchybar --trigger aerospace_mode_change MODE=main'
+]
+alt-shift-l = [
+    'join-with right',
+    'mode main',
+    'exec-and-forget /opt/homebrew/bin/borders active_color="gradient(top_left=0xffcba6f7,bottom_right=0xff89b4fa)" width=5.0',
+    'exec-and-forget /opt/homebrew/bin/sketchybar --trigger aerospace_mode_change MODE=main'
+]
+alt-shift-left = [
+    'join-with left',
+    'mode main',
+    'exec-and-forget /opt/homebrew/bin/borders active_color="gradient(top_left=0xffcba6f7,bottom_right=0xff89b4fa)" width=5.0',
+    'exec-and-forget /opt/homebrew/bin/sketchybar --trigger aerospace_mode_change MODE=main'
+]
+alt-shift-down = [
+    'join-with down',
+    'mode main',
+    'exec-and-forget /opt/homebrew/bin/borders active_color="gradient(top_left=0xffcba6f7,bottom_right=0xff89b4fa)" width=5.0',
+    'exec-and-forget /opt/homebrew/bin/sketchybar --trigger aerospace_mode_change MODE=main'
+]
+alt-shift-up = [
+    'join-with up',
+    'mode main',
+    'exec-and-forget /opt/homebrew/bin/borders active_color="gradient(top_left=0xffcba6f7,bottom_right=0xff89b4fa)" width=5.0',
+    'exec-and-forget /opt/homebrew/bin/sketchybar --trigger aerospace_mode_change MODE=main'
+]
+alt-shift-right = [
+    'join-with right',
+    'mode main',
+    'exec-and-forget /opt/homebrew/bin/borders active_color="gradient(top_left=0xffcba6f7,bottom_right=0xff89b4fa)" width=5.0',
+    'exec-and-forget /opt/homebrew/bin/sketchybar --trigger aerospace_mode_change MODE=main'
+]
+
+# ==============================================================================
+# Workspace Auto-Assignment Rules (1:1 parity with miniwin Komorebi)
+# ==============================================================================
+
+[[on-window-detected]]
+if.window-title-regex-substring = '(?i)cheatsheet'
+run = 'layout floating'
+
+[[on-window-detected]]
+if.window-title-regex-substring = 'Vibe Scratchpad'
+run = 'layout floating'
+
+[[on-window-detected]]
+if.window-title-regex-substring = 'Cyberdeck Cava'
+run = 'move-node-to-workspace 6:music'
+
+[[on-window-detected]]
+if.app-id = 'com.apple.Safari'
+run = 'move-node-to-workspace 1:web'
+
+[[on-window-detected]]
+if.app-id = 'com.google.Chrome'
+run = 'move-node-to-workspace 1:web'
+
+[[on-window-detected]]
+if.app-id = 'com.microsoft.VSCode'
+run = 'move-node-to-workspace 2:code'
+
+[[on-window-detected]]
+if.app-id = 'com.google.antigravity'
+run = 'move-node-to-workspace 2:code'
+
+[[on-window-detected]]
+if.app-id = 'sh.paseo.desktop'
+run = 'move-node-to-workspace 2:code'
+
+[[on-window-detected]]
+if.app-id = 'com.openai.codex'
+run = 'move-node-to-workspace 2:code'
+
+[[on-window-detected]]
+if.app-id = 'com.mitchellh.ghostty'
+run = 'move-node-to-workspace 3:term'
+
+[[on-window-detected]]
+if.app-id = 'com.valvesoftware.steam'
+run = 'move-node-to-workspace 4:gaming'
+
+[[on-window-detected]]
+if.app-id = 'net.battle.app'
+run = 'move-node-to-workspace 4:gaming'
+
+[[on-window-detected]]
+if.app-id = 'com.hnc.Discord'
+run = 'move-node-to-workspace 5:chat'
+
+[[on-window-detected]]
+if.app-id = 'com.apple.MobileSMS'
+run = 'move-node-to-workspace 5:chat'
+
+[[on-window-detected]]
+if.app-id = 'com.spotify.client'
+run = 'move-node-to-workspace 6:music'
+
+# Auto-floating rules for utilities & dialogs
+[[on-window-detected]]
+if.app-id = 'com.apple.systempreferences'
+run = 'layout floating'
+
+[[on-window-detected]]
+if.app-id = 'com.raycast.macos'
+run = 'layout floating'
+
+[[on-window-detected]]
+if.app-id = 'com.apple.finder'
+run = 'layout floating'
+
+[[on-window-detected]]
+if.app-id = 'com.apple.Calculator'
+run = 'layout floating'
+
+[[on-window-detected]]
+if.app-id = 'com.apple.ArchiveUtility'
+run = 'layout floating'
+
+[[on-window-detected]]
+if.app-id = 'com.0804Team.KeyClu'
+run = 'layout floating'

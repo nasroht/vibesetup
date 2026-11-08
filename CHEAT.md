@@ -10,18 +10,21 @@ Modifiers: **`SUPER` (`Win` / `Cmd`)** and **`Alt` (`Option`)** (Cross-platform 
 
 | Shortcut | Action | Windows (Komorebi / WHKD) | macOS (AeroSpace) | Linux (CachyOS / Hyprland) |
 | :--- | :--- | :--- | :--- | :--- |
-| **`Alt / SUPER + 1` .. `6`** | Switch to Workspace 1..6 | `komorebic focus-workspace 0..5` | `workspace 1:web` .. `6:music` | `workspace, 1..6` |
-| **`Alt / SUPER + Shift + 1` .. `6`** | Move Window to Workspace 1..6 | `komorebic move-to-workspace 0..5` | `move-node-to-workspace 1..6` | `movetoworkspace, 1..6` |
+| **`SUPER + 1` .. `6`** | Switch to Workspace 1..6 | `komorebic focus-workspace 0..5` | `workspace 1:web` .. `6:music` | `workspace, 1..6` |
+| **`SUPER + Shift + 1` .. `6`** | Move Window to Workspace & Follow | `komorebic move-to-workspace 0..5` | `move-node-to-workspace` + `workspace` | `movetoworkspace, 1..6` |
+| **`Alt + Tab`** | Workspace Ping-Pong | Last workspace | `workspace-back-and-forth` | `workspace, previous` |
 | **`Alt + Arrows` / `HJKL`** | Focus Window Direction | `komorebic focus left/down/up/right` | `focus left/down/up/right` | `movefocus, l/d/u/r` |
 | **`Alt + Shift + Arrows` / `HJKL`** | Move / Swap Window | `komorebic move left/down/up/right` | `move left/down/up/right` | `movewindow, l/d/u/r` |
-| **`Alt + V`** | Toggle Floating Window | `komorebic toggle-float` | `layout floating tiling` | `togglefloating` |
-| **`Alt + F`** | Toggle Fullscreen / Maximize | `komorebic toggle-monocle` | `fullscreen` | `fullscreen, 1` |
+| **`Alt + V` / `Cmd+Shift+V`** | Toggle Floating Window | `komorebic toggle-float` | `layout floating tiling` | `togglefloating` |
+| **`Alt + F` / `Cmd+Shift+F`** | Toggle Fullscreen / Maximize | `komorebic toggle-monocle` | `fullscreen` | `fullscreen, 1` |
 | **`Alt + C`** | Close Active Window | `komorebic close` | `close` | `killactive` |
+| **`Alt + B`** | Balance Split Sizes | `komorebic retile` | `balance-sizes` | Equalize splits |
 | **`Alt + /` \| `Alt + ,`** | Layout: Tiles \| Accordion | Toggle layout presets | `layout tiles` \| `accordion` | Dynamic tiling |
 | **`Alt + Ctrl + Left / Right`** | Resize Split Ratio | Preset ratio resize | `resize smart -50` / `+50` | Split resize |
+| **`Alt + Shift + ;`** | Service / Rescue Mode | Layout rescue | `mode service` (`r` flatten, `b` balance) | Submap service |
 | **`Alt + Shift + R`** | Reload Config | `whkd -r` / Komorebi reload | `reload-config` | `hyprctl reload` |
 | **`SUPER + Space`** | App Search / Launcher | Flow Launcher (`Flow.Launcher.exe`) | Raycast (`Raycast.app`) | Wofi Launcher (`wofi --show drun`) |
-| **`SUPER + >` / `SUPER + <`** | Cheatsheet & Keybinds HUD | Opens HUD in Quake dropdown terminal (`cheatsheet`) | Opens floating HUD (`cheatsheet --gui`) | Opens `cheatsheet` in Ghostty scratchpad |
+| **`SUPER + >` / `SUPER + <`** | Cheatsheet & Keybinds HUD | Opens HUD in Quake dropdown terminal (`cheatsheet`) | Opens floating Ghostty HUD (`cheatsheet --toggle`) | Opens `cheatsheet` in Ghostty scratchpad |
 | **`SUPER + A`** | Audio Mixer (Per-App Volume) | EarTrumpet Flyout (`vibe-audio toggle-flyout`) | Control Center / Sound | `pwvucontrol` (Floating) |
 | **`SUPER + Ctrl + A`** | Instant Audio Output Switch | Audio Sink Toggle (`vibe-audio toggle-sink`) | Audio Device Toggle | `toggle-audio-sink.sh` |
 

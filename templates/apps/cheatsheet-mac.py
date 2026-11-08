@@ -38,17 +38,18 @@ def print_terminal_cheatsheet():
 
     # Section 1: AeroSpace Tiling & Workspaces
     print(f"{BOLD}{BLUE}┌── 🚀 AeroSpace Tiling & Workspaces {bar[:43]}┐{RESET}")
-    print(f"{BLUE}│{RESET}  {LAVENDER}Alt + 1..6{RESET}              Switch to workspace (1:web, 2:code, 3:term, 4:gaming, 5:chat, 6:music)")
-    print(f"{BLUE}│{RESET}  {LAVENDER}Alt + Shift + 1..6{RESET}        Move focused window to workspace")
+    print(f"{BLUE}│{RESET}  {LAVENDER}Super (Cmd) + 1..6{RESET}      Switch to workspace (1:web, 2:code, 3:term, 4:gaming, 5:chat, 6:music)")
+    print(f"{BLUE}│{RESET}  {LAVENDER}Super/Alt + Shift + 1..6{RESET}  Move focused window to workspace & follow")
+    print(f"{BLUE}│{RESET}  {LAVENDER}Alt + Tab{RESET}                 Ping-pong between current & previous workspace")
     print(f"{BLUE}│{RESET}  {LAVENDER}Alt + H / J / K / L{RESET}       Focus window left / down / up / right (or Arrow keys)")
     print(f"{BLUE}│{RESET}  {LAVENDER}Alt + Shift + H/J/K/L{RESET}     Move window left / down / up / right (or Arrow keys)")
-    print(f"{BLUE}│{RESET}  {LAVENDER}Alt + V{RESET}                   Toggle window floating / tiling")
-    print(f"{BLUE}│{RESET}  {LAVENDER}Alt + F{RESET}                   Toggle window fullscreen")
-    print(f"{BLUE}│{RESET}  {LAVENDER}Alt + C{RESET}                   Close active window")
-    print(f"{BLUE}│{RESET}  {LAVENDER}Alt + /  |  Alt + ,{RESET}        Layout tiles (horizontal/vertical) | accordion")
+    print(f"{BLUE}│{RESET}  {LAVENDER}Alt + V  |  Alt + F{RESET}        Toggle floating / tiling  |  Toggle fullscreen")
+    print(f"{BLUE}│{RESET}  {LAVENDER}Alt + C  |  Alt + B{RESET}        Close active window       |  Balance split sizes")
+    print(f"{BLUE}│{RESET}  {LAVENDER}Alt + /  |  Alt + ,{RESET}        Layout tiles (horiz/vert) |  Accordion layout")
     print(f"{BLUE}│{RESET}  {LAVENDER}Alt + Ctrl + Left/Right{RESET}   Resize split smart -50 / +50")
-    print(f"{BLUE}│{RESET}  {LAVENDER}Super + > (Cmd+Shift+.){RESET}   Toggle this Cheatsheet HUD overlay")
-    print(f"{BLUE}│{RESET}  {LAVENDER}Alt + Shift + R{RESET}           Reload AeroSpace configuration")
+    print(f"{BLUE}│{RESET}  {LAVENDER}Alt + Shift + ;{RESET}           Service mode ([r] flatten tree, [b] balance, [hjkl] join)")
+    print(f"{BLUE}│{RESET}  {LAVENDER}Ctrl + Cmd + Left-Drag{RESET}    Drag any floating window from anywhere inside it")
+    print(f"{BLUE}│{RESET}  {LAVENDER}Super + < / >{RESET}             Toggle this Cheatsheet HUD overlay")
     print(f"{BLUE}└───{bar}┘{RESET}\n")
 
     # Section 2: vibe-img 4 Options

@@ -1,0 +1,231 @@
+# ==============================================================================
+# AeroSpace Configuration (~/.aerospace.toml)
+# VibeSetup Mac-LLM - Sovereign AI Mesh (Catppuccin Mocha + Nordic ISO Parity)
+# ==============================================================================
+
+config-version = 2
+
+# Persistent workspaces (stay alive even when empty)
+persistent-workspaces = [
+    '1:web',
+    '2:code',
+    '3:term',
+    '4:gaming',
+    '5:chat',
+    '6:music',
+]
+
+# Start AeroSpace at login & auto-reload on file save
+start-at-login = true
+auto-reload-config = true
+
+# Prevent macOS Cmd+H from hiding windows away from the tiling manager
+automatically-unhide-macos-hidden-apps = true
+
+# Tree normalizations for predictable i3/Hyprland split behavior
+enable-normalization-flatten-containers = true
+enable-normalization-opposite-orientation-for-nested-containers = true
+accordion-padding = 30
+default-root-container-layout = 'tiles'
+default-root-container-orientation = 'auto'
+
+# Launch JankyBorders (Catppuccin Mauve active glow) & SketchyBar at startup
+after-login-command = []
+after-startup-command = [
+    'exec-and-forget /opt/homebrew/opt/borders/bin/borders active_color=0xffcba6f7 inactive_color=0xff313244 width=5.0 hidpi=on style=round',
+    'exec-and-forget /opt/homebrew/opt/sketchybar/bin/sketchybar',
+]
+
+# Notify SketchyBar whenever workspace changes
+exec-on-workspace-change = [
+    '/bin/bash', '-c',
+    '/opt/homebrew/opt/sketchybar/bin/sketchybar --trigger aerospace_workspace_change FOCUSED_WORKSPACE=$AEROSPACE_FOCUSED_WORKSPACE'
+]
+
+# Mouse follows focus across monitors
+on-focused-monitor-changed = ['move-mouse monitor-lazy-center']
+
+# Gaps (8px Catppuccin Mocha breathing room for 5px JankyBorders + 36px top bar clearance)
+[gaps]
+inner.horizontal = 8
+inner.vertical = 8
+outer.left = 8
+outer.bottom = 8
+outer.top = 36
+outer.right = 8
+
+[mode.main.binding]
+# Workspace switching (Super / Cmd + 1..6 — frees Option+4 for Norwegian '$' symbol!)
+cmd-1 = 'workspace 1:web'
+cmd-2 = 'workspace 2:code'
+cmd-3 = 'workspace 3:term'
+cmd-4 = 'workspace 4:gaming'
+cmd-5 = 'workspace 5:chat'
+cmd-6 = 'workspace 6:music'
+
+# Move window to workspace AND follow focus (Super/Alt + Shift + 1..6)
+cmd-shift-1 = ['move-node-to-workspace 1:web', 'workspace 1:web']
+cmd-shift-2 = ['move-node-to-workspace 2:code', 'workspace 2:code']
+cmd-shift-3 = ['move-node-to-workspace 3:term', 'workspace 3:term']
+cmd-shift-4 = ['move-node-to-workspace 4:gaming', 'workspace 4:gaming']
+cmd-shift-5 = ['move-node-to-workspace 5:chat', 'workspace 5:chat']
+cmd-shift-6 = ['move-node-to-workspace 6:music', 'workspace 6:music']
+
+alt-shift-1 = ['move-node-to-workspace 1:web', 'workspace 1:web']
+alt-shift-2 = ['move-node-to-workspace 2:code', 'workspace 2:code']
+alt-shift-3 = ['move-node-to-workspace 3:term', 'workspace 3:term']
+alt-shift-4 = ['move-node-to-workspace 4:gaming', 'workspace 4:gaming']
+alt-shift-5 = ['move-node-to-workspace 5:chat', 'workspace 5:chat']
+alt-shift-6 = ['move-node-to-workspace 6:music', 'workspace 6:music']
+
+# Workspace ping-pong (instant toggle between current and previous workspace)
+alt-tab = 'workspace-back-and-forth'
+
+# Focus navigation (Option / Alt + Arrow / HJKL)
+alt-left = 'focus left'
+alt-down = 'focus down'
+alt-up = 'focus up'
+alt-right = 'focus right'
+alt-h = 'focus left'
+alt-j = 'focus down'
+alt-k = 'focus up'
+alt-l = 'focus right'
+
+# Move window navigation (Option / Alt + Shift + Arrow / HJKL)
+alt-shift-left = 'move left'
+alt-shift-down = 'move down'
+alt-shift-up = 'move up'
+alt-shift-right = 'move right'
+alt-shift-h = 'move left'
+alt-shift-j = 'move down'
+alt-shift-k = 'move up'
+alt-shift-l = 'move right'
+
+# Window operations (kept on Alt so Cmd+C/V/F Copy/Paste/Find remain untouched)
+alt-v = 'layout floating tiling'
+cmd-shift-v = 'layout floating tiling'
+alt-f = 'fullscreen'
+cmd-shift-f = 'fullscreen'
+alt-c = 'close'
+alt-b = 'balance-sizes'
+alt-shift-r = 'reload-config'
+alt-shift-semicolon = 'mode service'
+
+# Window tiling layouts (tiles / accordion)
+alt-slash = 'layout tiles horizontal vertical'
+alt-comma = 'layout accordion horizontal vertical'
+
+# Split ratio presets (Option / Alt + Ctrl + Arrows)
+alt-ctrl-left = 'resize smart -50'
+alt-ctrl-right = 'resize smart +50'
+
+# Cheatsheet & Keybinds HUD (Nordic ISO < / > key, backtick, sectionSign, US layout, Cmd and Option)
+cmd-sectionSign = 'exec-and-forget /Users/nasroht/.local/bin/cheatsheet --toggle'
+cmd-shift-sectionSign = 'exec-and-forget /Users/nasroht/.local/bin/cheatsheet --toggle'
+alt-sectionSign = 'exec-and-forget /Users/nasroht/.local/bin/cheatsheet --toggle'
+alt-shift-sectionSign = 'exec-and-forget /Users/nasroht/.local/bin/cheatsheet --toggle'
+cmd-backtick = 'exec-and-forget /Users/nasroht/.local/bin/cheatsheet --toggle'
+cmd-shift-backtick = 'exec-and-forget /Users/nasroht/.local/bin/cheatsheet --toggle'
+alt-backtick = 'exec-and-forget /Users/nasroht/.local/bin/cheatsheet --toggle'
+alt-shift-backtick = 'exec-and-forget /Users/nasroht/.local/bin/cheatsheet --toggle'
+cmd-shift-period = 'exec-and-forget /Users/nasroht/.local/bin/cheatsheet --toggle'
+alt-shift-period = 'exec-and-forget /Users/nasroht/.local/bin/cheatsheet --toggle'
+cmd-shift-comma = 'exec-and-forget /Users/nasroht/.local/bin/cheatsheet --toggle'
+alt-shift-comma = 'exec-and-forget /Users/nasroht/.local/bin/cheatsheet --toggle'
+cmd-backslash = 'exec-and-forget /Users/nasroht/.local/bin/cheatsheet --toggle'
+alt-backslash = 'exec-and-forget /Users/nasroht/.local/bin/cheatsheet --toggle'
+
+# Service / Rescue Mode (Alt + Shift + ;)
+[mode.service.binding]
+esc = ['reload-config', 'mode main']
+r = ['flatten-workspace-tree', 'mode main']
+b = ['balance-sizes', 'mode main']
+f = ['layout floating tiling', 'mode main']
+backspace = ['close-all-windows-but-current', 'mode main']
+alt-shift-h = ['join-with left', 'mode main']
+alt-shift-j = ['join-with down', 'mode main']
+alt-shift-k = ['join-with up', 'mode main']
+alt-shift-l = ['join-with right', 'mode main']
+alt-shift-left = ['join-with left', 'mode main']
+alt-shift-down = ['join-with down', 'mode main']
+alt-shift-up = ['join-with up', 'mode main']
+alt-shift-right = ['join-with right', 'mode main']
+
+# Workspace auto-assignment rules by App Bundle ID
+[[on-window-detected]]
+if.app-id = 'com.apple.Safari'
+run = 'move-node-to-workspace 1:web'
+
+[[on-window-detected]]
+if.app-id = 'com.google.Chrome'
+run = 'move-node-to-workspace 1:web'
+
+[[on-window-detected]]
+if.app-id = 'com.microsoft.VSCode'
+run = 'move-node-to-workspace 2:code'
+
+[[on-window-detected]]
+if.app-id = 'com.google.antigravity'
+run = 'move-node-to-workspace 2:code'
+
+[[on-window-detected]]
+if.app-id = 'sh.paseo.desktop'
+run = 'move-node-to-workspace 2:code'
+
+[[on-window-detected]]
+if.app-id = 'com.openai.codex'
+run = 'move-node-to-workspace 2:code'
+
+[[on-window-detected]]
+if.app-id = 'com.mitchellh.ghostty'
+if.window-title-regex-substring = '(?i)cheatsheet'
+run = 'layout floating'
+
+[[on-window-detected]]
+if.app-id = 'com.mitchellh.ghostty'
+run = 'move-node-to-workspace 3:term'
+
+[[on-window-detected]]
+if.app-id = 'com.valvesoftware.steam'
+run = 'move-node-to-workspace 4:gaming'
+
+[[on-window-detected]]
+if.app-id = 'net.battle.app'
+run = 'move-node-to-workspace 4:gaming'
+
+[[on-window-detected]]
+if.app-id = 'com.hnc.Discord'
+run = 'move-node-to-workspace 5:chat'
+
+[[on-window-detected]]
+if.app-id = 'com.apple.MobileSMS'
+run = 'move-node-to-workspace 5:chat'
+
+[[on-window-detected]]
+if.app-id = 'com.spotify.client'
+run = 'move-node-to-workspace 6:music'
+
+# Auto-floating rules for utilities & dialogs
+[[on-window-detected]]
+if.app-id = 'com.apple.systempreferences'
+run = 'layout floating'
+
+[[on-window-detected]]
+if.app-id = 'com.raycast.macos'
+run = 'layout floating'
+
+[[on-window-detected]]
+if.app-id = 'com.apple.finder'
+run = 'layout floating'
+
+[[on-window-detected]]
+if.app-id = 'com.apple.Calculator'
+run = 'layout floating'
+
+[[on-window-detected]]
+if.app-id = 'com.apple.ArchiveUtility'
+run = 'layout floating'
+
+[[on-window-detected]]
+if.app-id = 'com.0804Team.KeyClu'
+run = 'layout floating'

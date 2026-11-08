@@ -5,6 +5,8 @@
 tap "homebrew/bundle"
 tap "homebrew/cask"
 tap "homebrew/core"
+tap "FelixKratz/formulae"
+tap "nikitabobko/tap"
 
 # Core Development & Runtimes
 brew "git"
@@ -14,6 +16,10 @@ brew "go"
 brew "luacheck"
 brew "luajit"
 brew "displayplacer"
+brew "borders"
+brew "sketchybar"
+brew "btop"
+brew "fastfetch"
 brew "gitleaks"
 brew "postgresql@17", restart_service: true
 brew "eza"
@@ -28,7 +34,7 @@ cask "tailscale"
 cask "ghostty"
 cask "visual-studio-code"
 cask "moonlight"
-cask "amethyst"
+cask "nikitabobko/tap/aerospace"
 cask "aldente"
 
 # Fonts

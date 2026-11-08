@@ -27,10 +27,11 @@ TEXT     = "\033[38;2;205;214;244m"
 SUBTEXT  = "\033[38;2;166;173;200m"
 
 HTML_PATH = Path.home() / ".local" / "share" / "vibesetup" / "cheatsheet.html"
+PID_FILE = Path("/tmp/cheatsheet-hud.pid")
 
 def print_terminal_cheatsheet():
     print(f"\n{BOLD}{MAUVE}⚡ Sovereign AI Mesh & Desktop Cheat Sheet (macOS & Cross-Device){RESET}")
-    print(f"{SUBTEXT}Central Gateway: {SAPPHIRE}http://mac-llm:4000/v1{SUBTEXT}  |  Run {YELLOW}cheatsheet --gui{SUBTEXT} for floating HUD{RESET}\n")
+    print(f"{SUBTEXT}Central Gateway: {SAPPHIRE}http://mac-llm:4000/v1{SUBTEXT}  |  HUD Overlay: {YELLOW}Super + >{SUBTEXT}  |  Run {YELLOW}cheatsheet --hud{SUBTEXT}{RESET}\n")
 
     bar = "─" * 76
 
@@ -87,6 +88,113 @@ def print_terminal_cheatsheet():
     print(f"{YELLOW}│{RESET}  {TEXT}Inactivity Guard{RESET}      Local-only routing; no automatic cloud fallback")
     print(f"{YELLOW}└───{bar}┘{RESET}\n")
 
+def wait_for_exit_key():
+    print(f"  {SUBTEXT}Press {BOLD}{YELLOW}[q]{RESET}{SUBTEXT}, {BOLD}{YELLOW}[Esc]{RESET}{SUBTEXT}, or {BOLD}{YELLOW}[Enter]{RESET}{SUBTEXT} to close...{RESET}", end="", flush=True)
+    if sys.stdin.isatty():
+        import termios
+        import tty
+        import select
+        fd = sys.stdin.fileno()
+        old = termios.tcgetattr(fd)
+        try:
+            tty.setraw(fd)
+            # Drain initial terminal emulator capability sequences
+            while True:
+                r, _, _ = select.select([fd], [], [], 0.05)
+                if not r:
+                    break
+                sys.stdin.read(1)
+
+            # Wait for user keystroke
+            while True:
+                r, _, _ = select.select([fd], [], [], 0.5)
+                if not r:
+                    continue
+                ch = sys.stdin.read(1)
+                if ch == '':  # EOF
+                    break
+                if ch == '\x1b':
+                    # Differentiate bare Escape key from escape sequence (arrow keys/query)
+                    r2, _, _ = select.select([fd], [], [], 0.05)
+                    if r2:
+                        while True:
+                            r3, _, _ = select.select([fd], [], [], 0.02)
+                            if not r3:
+                                break
+                            sys.stdin.read(1)
+                        continue
+                    else:
+                        break
+                elif ch in ('q', 'Q', '\r', '\n', ' ', '\x03'):
+                    break
+        finally:
+            termios.tcsetattr(fd, termios.TCSADRAIN, old)
+    else:
+        try:
+            input()
+        except (EOFError, KeyboardInterrupt):
+            pass
+    print()
+
+def run_hud():
+    try:
+        print_terminal_cheatsheet()
+        wait_for_exit_key()
+    finally:
+        PID_FILE.unlink(missing_ok=True)
+
+def toggle_hud():
+    # 1. Check PID file
+    if PID_FILE.exists():
+        try:
+            pid = int(PID_FILE.read_text().strip())
+            os.kill(pid, 0)
+            os.kill(pid, 15)  # SIGTERM
+            PID_FILE.unlink(missing_ok=True)
+            return
+        except (ProcessLookupError, ValueError):
+            PID_FILE.unlink(missing_ok=True)
+        except Exception:
+            pass
+
+    # 2. Check pgrep fallback
+    try:
+        out = subprocess.run(["pgrep", "-f", "Cheatsheet HUD"], capture_output=True, text=True)
+        pids = [int(p) for p in out.stdout.split() if p.isdigit()]
+        if pids:
+            for p in pids:
+                try:
+                    os.kill(p, 15)
+                except Exception:
+                    pass
+            PID_FILE.unlink(missing_ok=True)
+            return
+    except Exception:
+        pass
+
+    # 3. Spawn floating Ghostty window
+    ghostty_bin = "/Applications/Ghostty.app/Contents/MacOS/ghostty"
+    if not os.path.exists(ghostty_bin):
+        ghostty_bin = "ghostty"
+
+    this_script = str(Path(__file__).resolve())
+    cmd = [
+        ghostty_bin,
+        "--title=Cheatsheet HUD",
+        "--window-width=88",
+        "--window-height=42",
+        "--confirm-close-surface=false",
+        "-e", sys.executable, this_script, "--hud"
+    ]
+    proc = subprocess.Popen(
+        cmd,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
+    PID_FILE.write_text(str(proc.pid))
+
 def open_gui():
     if not HTML_PATH.exists():
         print(f"[cheatsheet] Error: HTML HUD not found at {HTML_PATH}", file=sys.stderr)
@@ -96,11 +204,17 @@ def open_gui():
 
 def main():
     parser = argparse.ArgumentParser(description="Sovereign AI Mesh macOS Cheat Sheet")
-    parser.add_argument("--gui", "-g", "--hud", action="store_true", help="Open floating GUI HTML HUD")
+    parser.add_argument("--toggle", "-t", action="store_true", help="Toggle floating Ghostty terminal HUD")
+    parser.add_argument("--hud", action="store_true", help="Run interactive HUD inside terminal window")
+    parser.add_argument("--gui", "-g", action="store_true", help="Open floating GUI HTML HUD")
     parser.add_argument("--json", "-j", action="store_true", help="Print raw JSON format")
     args = parser.parse_args()
 
-    if args.gui:
+    if args.toggle:
+        toggle_hud()
+    elif args.hud:
+        run_hud()
+    elif args.gui:
         open_gui()
     elif args.json:
         json_path = Path.home() / ".local" / "share" / "vibesetup" / "cheatsheet.json"

@@ -13,6 +13,7 @@ brew "uv"
 brew "go"
 brew "luacheck"
 brew "luajit"
+brew "displayplacer"
 brew "gitleaks"
 brew "postgresql@17", restart_service: true
 brew "eza"

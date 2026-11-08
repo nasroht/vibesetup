@@ -10,4 +10,4 @@
 # @raycast.packageName Sovereign AI Mesh
 # @raycast.description View Sovereign AI hotkeys, vibe-img commands, and AeroSpace shortcuts
 
-cheatsheet --gui
+cheatsheet --toggle

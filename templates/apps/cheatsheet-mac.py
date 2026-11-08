@@ -6,6 +6,7 @@ Displays an ANSI Catppuccin-styled terminal dashboard or opens the interactive f
 
 import sys
 import os
+import time
 import subprocess
 import argparse
 from pathlib import Path
@@ -144,56 +145,37 @@ def run_hud():
         PID_FILE.unlink(missing_ok=True)
 
 def toggle_hud():
-    # 1. Check PID file
-    if PID_FILE.exists():
-        try:
-            pid = int(PID_FILE.read_text().strip())
-            os.kill(pid, 0)
-            os.kill(pid, 15)  # SIGTERM
-            PID_FILE.unlink(missing_ok=True)
-            return
-        except (ProcessLookupError, ValueError):
-            PID_FILE.unlink(missing_ok=True)
-        except Exception:
-            pass
-
-    # 2. Check pgrep fallback
+    # If already running, terminate to close window
     try:
         out = subprocess.run(["pgrep", "-f", "Cheatsheet HUD"], capture_output=True, text=True)
         pids = [int(p) for p in out.stdout.split() if p.isdigit()]
         if pids:
             for p in pids:
                 try:
-                    os.kill(p, 15)
+                    os.kill(p, 15)  # SIGTERM
                 except Exception:
                     pass
-            PID_FILE.unlink(missing_ok=True)
             return
     except Exception:
         pass
 
-    # 3. Spawn floating Ghostty window
-    ghostty_bin = "/Applications/Ghostty.app/Contents/MacOS/ghostty"
-    if not os.path.exists(ghostty_bin):
-        ghostty_bin = "ghostty"
-
+    # Not running -> launch via macOS LaunchServices
     this_script = str(Path(__file__).resolve())
     cmd = [
-        ghostty_bin,
+        "open",
+        "-na",
+        "/Applications/Ghostty.app",
+        "--args",
         "--title=Cheatsheet HUD",
         "--window-width=88",
         "--window-height=42",
         "--confirm-close-surface=false",
-        "-e", sys.executable, this_script, "--hud"
+        "-e",
+        sys.executable,
+        this_script,
+        "--hud",
     ]
-    proc = subprocess.Popen(
-        cmd,
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-        start_new_session=True,
-    )
-    PID_FILE.write_text(str(proc.pid))
+    subprocess.run(cmd, check=False)
 
 def open_gui():
     if not HTML_PATH.exists():

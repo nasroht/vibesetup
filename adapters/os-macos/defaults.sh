@@ -36,8 +36,10 @@ defaults write -g NSAutomaticWindowAnimationsEnabled -bool false
 defaults write com.apple.dock autohide-delay -float 0
 defaults write com.apple.dock autohide-time-modifier -float 0.15
 
-# Auto-hide stock macOS menu bar so SketchyBar sits inside the 39px camera notch zone
-defaults write NSGlobalDomain _HIHideMenuBar -bool true
-osascript -e 'tell application "System Events" to set autohide menu bar of dock preferences to true' 2>/dev/null || true
+# Keep stock macOS menu bar visible (Single-bar native mode)
+defaults write NSGlobalDomain _HIHideMenuBar -bool false
+defaults write -g AppleMenuBarVisibleInFullscreen -bool true
+defaults write NSGlobalDomain SLSMenuBarUseBlurredAppearance -bool false
+osascript -e 'tell application "System Events" to set autohide menu bar of dock preferences to false' 2>/dev/null || true
 
 echo "macOS defaults successfully applied."

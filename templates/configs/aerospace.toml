@@ -35,24 +35,20 @@ accordion-padding = 30
 default-root-container-layout = 'tiles'
 default-root-container-orientation = 'auto'
 
-# Launch JankyBorders (Catppuccin Mauve->Sapphire Gradient), SketchyBar 2.0, and SwipeAeroSpace
+# Launch JankyBorders (Catppuccin Mauve->Sapphire Gradient) and SwipeAeroSpace
 after-login-command = []
 after-startup-command = [
     'exec-and-forget /opt/homebrew/bin/borders active_color="gradient(top_left=0xffcba6f7,bottom_right=0xff89b4fa)" inactive_color=0xff313244 width=5.0 hidpi=on style=round',
-    'exec-and-forget /opt/homebrew/bin/sketchybar',
     'exec-and-forget open -a /Applications/SwipeAeroSpace.app'
 ]
 
-# Notify SketchyBar whenever workspace changes
-exec-on-workspace-change = [
-    '/bin/bash', '-c',
-    '/opt/homebrew/bin/sketchybar --trigger aerospace_workspace_change FOCUSED_WORKSPACE=$AEROSPACE_FOCUSED_WORKSPACE'
-]
+# Workspaces are tracked natively via SwipeAeroSpace and AeroSpace menu bar
+exec-on-workspace-change = []
 
 # Mouse follows focus across monitors
 on-focused-monitor-changed = ['move-mouse monitor-lazy-center']
 
-# Gaps (8px all around; with native macOS menu bar set to auto-hide, SketchyBar sits inside the 39px notch zone and windows start 8px below it)
+# Gaps (8px all around; windows start 8px below the native macOS menu bar)
 [gaps]
 inner.horizontal = 8
 inner.vertical = 8
@@ -194,92 +190,78 @@ alt-backslash = 'exec-and-forget /Users/nasroht/.local/bin/cheatsheet --toggle'
 
 # ------------------------------------------------------------------------------
 # Service / Rescue Mode (Alt + Shift + ; or Win/Cmd + P pause equivalent)
-# Shifts JankyBorders & SketchyBar to Peach/Red Rescue palette
+# Shifts JankyBorders to Peach/Red Rescue palette
 # ------------------------------------------------------------------------------
 alt-shift-semicolon = [
     'mode service',
-    'exec-and-forget /opt/homebrew/bin/borders active_color="gradient(top_left=0xfff38ba8,bottom_right=0xfffab387)" width=6.5',
-    'exec-and-forget /opt/homebrew/bin/sketchybar --trigger aerospace_mode_change MODE=service'
+    'exec-and-forget /opt/homebrew/bin/borders active_color="gradient(top_left=0xfff38ba8,bottom_right=0xfffab387)" width=6.5'
 ]
 
 [mode.service.binding]
 esc = [
     'reload-config',
     'mode main',
-    'exec-and-forget /opt/homebrew/bin/borders active_color="gradient(top_left=0xffcba6f7,bottom_right=0xff89b4fa)" width=5.0',
-    'exec-and-forget /opt/homebrew/bin/sketchybar --trigger aerospace_mode_change MODE=main'
+    'exec-and-forget /opt/homebrew/bin/borders active_color="gradient(top_left=0xffcba6f7,bottom_right=0xff89b4fa)" width=5.0'
 ]
 r = [
     'flatten-workspace-tree',
     'mode main',
-    'exec-and-forget /opt/homebrew/bin/borders active_color="gradient(top_left=0xffcba6f7,bottom_right=0xff89b4fa)" width=5.0',
-    'exec-and-forget /opt/homebrew/bin/sketchybar --trigger aerospace_mode_change MODE=main'
+    'exec-and-forget /opt/homebrew/bin/borders active_color="gradient(top_left=0xffcba6f7,bottom_right=0xff89b4fa)" width=5.0'
 ]
 b = [
     'balance-sizes',
     'mode main',
-    'exec-and-forget /opt/homebrew/bin/borders active_color="gradient(top_left=0xffcba6f7,bottom_right=0xff89b4fa)" width=5.0',
-    'exec-and-forget /opt/homebrew/bin/sketchybar --trigger aerospace_mode_change MODE=main'
+    'exec-and-forget /opt/homebrew/bin/borders active_color="gradient(top_left=0xffcba6f7,bottom_right=0xff89b4fa)" width=5.0'
 ]
 f = [
     'layout floating tiling',
     'mode main',
-    'exec-and-forget /opt/homebrew/bin/borders active_color="gradient(top_left=0xffcba6f7,bottom_right=0xff89b4fa)" width=5.0',
-    'exec-and-forget /opt/homebrew/bin/sketchybar --trigger aerospace_mode_change MODE=main'
+    'exec-and-forget /opt/homebrew/bin/borders active_color="gradient(top_left=0xffcba6f7,bottom_right=0xff89b4fa)" width=5.0'
 ]
 backspace = [
     'close-all-windows-but-current',
     'mode main',
-    'exec-and-forget /opt/homebrew/bin/borders active_color="gradient(top_left=0xffcba6f7,bottom_right=0xff89b4fa)" width=5.0',
-    'exec-and-forget /opt/homebrew/bin/sketchybar --trigger aerospace_mode_change MODE=main'
+    'exec-and-forget /opt/homebrew/bin/borders active_color="gradient(top_left=0xffcba6f7,bottom_right=0xff89b4fa)" width=5.0'
 ]
 alt-shift-h = [
     'join-with left',
     'mode main',
-    'exec-and-forget /opt/homebrew/bin/borders active_color="gradient(top_left=0xffcba6f7,bottom_right=0xff89b4fa)" width=5.0',
-    'exec-and-forget /opt/homebrew/bin/sketchybar --trigger aerospace_mode_change MODE=main'
+    'exec-and-forget /opt/homebrew/bin/borders active_color="gradient(top_left=0xffcba6f7,bottom_right=0xff89b4fa)" width=5.0'
 ]
 alt-shift-j = [
     'join-with down',
     'mode main',
-    'exec-and-forget /opt/homebrew/bin/borders active_color="gradient(top_left=0xffcba6f7,bottom_right=0xff89b4fa)" width=5.0',
-    'exec-and-forget /opt/homebrew/bin/sketchybar --trigger aerospace_mode_change MODE=main'
+    'exec-and-forget /opt/homebrew/bin/borders active_color="gradient(top_left=0xffcba6f7,bottom_right=0xff89b4fa)" width=5.0'
 ]
 alt-shift-k = [
     'join-with up',
     'mode main',
-    'exec-and-forget /opt/homebrew/bin/borders active_color="gradient(top_left=0xffcba6f7,bottom_right=0xff89b4fa)" width=5.0',
-    'exec-and-forget /opt/homebrew/bin/sketchybar --trigger aerospace_mode_change MODE=main'
+    'exec-and-forget /opt/homebrew/bin/borders active_color="gradient(top_left=0xffcba6f7,bottom_right=0xff89b4fa)" width=5.0'
 ]
 alt-shift-l = [
     'join-with right',
     'mode main',
-    'exec-and-forget /opt/homebrew/bin/borders active_color="gradient(top_left=0xffcba6f7,bottom_right=0xff89b4fa)" width=5.0',
-    'exec-and-forget /opt/homebrew/bin/sketchybar --trigger aerospace_mode_change MODE=main'
+    'exec-and-forget /opt/homebrew/bin/borders active_color="gradient(top_left=0xffcba6f7,bottom_right=0xff89b4fa)" width=5.0'
 ]
 alt-shift-left = [
     'join-with left',
     'mode main',
-    'exec-and-forget /opt/homebrew/bin/borders active_color="gradient(top_left=0xffcba6f7,bottom_right=0xff89b4fa)" width=5.0',
-    'exec-and-forget /opt/homebrew/bin/sketchybar --trigger aerospace_mode_change MODE=main'
+    'exec-and-forget /opt/homebrew/bin/borders active_color="gradient(top_left=0xffcba6f7,bottom_right=0xff89b4fa)" width=5.0'
 ]
 alt-shift-down = [
     'join-with down',
     'mode main',
-    'exec-and-forget /opt/homebrew/bin/borders active_color="gradient(top_left=0xffcba6f7,bottom_right=0xff89b4fa)" width=5.0',
-    'exec-and-forget /opt/homebrew/bin/sketchybar --trigger aerospace_mode_change MODE=main'
+    'exec-and-forget /opt/homebrew/bin/borders active_color="gradient(top_left=0xffcba6f7,bottom_right=0xff89b4fa)" width=5.0'
 ]
 alt-shift-up = [
     'join-with up',
     'mode main',
-    'exec-and-forget /opt/homebrew/bin/borders active_color="gradient(top_left=0xffcba6f7,bottom_right=0xff89b4fa)" width=5.0',
-    'exec-and-forget /opt/homebrew/bin/sketchybar --trigger aerospace_mode_change MODE=main'
+    'exec-and-forget /opt/homebrew/bin/borders active_color="gradient(top_left=0xffcba6f7,bottom_right=0xff89b4fa)" width=5.0'
 ]
 alt-shift-right = [
     'join-with right',
     'mode main',
-    'exec-and-forget /opt/homebrew/bin/borders active_color="gradient(top_left=0xffcba6f7,bottom_right=0xff89b4fa)" width=5.0',
-    'exec-and-forget /opt/homebrew/bin/sketchybar --trigger aerospace_mode_change MODE=main'
+    'exec-and-forget /opt/homebrew/bin/borders active_color="gradient(top_left=0xffcba6f7,bottom_right=0xff89b4fa)" width=5.0'
 ]
 
 # ==============================================================================

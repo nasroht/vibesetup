@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"reflect"
@@ -134,5 +135,38 @@ func TestGatewayRetainsOpenRouterCitationAnnotations(t *testing.T) {
 	a, err := g.Chat(context.Background(), "vibe-research", nil)
 	if err != nil || !reflect.DeepEqual(a.Sources, []string{"https://go.dev/blog/release"}) {
 		t.Fatalf("%+v %v", a, err)
+	}
+}
+
+func TestResearchRoutingEvidenceDoesNotGenerateAnotherAnswer(t *testing.T) {
+	for _, lookupStatus := range []int{200, 403} {
+		t.Run(fmt.Sprint(lookupStatus), func(t *testing.T) {
+			posts, gets := 0, 0
+			g := Gateway{BaseURL: "http://gateway.invalid/v1", Key: "fixture", Client: &http.Client{Transport: roundTrip(func(r *http.Request) (*http.Response, error) {
+				if r.Method == http.MethodPost {
+					posts++
+					h := make(http.Header)
+					h.Set("x-litellm-call-id", "call-fixture")
+					h.Set("x-litellm-model-id", "deployment-fixture")
+					return &http.Response{StatusCode: 200, Header: h, Body: io.NopCloser(strings.NewReader(`{"model":"vibe-research","choices":[{"message":{"content":"Original answer https://example.org"}}]}`))}, nil
+				}
+				gets++
+				if r.URL.Path != "/v1/model/info" || r.Method != http.MethodGet {
+					t.Fatal("unexpected request", r.Method, r.URL)
+				}
+				return &http.Response{StatusCode: lookupStatus, Body: io.NopCloser(strings.NewReader(`{"data":[{"model_info":{"id":"deployment-fixture"},"litellm_params":{"model":"openrouter/perplexity/sonar"}}]}`))}, nil
+			})}}
+			answer, err := g.Chat(context.Background(), "vibe-research", nil)
+			if err != nil || posts != 1 || gets != 1 || !strings.HasPrefix(answer.Text, "Original answer") {
+				t.Fatal(answer, err, posts, gets)
+			}
+			want := "gateway-confirmed"
+			if lookupStatus != 200 {
+				want = "unverified"
+			}
+			if answer.Routing.Verification != want {
+				t.Fatal(answer.Routing)
+			}
+		})
 	}
 }

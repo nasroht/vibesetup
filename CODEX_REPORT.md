@@ -1,5 +1,38 @@
 # VibeSetup — blocker reconciliation and handoff report
 
+## 2026-11-06 request-specific backend evidence
+
+Implemented and locally installed evidence collection for every model exposed by the
+shared MCP chat/text/embedding tools and for the Go research workflow. The collector
+reports unverified, gateway-confirmed or provider-confirmed attribution using matched
+deployment/generation records. Missing evidence never becomes a guessed backend;
+metadata failures preserve successful answers. Routing, reasoning and budget policy
+are unchanged. Metadata GETs add no generation requests; evidence carried into later
+metered prompts can add input tokens.
+
+New logic is in Go (`cmd/vibe-route-evidence`, `internal/routeevidence`); the existing
+Python bridge is a temporary compatibility adapter. Only `C:\Scripts\litellm-mcp.py`,
+`C:\Scripts\vibe-route-evidence.exe` and `C:\Scripts\vibe-research.exe` were installed,
+with verified hashes and private rollback backups. No service/model restart, remote
+rollout, inference request, commit or merge occurred. Existing MCP connections need
+reconnection to load updated code.
+
+Verification: 16/16 bridge tests passed, including a real built-helper offline smoke
+check; focused Go evidence/research tests and `go vet ./...` passed; both commands
+built and installed-file offline checks passed. Full Go testing hit two sandbox-denied
+loopback tests in the existing OpenRouter package. Full Python discovery showed
+failures/errors then stalled and was interrupted through its owned session; no full
+pass is claimed. Original-checkout drift was zero across 39 scripts; this worktree's
+26 raw differences comprise 24 newline-only differences, the intended bridge update
+and the previously retired agent retained in the base revision. Unrelated files were
+not deployed to clear those differences. Live metadata access was sandbox-denied;
+there is no live backend/provider acceptance claim. Staged gitleaks scanned an empty
+index; the separate scoped source scan result is in the task receipt.
+
+Details, changed paths, evidence limits and rollback: [backend evidence](docs/migrations/2026-11-06-backend-evidence.md)
+and [machine-readable receipt](docs/migrations/2026-11-06-backend-evidence.json).
+
+
 ## 2026-11-01 GPU guard windowless startup
 
 User requested that the GPU guard run without a visible command window and authorized the local change. Inspection found `VibeSetup-RecoveryOnly-Guard` directly launching PowerShell 7 with `-WindowStyle Hidden` under the interactive user. That option was already present; the exact cause of the reported visible window was not independently reproduced.
@@ -608,6 +641,18 @@ Taskbar transparency remains unresolved after backed-up settings, helper reset a
 ## TranslucentTB retirement and weekly watcher — 2026-11-05
 
 At the owner's request, uninstalled TranslucentTB through Scoop without purging settings, verified package/process absence, and removed its live/template desktop startup block. Preserved the taskbar configuration in Git and created the active weekly thread automation Watch TranslucentTB compatibility for issue 1394 and official release fixes. The watcher does not reinstall software. The owner authorized committing and pushing this phase and the prior miniwin recovery work; unrelated gaming AHK edits, retired-agent deletion and other chats' Mac reports remain excluded. Exact backups and scope are in [the retirement receipt](docs/migrations/2026-11-05-translucenttb-retirement.md).
+
+## Second reboot and earlier desktop startup - 2026-11-05
+
+Gateway startup survived reboot; Komorebi required owner-context recovery. Deployed bounded manager readiness checks and earlier YASB launch, then moved the existing Limited/Interactive owner task to immediate logon with retries and removed the duplicate Run entry. Set the current wallpaper as the lock-screen picture; Settings preview and sign-in-background toggle verified. Email sync resumed; CalendarSync returned 0. Python 155/155, drift0 across 35 scripts, VBS compile and native warm reuse passed. Initial sandboxed tests stalled; the host-access rerun passed. Cold-boot acceptance remains pending the owner's next reboot. No commit/push. Evidence and rollback: [second-reboot receipt](docs/migrations/2026-11-05-miniwin-second-reboot.md).
+
+## Third reboot acceptance - 2026-11-05
+
+Owner confirmed the sign-in wallpaper. Model/WebUI/image health and CalendarSync passed; email sync was absent and resumed in a terminal. Automatic Komorebi startup still failed, despite the earlier trigger. Recovered the manager, YASB and hotkeys, then verified a controlled graceful missing-manager restart through WSH (exit 0, six workspaces). Added private error-level output capture for the next login attempt; the cause remains unproven and automatic acceptance remains pending. VBS compile, output-capture probe and diff check passed. No commit/push; unrelated edits preserved. See [third-reboot evidence and rollback](docs/migrations/2026-11-05-miniwin-third-reboot.md).
+
+## Fourth reboot and Spotify placement - 2026-11-05
+
+Normal native owner startup succeeded automatically, with six workspaces and YASB connected. Earlier scheduled attempts failed at AllowSetForegroundWindow. Native registry inspection corrected the prior duplicate-removal claim: the real owner's Run entry remained present, unlike the app's registry view. Preserved that successful entry and disabled only the failing automatic task trigger; manual recovery remains enabled with unchanged principal. Gateway/LM Studio/WebUI/image health and CalendarSync passed; email sync resumed in a terminal. Changed Spotify to a permanent workspace-6 rule and applied it live (exit 0); its current window is verified on workspace 6. JSON/property and diff checks passed. No unit/drift rerun, commit or push; unrelated edits preserved. [Evidence and rollback](docs/migrations/2026-11-05-miniwin-fourth-reboot.md).
 
 ## Advisory model escalation pilot - 2026-11-05
 

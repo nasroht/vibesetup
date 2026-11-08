@@ -1,0 +1,111 @@
+﻿{
+    "boot":  "2026-11-05T11:02:00.5000000+01:00",
+    "automatic_ready_at":  "2026-11-05T11:02:54+01:00",
+    "early_task_result":  1,
+    "early_failure":  "AllowSetForegroundWindow denied after 5 retries",
+    "state":  {
+                  "state_exit":  0,
+                  "owner_run":  "wscript.exe \"C:\\Users\\nasroht\\launch_workspaces.vbs\"",
+                  "workspaces":  6,
+                  "identity":  "miniwin\\nasroht",
+                  "monitors":  1,
+                  "tested_at":  "2026-11-05T11:06:04.7293093+01:00",
+                  "sid":  "S-1-5-21-2597135025-2105777266-1643815174-1002"
+              },
+    "consolidation":  {
+                          "manual_task_enabled":  true,
+                          "principal_unchanged":  true,
+                          "owner_run_preserved":  "wscript.exe \"C:\\Users\\nasroht\\launch_workspaces.vbs\"",
+                          "changed_at":  "2026-11-05T11:06:40.8480396+01:00",
+                          "backup":  "C:\\Users\\nasroht\\.config\\vibesetup\\backups\\desktop-single-startup-20261105T110640",
+                          "automatic_task_triggers":  0
+                      },
+    "spotify":  {
+                    "rule_exit":  0,
+                    "applied_at":  "2026-11-05T11:08:41.2048000+01:00",
+                    "all_spotify_on_six":  true,
+                    "after":  [
+                                  {
+                                      "workspace":  6,
+                                      "monitor":  0,
+                                      "hwnd":  66578
+                                  }
+                              ],
+                    "spotify_window_count":  1,
+                    "before":  [
+                                   {
+                                       "workspace":  6,
+                                       "monitor":  0,
+                                       "hwnd":  66578
+                                   }
+                               ]
+                },
+    "health":  {
+                   "value":  [
+                                 {
+                                     "component":  "LM Studio",
+                                     "http_status":  200,
+                                     "models":  [
+                                                    "qwen3-14b",
+                                                    "qwen3.8-27b",
+                                                    "qwen3.5-9b",
+                                                    "qwen/qwen3-14b",
+                                                    "apto-as/qwen2.5-coder-14b-instruct",
+                                                    "johnroger/qwen2.5-coder-14b-instruct",
+                                                    "qwen/qwen2.5-coder-14b-instruct@q5_k_m",
+                                                    "qwen/qwen2.5-coder-14b-instruct@q6_k",
+                                                    "qwen/qwen3-coder-30b",
+                                                    "text-embedding-nomic-embed-text-v1.5"
+                                                ]
+                                 },
+                                 {
+                                     "component":  "Gateway",
+                                     "http_status":  200,
+                                     "models":  [
+                                                    "cloud-chatgpt-sol",
+                                                    "cloud-gemini-argon",
+                                                    "cloud-gemini-flash",
+                                                    "cloud-openai-codex",
+                                                    "gpt-4o",
+                                                    "gpt-4o-mini",
+                                                    "vibe-fast",
+                                                    "gpt-sol-developer",
+                                                    "gpt-sol-architect",
+                                                    "gpt-astra-specialist",
+                                                    "gemini-developer",
+                                                    "gemini-architect",
+                                                    "vibe-embed",
+                                                    "vibe-research"
+                                                ]
+                                 },
+                                 {
+                                     "component":  "WebUI",
+                                     "http_status":  200
+                                 },
+                                 {
+                                     "component":  "Image service",
+                                     "http_status":  200
+                                 },
+                                 {
+                                     "component":  "LM Studio residency",
+                                     "loaded":  [
+                                                    {
+                                                        "id":  "qwen3-14b",
+                                                        "state":  "loaded",
+                                                        "loaded_context_length":  24576
+                                                    }
+                                                ]
+                                 },
+                                 {
+                                     "component":  "Paseo TCP",
+                                     "connected":  false,
+                                     "error_type":  "ConnectionRefusedError"
+                                 }
+                             ],
+                   "Count":  6
+               },
+    "calendar_result":  0,
+    "email_sync_running":  true,
+    "email_sync_pid":  21932,
+    "new_reboot_required":  false
+}

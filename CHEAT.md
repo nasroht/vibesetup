@@ -37,7 +37,7 @@ Modifier: **`SUPER` / `Win` Key** (Cross-platform consistency).
 | **3** | `term` | Ghostty, Windows Terminal | Tiled |
 | **4** | `gaming` | Steam, Battle.net, WoW, Game Launchers | **Un-tiled / Floating**, Gaps: 0, Borders: Off, Direct VRR/Tearing |
 | **5** | `discord` | Discord, Vesktop | Tiled |
-| **6** | `spotify` | Spotify | Tiled |
+| **6** | `HiFi` | Spotify | Tiled |
 
 ---
 

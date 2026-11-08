@@ -33,7 +33,7 @@ Komorebic(args) {
 ; =====================================================================
 ; OSD Feedback (Transient Waybar-style indicator)
 ; =====================================================================
-WorkspaceNames := ["1:web", "2:code", "3:term", "4:gaming", "5:discord", "6:spotify"]
+WorkspaceNames := ["1:web", "2:code", "3:term", "4:gaming", "5:discord", "6:HiFi"]
 OSD_Gui := ""
 CurrentWorkspaceIdx := 0
 
@@ -147,181 +147,48 @@ SwitchWorkspace(idx) {
     LastSwitchedTick := A_TickCount
     Komorebic("focus-workspace " . idx)
     ShowWorkspaceOSD(idx + 1)
-    ActivateWorkspaceWindows(idx)
-    SetTimer(CheckAndAutoSpawn, -350)
 }
-
-; Workspace application mapping (0:web, 1:code, 2:term, 3:gaming, 4:discord, 5:spotify)
-WorkspaceAppMap := [
-    ["chrome.exe", "msedge.exe", "firefox.exe", "Notepad.exe"],
-    ["Antigravity.exe", "Code.exe", "codex.exe", "opencode.exe", "Paseo.exe"],
-    ["WindowsTerminal.exe", "pwsh.exe", "powershell.exe", "cmd.exe"],
-    ["Battle.net.exe", "steam.exe", "wow.exe", "WowClassic.exe"],
-    ["Discord.exe"],
-    ["Spotify.exe"]
-]
 
 LastActiveHwnd := 0
 LastSwitchedTick := 0
 
-GetWorkspaceForWindow(hwnd) {
-    global WorkspaceAppMap
-    try {
-        if (!hwnd || !WinExist("ahk_id " . hwnd))
-            return -1
-
-        proc := WinGetProcessName("ahk_id " . hwnd)
-        title := WinGetTitle("ahk_id " . hwnd)
-        cls := WinGetClass("ahk_id " . hwnd)
-
-        ; Skip Windows system UI, shells, overlays, Quake, OSD, Cheatsheet, Flow Launcher
-        if (cls == "Shell_TrayWnd" || cls == "Shell_SecondaryTrayWnd" || cls == "Windows.UI.Core.CoreWindow" || cls == "TopLevelWindowForOverflowXamlIsland" || cls == "XamlExplorerHostIslandWindow")
-            return -1
-        if (InStr(proc, "Flow.Launcher") || InStr(title, "_quake") || InStr(title, "Quake Terminal") || InStr(title, "VibeOSD") || InStr(title, "VibeWorkspaceOSD") || InStr(title, "VibeSetup Cheatsheet") || InStr(proc, "iCloud") || InStr(proc, "Apple") || InStr(title, "iCloud"))
-            return -1
-
-        ; Priority check for code workspace (VS Code, Antigravity, Codex, OpenCode, Paseo)
-        if (InStr(title, "Visual Studio Code") || InStr(title, "Paseo") || InStr(title, "OpenCode") || InStr(proc, "Code") || InStr(proc, "Antigravity") || InStr(proc, "codex") || InStr(proc, "opencode"))
-            return 1
-
-        for idx, appList in WorkspaceAppMap {
-            wsIdx := idx - 1
-            for appExe in appList {
-                if (proc = appExe) {
-                    if (wsIdx == 2 && InStr(title, "Paseo"))
-                        return 1
-                    return wsIdx
-                }
-            }
-        }
-    }
-    return -1
-}
-
-; Automatically sync Komorebi workspace when active window changes (Alt+Tab, link click, or taskbar)
-SyncWorkspaceWithActiveWindow() {
-    global CurrentWorkspaceIdx, LastActiveHwnd, LastSwitchedTick
+; Let workspace activation settle before requesting komorebi-native maximization.
+; Never issue window commands against the game or other applications.
+MaximizeGamingCompanion() {
+    global LastSwitchedTick
+    static pendingHwnd := 0, pendingSince := 0, handledHwnd := 0
     try {
         hwnd := WinExist("A")
-        if (!hwnd || hwnd == LastActiveHwnd)
+        if (!hwnd || !(ProcessExist("Wow.exe") || ProcessExist("WowClassic.exe"))) {
+            pendingHwnd := 0
+            handledHwnd := 0
             return
-
-        LastActiveHwnd := hwnd
-
-        ; Ignore switches within 350ms of an explicit SwitchWorkspace keypress
-        if (A_TickCount - LastSwitchedTick < 350)
+        }
+        proc := WinGetProcessName("ahk_id " . hwnd)
+        if (!(proc = "chrome.exe" || proc = "Discord.exe" || proc = "Spotify.exe")) {
+            pendingHwnd := 0
+            handledHwnd := 0
             return
-
-        targetWs := GetWorkspaceForWindow(hwnd)
-        if (targetWs >= 0 && targetWs != CurrentWorkspaceIdx) {
-            CurrentWorkspaceIdx := targetWs
-            LastSwitchedTick := A_TickCount
-            if (WinGetMinMax("ahk_id " . hwnd) == -1)
-                WinRestore("ahk_id " . hwnd)
-            ; Switch view without re-inserting or re-stacking window containers
-            Komorebic("focus-workspace " . targetWs)
         }
+        if (hwnd != pendingHwnd) {
+            pendingHwnd := hwnd
+            pendingSince := A_TickCount
+            handledHwnd := 0
+        }
+        if (hwnd == handledHwnd || A_TickCount - pendingSince < 600 || A_TickCount - LastSwitchedTick < 600)
+            return
+        handledHwnd := hwnd
+        if (WinGetMinMax("ahk_id " . hwnd) == 0 && WinActive("ahk_id " . hwnd)) {
+            ; Unlike WinMaximize, this keeps komorebi's own maximize state in sync.
+            exitCode := RunWait("komorebic.exe toggle-maximize",, "Hide")
+            if (exitCode != 0)
+                ShowOSD("Gaming app maximize failed; check komorebi", -2000)
+        }
+    } catch {
+        ShowOSD("Gaming app maximize unavailable", -2000)
     }
 }
-SetTimer(SyncWorkspaceWithActiveWindow, 100)
-
-; Win32 Shell Hook: Event-driven 0ms window activation handling
-try {
-    DllCall("RegisterShellHookWindow", "Ptr", A_ScriptHwnd)
-    ShellHookMsg := DllCall("RegisterWindowMessage", "Str", "SHELLHOOK")
-    OnMessage(ShellHookMsg, ShellEventWatcher)
-}
-
-ShellEventWatcher(wParam, lParam, msg, hwnd) {
-    if (wParam == 4 || wParam == 0x8004) { ; HSHELL_WINDOWACTIVATED / HSHELL_RUDEAPPACTIVATED
-        SyncWorkspaceWithActiveWindow()
-    }
-}
-
-; Auto-Restore & Auto-Focus on Workspace Switch
-ActivateWorkspaceWindows(idx) {
-    global WorkspaceAppMap, HUD_Gui
-    quakeHwnd := GetQuakeHwnd()
-    hudHwnd := (HUD_Gui != "") ? HUD_Gui.Hwnd : 0
-
-    ; Priority title match for workspace 1 (code)
-    if (idx == 1) {
-        for hwnd in WinGetList() {
-            try {
-                if (hwnd == quakeHwnd || hwnd == hudHwnd)
-                    continue
-                t := WinGetTitle("ahk_id " . hwnd)
-                if (InStr(t, "Paseo") || InStr(t, "OpenCode") || InStr(t, "Visual Studio Code")) {
-                    if (WinGetMinMax("ahk_id " . hwnd) == -1)
-                        WinRestore("ahk_id " . hwnd)
-                    WinActivate("ahk_id " . hwnd)
-                    return
-                }
-            }
-        }
-    }
-
-    appList := (idx >= 0 && idx < WorkspaceAppMap.Length) ? WorkspaceAppMap[idx + 1] : []
-    activated := false
-
-    for appExe in appList {
-        for hwnd in WinGetList("ahk_exe " . appExe) {
-            try {
-                if (hwnd == quakeHwnd || hwnd == hudHwnd)
-                    continue
-
-                t := WinGetTitle("ahk_id " . hwnd)
-                if (InStr(t, "_quake") || InStr(t, "Quake Terminal"))
-                    continue
-
-                ; Skip Paseo when on term workspace (Paseo routes to code)
-                if (idx == 2 && InStr(t, "Paseo"))
-                    continue
-
-                ; Unminimize if minimized
-                if (WinGetMinMax("ahk_id " . hwnd) == -1)
-                    WinRestore("ahk_id " . hwnd)
-
-                if (!activated) {
-                    WinActivate("ahk_id " . hwnd)
-                    activated := true
-                }
-            }
-        }
-    }
-}
-
-; Debounced auto-spawn (fires 350ms after settling on a workspace)
-CheckAndAutoSpawn() {
-    global CurrentWorkspaceIdx
-    if (CurrentWorkspaceIdx == 2) { ; term
-        hasTerminal := false
-        quakeHwnd := GetQuakeHwnd()
-
-        for hwnd in WinGetList("ahk_exe WindowsTerminal.exe") {
-            try {
-                if (hwnd == quakeHwnd)
-                    continue
-                t := WinGetTitle("ahk_id " . hwnd)
-                if (InStr(t, "_quake") || InStr(t, "Quake Terminal") || InStr(t, "Paseo"))
-                    continue
-                hasTerminal := true
-                break
-            }
-        }
-        if (!hasTerminal) {
-            for exe in ["pwsh.exe", "powershell.exe", "cmd.exe"] {
-                if WinExist("ahk_exe " . exe) {
-                    hasTerminal := true
-                    break
-                }
-            }
-        }
-        if (!hasTerminal) {
-            Run("wt.exe -w new")
-        }
-    }
-}
+SetTimer(MaximizeGamingCompanion, 100)
 
 CycleWorkspace(direction) {
     global CurrentWorkspaceIdx, WorkspaceNames
@@ -543,7 +410,7 @@ $#+-::Komorebic("resize-axis vertical decrease")
 
 ; =====================================================================
 ; Workspaces Navigation (Workspaces 1..6)
-; 1: web, 2: code, 3: term, 4: gaming, 5: discord, 6: spotify
+; 1: web, 2: code, 3: term, 4: gaming, 5: discord, 6: HiFi
 ; =====================================================================
 $#1::SwitchWorkspace(0)
 $#2::SwitchWorkspace(1)

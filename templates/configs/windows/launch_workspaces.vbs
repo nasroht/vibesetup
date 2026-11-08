@@ -6,12 +6,19 @@ configDir = userProf & "\.config\komorebi"
 ahkExe = userProf & "\scoop\apps\autohotkey\current\v2\AutoHotkey64.exe"
 lockFile = configDir & "\launch_workspaces.lock"
 hwndDump = localAppData & "\komorebi\komorebi.hwnd.json"
+komoExe = "C:\Program Files\komorebi\bin\komorebi.exe"
+komoCli = "C:\Program Files\komorebi\bin\komorebic.exe"
+startupLog = userProf & "\.config\vibesetup\desktop-startup.log"
+komoStartupLog = userProf & "\.config\vibesetup\komorebi-startup.log"
 
-' Prevent concurrent / re-entrant executions within 10 seconds
+' Compile-only diagnostic: VBScript parses the whole file before this exits.
+If WScript.Arguments.Named.Exists("validate") Then WScript.Quit 0
+
+' Prevent re-entrant launches while the bounded readiness checks are running.
 On Error Resume Next
 If fso.FileExists(lockFile) Then
     Set lockInfo = fso.GetFile(lockFile)
-    If DateDiff("s", lockInfo.DateLastModified, Now) < 10 Then
+    If DateDiff("s", lockInfo.DateLastModified, Now) < 30 Then
         WScript.Quit
     End If
 End If
@@ -20,20 +27,39 @@ lockHandle.WriteLine(Now)
 lockHandle.Close
 On Error GoTo 0
 
-' 1. Gracefully stop komorebi so all cloaked/hidden windows are restored
-On Error Resume Next
-WshShell.Run "komorebic stop", 0, True
-WScript.Sleep 400
+' Keep a healthy manager. Login initialization can outlast a fixed 600ms sleep.
+' Do not kill unrelated AutoHotkey scripts or create duplicate managers.
+LogStartup "Desktop startup entered"
+komoReady = False
+For startupAttempt = 1 To 8
+    If WshShell.Run("""" & komoCli & """ query focused-workspace-index", 0, True) = 0 Then
+        komoReady = True
+        Exit For
+    End If
+    Set komoProcesses = GetObject("winmgmts:\\.\root\cimv2").ExecQuery("SELECT ProcessId FROM Win32_Process WHERE Name='komorebi.exe'")
+    If komoProcesses.Count = 0 Then
+        LogStartup "Starting Komorebi, attempt " & startupAttempt
+        komoCommand = """" & komoExe & """ --clean-state --log-level error --config """ & configDir & "\komorebi.json"""
+        WshShell.Run "cmd.exe /d /c """ & komoCommand & " >> """ & komoStartupLog & """ 2>&1""", 0, False
+    End If
+    WScript.Sleep 1500
+Next
+If Not komoReady Then
+    komoReady = (WshShell.Run("""" & komoCli & """ query focused-workspace-index", 0, True) = 0)
+End If
+If Not komoReady Then
+    LogStartup "FAILED: Komorebi control API not ready after bounded startup checks"
+    If fso.FileExists(lockFile) Then fso.DeleteFile lockFile, True
+    WScript.Quit 1
+End If
+LogStartup "Komorebi control API ready"
 
-' 2. Clean up any remaining or stale processes and stale hwnd dump
-WshShell.Run "taskkill /f /im komorebi.exe /im komorebi-bar.exe /im whkd.exe /im AutoHotkey64.exe", 0, True
-If fso.FileExists(hwndDump) Then fso.DeleteFile hwndDump, True
-On Error GoTo 0
-WScript.Sleep 300
-
-' 3. Start komorebi with config and clean-state to avoid invalid HWND crashes
-WshShell.Run """C:\Program Files\komorebi\bin\komorebi.exe"" --clean-state --config """ & configDir & "\komorebi.json""", 0, False
-WScript.Sleep 600
+' Start the bar immediately after the manager, before optional app warm-up.
+yasbExe = userProf & "\scoop\apps\yasb\current\yasb.exe"
+If fso.FileExists(yasbExe) Then
+    WshShell.Run "cmd /c tasklist /fi ""imagename eq yasb.exe"" | find /i ""yasb.exe"" >nul || start """" """ & yasbExe & """", 0, False
+    LogStartup "YASB launch requested"
+End If
 
 ' 4. Start AutoHotkey v2 keybinding daemon
 If fso.FileExists(ahkExe) Then
@@ -41,8 +67,8 @@ If fso.FileExists(ahkExe) Then
 End If
 WScript.Sleep 400
 
-' 5. Pre-warm Quake Terminal in background with AlwaysOnTop
-WshShell.Run "wt.exe -w _quake --title ""Quake Terminal"" --suppressApplicationTitle", 0, False
+' 5. Quake Terminal is spawned on-demand via Alt+Space in AutoHotkey (komorebi.ahk)
+' to prevent unwanted focus stealing / window popups on config reload.
 
 ' 6. Automatically restore all minimized windows and retile
 WScript.Sleep 600
@@ -56,14 +82,17 @@ End If
 
 ' TranslucentTB is retired pending Windows compatibility; its config remains in Git.
 
-' 8. Ensure YASB Top Status Bar is running
-yasbExe = userProf & "\scoop\apps\yasb\current\yasb.exe"
-If fso.FileExists(yasbExe) Then
-    WshShell.Run "cmd /c tasklist /fi ""imagename eq yasb.exe"" | find /i ""yasb.exe"" >nul || start """" """ & yasbExe & """", 0, False
-End If
 
 
 ' Release lock
 On Error Resume Next
 If fso.FileExists(lockFile) Then fso.DeleteFile lockFile, True
 On Error GoTo 0
+
+Sub LogStartup(message)
+    On Error Resume Next
+    Set logStream = fso.OpenTextFile(startupLog, 8, True)
+    logStream.WriteLine Now & " " & message
+    logStream.Close
+    On Error GoTo 0
+End Sub

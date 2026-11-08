@@ -62,7 +62,7 @@ win + shift + oem_minus : komorebic resize-axis vertical decrease
 
 # =====================================================================
 # Workspaces Navigation (Workspaces 1..6)
-# 1: web, 2: code, 3: term, 4: gaming, 5: discord, 6: spotify
+# 1: web, 2: code, 3: term, 4: gaming, 5: discord, 6: HiFi
 # =====================================================================
 win + 1                 : komorebic focus-workspace 0
 win + 2                 : komorebic focus-workspace 1

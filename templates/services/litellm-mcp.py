@@ -102,7 +102,7 @@ HISTORY_SCHEMA = {
 TOOLS = [
     {
         "name": "litellm_ask",
-        "description": "Stateless text delegation to LiteLLM. Supports vibe-fast, vibe-research, cloud-gemini-flash, and cloud-gemini-argon. Does not forward native tool definitions, tool feedback or conversation history.",
+        "description": "Stateless text delegation to LiteLLM with request-specific routing evidence. Supports the shared local, subscription and Gemini aliases. Does not forward native tool definitions, tool feedback or conversation history. Existing gateway/provider fallback policies apply.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -127,12 +127,12 @@ TOOLS = [
     },
     {
         "name": "litellm_chat",
-        "description": "Explicit local text history/function-tool forwarding. Supply the complete ordered messages each call; no server session, compaction, streaming, fallback or tool execution. Returns JSON text with the assistant message (including tool_calls), finish_reason, usage and unverified backend attribution. Caller executes tools and appends tool results. Supports text content only.",
+        "description": "Explicit text history/function-tool forwarding. Supply the complete ordered messages each call; no server session, compaction, streaming, bridge retries or tool execution. Returns JSON text with the assistant message (including tool_calls), finish_reason, usage and request-specific routing evidence (unverified, gateway-confirmed or provider-confirmed). Gateway/provider fallbacks may still occur. Caller executes tools and appends tool results. Supports text content only.",
         "inputSchema": HISTORY_SCHEMA
     },
     {
         "name": "litellm_embed",
-        "description": "Generate local 768-dim semantic embeddings via 'vibe-embed' (text-embedding-nomic-embed-text-v1.5) on the LiteLLM Gateway.",
+        "description": "Generate local 768-dim semantic embeddings via 'vibe-embed' (text-embedding-nomic-embed-text-v1.5) on the LiteLLM Gateway, with request-specific routing evidence.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -283,6 +283,41 @@ def call_tavily_search(query: str, search_depth: str = "basic", max_results: int
 SUPPORTED_MODELS = ("vibe-fast", "vibe-research", "gpt-sol-developer", "gpt-sol-architect", "gpt-astra-specialist", "gemini-developer", "gemini-architect", "cloud-gemini-flash", "cloud-gemini-argon")
 
 
+# Temporary Python compatibility adapter: verification logic lives in the Go
+# command; only allowlisted metadata crosses stdin, never messages or tools.
+def _routing_evidence(resp, data, model):
+    evidence = {"verification": "unverified", "backend": "unverified",
+                "retries": None, "fallbacks": None, "reason": "evidence_helper_unavailable"}
+    header_names = ("x-litellm-call-id", "x-litellm-model-id", "x-litellm-model-api-base",
+                    "x-litellm-attempted-retries", "x-litellm-attempted-fallbacks",
+                    "x-litellm-response-cost")
+    headers = getattr(resp, "headers", {})
+    metadata = {"requested_model": model, "response_model": data.get("model", ""),
+                "response_id": data.get("id", ""),
+                "headers": {name: headers.get(name, "") for name in header_names}}
+    executable = os.environ.get("VIBE_ROUTE_EVIDENCE_EXE") or os.path.join(
+        os.path.dirname(os.path.abspath(__file__)),
+        "vibe-route-evidence.exe" if os.name == "nt" else "vibe-route-evidence")
+    # Absence degrades attribution only; never retry a successful generation.
+    if not os.path.isfile(executable):
+        return evidence
+    child_env = dict(os.environ, LITELLM_GATEWAY_URL=GATEWAY_URL,
+                     LITELLM_API_KEY=API_KEY, VIBE_GATEWAY_KEY=API_KEY)
+    try:
+        result = subprocess.run([executable], input=json.dumps(metadata), text=True,
+                                encoding="utf-8", capture_output=True, timeout=8,
+                                env=child_env)
+        if result.returncode == 0:
+            value = json.loads(result.stdout)
+            if (isinstance(value, dict) and value.get("verification") in
+                    ("unverified", "gateway-confirmed", "provider-confirmed") and
+                    isinstance(value.get("backend"), str)):
+                return value
+    except (OSError, ValueError, subprocess.SubprocessError):
+        pass
+    return evidence
+
+
 def call_litellm_chat(prompt: str, model: str = "vibe-fast", system: str = "") -> str:
     if model not in SUPPORTED_MODELS:
         raise ValueError("Unsupported model requested; no request sent")
@@ -313,8 +348,9 @@ def call_litellm_chat(prompt: str, model: str = "vibe-fast", system: str = "") -
         if not isinstance(content, str):
             raise ValueError("Stateless text bridge cannot handle a native tool-call response")
         response_model = data.get("model") or "unreported"
-        # A response model can itself be an alias; fingerprints are not deployment identities.
-        return f"[Requested: {model} | Response model: {response_model} | Backend: unverified]\n\n{content}"
+        evidence = _routing_evidence(resp, data, model)
+        return (f"[Requested: {model} | Response model: {response_model}]\n"
+                f"[Routing: {json.dumps(evidence, separators=(',', ':'))}]\n\n{content}")
 
 
 def _validate_history_value(value, schema, path="arguments"):
@@ -385,6 +421,7 @@ def call_litellm_history(arguments: dict) -> str:
     )
     with urllib.request.urlopen(req, timeout=600) as resp:
         data = json.loads(resp.read().decode("utf-8"))
+        evidence = _routing_evidence(resp, data, model)
     choice = data["choices"][0]
     message = choice["message"]
     response_schema = dict(HISTORY_SCHEMA["properties"]["messages"]["items"],
@@ -396,7 +433,7 @@ def call_litellm_history(arguments: dict) -> str:
         raise ValueError("Invalid assistant response from gateway")
     return json.dumps({
         "requested_model": model, "response_model": data.get("model") or "unreported",
-        "backend": "unverified", "message": message,
+        "backend": evidence["backend"], "routing": evidence, "message": message,
         "finish_reason": choice.get("finish_reason"), "usage": data.get("usage")
     })
 
@@ -419,7 +456,8 @@ def call_litellm_embed(text: str) -> str:
     with urllib.request.urlopen(req, timeout=30) as resp:
         data = json.loads(resp.read().decode("utf-8"))
         vec = data["data"][0]["embedding"]
-        return json.dumps({"dimensions": len(vec), "preview_first_8": vec[:8]})
+        return json.dumps({"dimensions": len(vec), "preview_first_8": vec[:8],
+                           "routing": _routing_evidence(resp, data, "vibe-embed")})
 
 
 def handle_request(msg: dict):

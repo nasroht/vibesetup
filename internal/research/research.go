@@ -12,6 +12,8 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	"vibesetup/internal/routeevidence"
 )
 
 const Policy = `Research concisely. For time-sensitive questions prioritize the last 7–30 days;
@@ -26,11 +28,12 @@ type Message struct {
 }
 
 type Answer struct {
-	RequestedModel string          `json:"requested_model"`
-	Text           string          `json:"text"`
-	Model          string          `json:"response_model"`
-	Sources        []string        `json:"sources"`
-	Usage          json.RawMessage `json:"usage,omitempty"`
+	RequestedModel string                 `json:"requested_model"`
+	Text           string                 `json:"text"`
+	Model          string                 `json:"response_model"`
+	Sources        []string               `json:"sources"`
+	Usage          json.RawMessage        `json:"usage,omitempty"`
+	Routing        routeevidence.Evidence `json:"routing"`
 }
 
 type Result struct {
@@ -110,9 +113,10 @@ func Sources(text string) []string {
 }
 
 type Gateway struct {
-	BaseURL string
-	Key     string
-	Client  *http.Client
+	BaseURL       string
+	Key           string
+	Client        *http.Client
+	OpenRouterKey string
 }
 
 func (g Gateway) Chat(ctx context.Context, model string, messages []Message) (Answer, error) {
@@ -145,6 +149,7 @@ func (g Gateway) Chat(ctx context.Context, model string, messages []Message) (An
 		return Answer{}, fmt.Errorf("gateway HTTP %d", resp.StatusCode)
 	}
 	var data struct {
+		ID      string `json:"id"`
 		Model   string `json:"model"`
 		Choices []struct {
 			Message struct {
@@ -172,5 +177,10 @@ func (g Gateway) Chat(ctx context.Context, model string, messages []Message) (An
 	if data.Model == "" {
 		data.Model = "unreported"
 	}
-	return Answer{RequestedModel: model, Text: text, Model: data.Model, Sources: Sources(text + "\n" + strings.Join(data.Citations, "\n")), Usage: data.Usage}, nil
+	evidenceCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	collector := routeevidence.Collector{GatewayURL: g.BaseURL, GatewayKey: g.Key,
+		OpenRouterKey: g.OpenRouterKey, HTTP: client}
+	routing := collector.Collect(evidenceCtx, routeevidence.FromResponse(model, data.Model, data.ID, resp.Header))
+	return Answer{RequestedModel: model, Text: text, Model: data.Model, Sources: Sources(text + "\n" + strings.Join(data.Citations, "\n")), Usage: data.Usage, Routing: routing}, nil
 }

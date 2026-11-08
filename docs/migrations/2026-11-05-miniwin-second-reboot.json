@@ -1,0 +1,50 @@
+﻿{
+    "phase":  "second-reboot-and-earlier-desktop",
+    "recorded_at":  "2026-11-05T10:41:58.3857596+01:00",
+    "deployment":  {
+                       "trigger":  "owner logon, no delay",
+                       "deployed_at":  "2026-11-05T10:38:23.4918714+01:00",
+                       "principal":  {
+                                         "user":  "nasroht",
+                                         "level":  "Limited",
+                                         "logon":  "Interactive"
+                                     },
+                       "duplicate_run_entry_removed":  true,
+                       "retries":  3,
+                       "retry_interval":  "PT1M",
+                       "backup":  "C:\\Users\\nasroht\\.config\\vibesetup\\backups\\early-desktop-20261105T103822"
+                   },
+    "recovery":  {
+                     "started":  "2026-11-05T10:27:55.3000694+01:00",
+                     "workspaces":  6,
+                     "monitors":  1,
+                     "ready":  true,
+                     "started_pid":  10332,
+                     "status":  "RECOVERED",
+                     "initial_komorebi_present":  false
+                 },
+    "warm_verification":  {
+                              "pid":  [
+                                          10332
+                                      ],
+                              "syntax_exit":  0,
+                              "readiness_exit":  0,
+                              "tested_at":  "2026-11-05T10:38:42.6294975+01:00",
+                              "existing_manager_preserved":  true
+                          },
+    "wallpaper":  {
+                      "actual_signin_verified":  false,
+                      "path":  "C:\\Users\\nasroht\\Documents\\Projects GH\\catppuccin-wallpapers\\misc\\comfy-home.png",
+                      "show_on_signin":  true,
+                      "settings_preview_verified":  true
+                  },
+    "checks":  {
+                   "checked_scripts":  35,
+                   "host_test_run":  "PASS",
+                   "python_tests_passed":  155,
+                   "drift":  0,
+                   "sandbox_test_run":  "INTERRUPTED_STALLED",
+                   "diff_check":  "PASS"
+               },
+    "cold_boot_acceptance":  "PENDING_OWNER_REBOOT"
+}

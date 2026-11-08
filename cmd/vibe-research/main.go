@@ -15,6 +15,7 @@ import (
 
 	"vibesetup/internal/gatewayauth"
 	"vibesetup/internal/research"
+	"vibesetup/internal/routeevidence"
 )
 
 func main() {
@@ -60,7 +61,7 @@ func main() {
 	defer stop()
 	ctx, cancel := context.WithTimeout(ctx, 540*time.Second)
 	defer cancel()
-	g := research.Gateway{BaseURL: base, Key: key}
+	g := research.Gateway{BaseURL: base, Key: key, OpenRouterKey: routeevidence.ProviderKey()}
 	w := research.Workflow{Chat: g.Chat, Search: func(ctx context.Context, q string) (string, error) {
 		searchCtx, done := context.WithTimeout(ctx, 45*time.Second)
 		defer done()
@@ -82,6 +83,7 @@ func main() {
 		fmt.Println("-", u)
 	}
 	fmt.Fprintf(os.Stderr, "research: response_model=%s observed_at=%s\n", r.Model, r.ObservedAt)
+	fmt.Fprintf(os.Stderr, "research: verification=%s backend=%s\n", r.Routing.Verification, r.Routing.Backend)
 	if r.FallbackReason != "" {
 		fmt.Fprintln(os.Stderr, "research: Tavily + Sol High fallback:", r.FallbackReason)
 	}

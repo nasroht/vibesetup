@@ -1,0 +1,96 @@
+﻿{
+    "boot":  "2026-11-05T10:43:43.5000000+01:00",
+    "wallpaper_owner_verified":  true,
+    "automatic_desktop":  "FAILED",
+    "automatic_task_result":  1,
+    "recovery":  {
+                     "tested_at":  "2026-11-05T10:47:11.7407348+01:00",
+                     "ready":  true,
+                     "attempts":  [
+                                      {
+                                          "exited":  false,
+                                          "directory":  "C:\\Windows\\System32",
+                                          "pid":  8240,
+                                          "exit_code":  null
+                                      }
+                                  ],
+                     "workspaces":  6
+                 },
+    "controlled_restart":  {
+                               "launcher_exit":  0,
+                               "workspaces":  6,
+                               "launcher_exited":  true,
+                               "ready":  true,
+                               "status":  "PASS",
+                               "tested_at":  "2026-11-05T10:49:46.6107601+01:00"
+                           },
+    "http":  {
+                 "value":  [
+                               {
+                                   "component":  "LM Studio",
+                                   "http_status":  200,
+                                   "models":  [
+                                                  "qwen3-14b",
+                                                  "qwen3.8-27b",
+                                                  "qwen3.5-9b",
+                                                  "qwen/qwen3-14b",
+                                                  "apto-as/qwen2.5-coder-14b-instruct",
+                                                  "johnroger/qwen2.5-coder-14b-instruct",
+                                                  "qwen/qwen2.5-coder-14b-instruct@q5_k_m",
+                                                  "qwen/qwen2.5-coder-14b-instruct@q6_k",
+                                                  "qwen/qwen3-coder-30b",
+                                                  "text-embedding-nomic-embed-text-v1.5"
+                                              ]
+                               },
+                               {
+                                   "component":  "Gateway",
+                                   "http_status":  200,
+                                   "models":  [
+                                                  "cloud-chatgpt-sol",
+                                                  "cloud-gemini-argon",
+                                                  "cloud-gemini-flash",
+                                                  "cloud-openai-codex",
+                                                  "gpt-4o",
+                                                  "gpt-4o-mini",
+                                                  "vibe-fast",
+                                                  "gpt-sol-developer",
+                                                  "gpt-sol-architect",
+                                                  "gpt-astra-specialist",
+                                                  "gemini-developer",
+                                                  "gemini-architect",
+                                                  "vibe-embed",
+                                                  "vibe-research"
+                                              ]
+                               },
+                               {
+                                   "component":  "WebUI",
+                                   "http_status":  200
+                               },
+                               {
+                                   "component":  "Image service",
+                                   "http_status":  200
+                               },
+                               {
+                                   "component":  "LM Studio residency",
+                                   "loaded":  [
+                                                  {
+                                                      "id":  "qwen3-14b",
+                                                      "state":  "loaded",
+                                                      "loaded_context_length":  24576
+                                                  }
+                                              ]
+                               },
+                               {
+                                   "component":  "Paseo TCP",
+                                   "connected":  false,
+                                   "error_type":  "ConnectionRefusedError"
+                               }
+                           ],
+                 "Count":  6
+             },
+    "calendar_result":  0,
+    "email_sync_running":  true,
+    "email_sync_pid":  5288,
+    "next_boot_acceptance":  "PENDING",
+    "error_capture":  "private owner log, error level"
+}

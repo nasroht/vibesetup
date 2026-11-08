@@ -63,10 +63,7 @@ try {
     # 1. Unminimize any minimized target windows on the desktop
     [GlobalWinRestorer]::RestoreKnownApps()
 
-    # 2. Enforce workspace rules for existing windows at startup
+    # 2. Retile
     Start-Sleep -Milliseconds 400
-    komorebic enforce-workspace-rules 2>$null
-
-    # 3. Retile
     komorebic retile 2>$null
 } catch {}

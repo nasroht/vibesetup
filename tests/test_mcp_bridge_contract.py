@@ -2,9 +2,11 @@
 import importlib.util
 import copy
 import json
+import os
+import subprocess
 from pathlib import Path
 import unittest
-from unittest.mock import patch
+from unittest.mock import patch, Mock
 import urllib.error
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -19,6 +21,10 @@ class Reply:
 
 
 class BridgeContract(unittest.TestCase):
+    def setUp(self):
+        missing_helper = patch.object(m.os.path, 'isfile', return_value=False)
+        missing_helper.start()
+        self.addCleanup(missing_helper.stop)
     def call(self,arguments):
         return m.handle_request({'id':1,'method':'tools/call','params':{'name':'litellm_ask','arguments':arguments}})['result']
     def test_history_and_tools_are_explicitly_rejected_not_silently_lost(self):
@@ -61,6 +67,9 @@ class HistoryReply:
 
 class HistoryContract(unittest.TestCase):
     def setUp(self):
+        missing_helper = patch.object(m.os.path, 'isfile', return_value=False)
+        missing_helper.start()
+        self.addCleanup(missing_helper.stop)
         # Every test fails closed if it accidentally reaches an unmocked effect.
         self.network = patch.object(m.urllib.request, 'urlopen',
                                     side_effect=AssertionError('Unmocked HTTP'))
@@ -144,7 +153,10 @@ class HistoryContract(unittest.TestCase):
         result = json.loads(reply['result']['content'][0]['text'])
         self.assertEqual(result, {
             'requested_model': 'vibe-fast', 'response_model': 'mock-local-backend',
-            'backend': 'unverified', 'message': self.response['choices'][0]['message'],
+            'backend': 'unverified', 'routing': {
+                'verification': 'unverified', 'backend': 'unverified',
+                'retries': None, 'fallbacks': None, 'reason': 'evidence_helper_unavailable'
+            }, 'message': self.response['choices'][0]['message'],
             'finish_reason': 'stop', 'usage': self.response['usage']
         })
 
@@ -223,6 +235,89 @@ class HistoryContract(unittest.TestCase):
                 self.assertTrue(self.call({'messages': self.history[:2]})['result'].get('isError'))
         self.request.return_value.read = lambda: b'invalid json'
         self.assertTrue(self.call({'messages': self.history[:2]})['result'].get('isError'))
+
+
+class RoutingEvidenceContract(unittest.TestCase):
+    def test_only_allowlisted_metadata_reaches_go_helper(self):
+        response = Mock(headers={
+            'x-litellm-model-id': 'deployment-fixture',
+            'authorization': 'never-forward', 'set-cookie': 'never-forward',
+            'llm_provider-private-header': 'never-forward'
+        })
+        data = {'id': 'gen-fixture', 'model': 'alias', 'choices': [{'message': {
+            'content': 'private completion', 'tool_calls': [{'function': 'private tool'}]}}]}
+        evidence = {'verification': 'gateway-confirmed', 'backend': 'openai/qwen3-14b'}
+        with patch.object(m.os.path, 'isfile', return_value=True), patch.object(
+                m.subprocess, 'run', return_value=Mock(returncode=0, stdout=json.dumps(evidence))) as run:
+            result = m._routing_evidence(response, data, 'vibe-fast')
+        self.assertEqual(result, evidence)
+        run.assert_called_once()
+        args, kwargs = run.call_args
+        self.assertEqual(len(args[0]), 1)
+        self.assertNotIn('shell', kwargs)
+        self.assertEqual(kwargs['timeout'], 8)
+        metadata = json.loads(kwargs['input'])
+        self.assertEqual(set(metadata), {'requested_model', 'response_model', 'response_id', 'headers'})
+        self.assertEqual(metadata['headers']['x-litellm-model-id'], 'deployment-fixture')
+        self.assertNotIn('never-forward', kwargs['input'])
+        self.assertNotIn('private', kwargs['input'])
+        self.assertEqual(kwargs['env']['VIBE_GATEWAY_KEY'], m.API_KEY)
+
+    def test_failed_helper_degrades_attribution_without_retry(self):
+        response = Mock(headers={})
+        for completed in (Mock(returncode=1, stdout='private error'),
+                          Mock(returncode=0, stdout='invalid json'),
+                          Mock(returncode=0, stdout='{}')):
+            with self.subTest(completed=completed), patch.object(m.os.path, 'isfile', return_value=True), patch.object(
+                    m.subprocess, 'run', return_value=completed) as run:
+                result = m._routing_evidence(response, {}, 'vibe-fast')
+                self.assertEqual(result['verification'], 'unverified')
+                self.assertIsNone(result['fallbacks'])
+                run.assert_called_once()
+        with patch.object(m.os.path, 'isfile', return_value=True), patch.object(
+                m.subprocess, 'run', side_effect=subprocess.TimeoutExpired('fixture', 8)) as run:
+            self.assertEqual(m._routing_evidence(response, {}, 'vibe-fast')['backend'], 'unverified')
+            run.assert_called_once()
+
+    def test_all_chat_aliases_retain_answer_and_selected_backend(self):
+        evidence = {'verification': 'gateway-confirmed', 'backend': 'chatgpt/selected-model',
+                    'fallbacks': 1}
+        data = {'model': 'requested-alias', 'choices': [{'message': {
+            'role': 'assistant', 'content': 'original answer'}, 'finish_reason': 'stop'}]}
+        for model in m.SUPPORTED_MODELS:
+            for tool, arguments in (
+                    ('litellm_chat', {'model': model, 'messages': [{'role': 'user', 'content': 'fixture'}]}),
+                    ('litellm_ask', {'model': model, 'prompt': 'fixture'})):
+                with self.subTest(model=model, tool=tool), patch.object(
+                        m.urllib.request, 'urlopen', return_value=HistoryReply(data)) as request, patch.object(
+                        m, '_routing_evidence', return_value=evidence) as collect:
+                    result = m.handle_request({'id': 1, 'method': 'tools/call', 'params': {
+                        'name': tool, 'arguments': arguments}})['result']
+                    self.assertNotIn('isError', result)
+                    text = result['content'][0]['text']
+                    self.assertIn('original answer', text)
+                    self.assertIn('chatgpt/selected-model', text)
+                    request.assert_called_once()
+                    collect.assert_called_once()
+                    self.assertEqual(json.loads(request.call_args.args[0].data)['model'], model)
+
+    def test_embedding_evidence_preserves_vector_contract(self):
+        evidence = {'verification': 'gateway-confirmed', 'backend': 'openai/local-embed'}
+        with patch.object(m.urllib.request, 'urlopen', return_value=HistoryReply({
+                'model': 'vibe-embed', 'data': [{'embedding': list(range(768))}]})) as request, patch.object(
+                m, '_routing_evidence', return_value=evidence):
+            result = json.loads(m.call_litellm_embed('fixture'))
+        self.assertEqual(result, {'dimensions': 768, 'preview_first_8': list(range(8)), 'routing': evidence})
+        request.assert_called_once()
+
+    @unittest.skipUnless(os.environ.get('VIBE_ROUTE_EVIDENCE_TEST_EXE'), 'optional built Go helper smoke test')
+    def test_real_go_helper_without_deployment_ids_never_looks_up_metadata(self):
+        executable = os.environ['VIBE_ROUTE_EVIDENCE_TEST_EXE']
+        with patch.dict(m.os.environ, {'VIBE_ROUTE_EVIDENCE_EXE': executable}):
+            evidence = m._routing_evidence(Mock(headers={}), {'id': 'fixture'}, 'vibe-fast')
+        self.assertEqual(evidence['verification'], 'unverified')
+        self.assertEqual(evidence['reason'], 'deployment_evidence_missing')
+        self.assertEqual(evidence['response_id'], 'fixture')
 
 
 if __name__=='__main__':unittest.main()

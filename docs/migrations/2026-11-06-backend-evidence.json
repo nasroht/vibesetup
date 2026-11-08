@@ -1,0 +1,163 @@
+{
+  "task_id": "backend-evidence",
+  "criterion_revision": 1,
+  "observed_at": "2026-11-06T00:41:31.126518+00:00",
+  "base_revision": "68848908664dd306044cb619e24f72e06d3116bd",
+  "branch": "codex/backend-evidence",
+  "producer": "Codex desktop; inference backend/effort not independently verified",
+  "status": "IMPLEMENTED_AND_LOCALLY_INSTALLED_LIVE_ATTRIBUTION_UNVERIFIED",
+  "scope": "All models exposed by shared MCP chat/text/embedding tools; Go research Sonar/Sol workflow",
+  "criteria": {
+    "no_additional_inference": "Passed offline HTTP-transport and bridge tests: metadata GETs only",
+    "no_guessed_attribution": "Passed absent, ambiguous, denied and mismatched-evidence fixtures",
+    "policy_preservation": "No gateway/router/reasoning/budget configuration changes",
+    "local_install": "Three installed source/target hashes match; offline installed checks passed",
+    "live_backend_acceptance": "Not performed: sandbox network permission denied"
+  },
+  "checks": [
+    {
+      "command": "go test ./internal/routeevidence ./internal/research ./cmd/vibe-route-evidence ./cmd/vibe-research",
+      "result": "PASS"
+    },
+    {
+      "command": "go vet ./...",
+      "result": "PASS"
+    },
+    {
+      "command": "go build -o dist/vibe-route-evidence.exe ./cmd/vibe-route-evidence",
+      "result": "PASS"
+    },
+    {
+      "command": "go build -o dist/vibe-research.exe ./cmd/vibe-research",
+      "result": "PASS"
+    },
+    {
+      "command": "python -m py_compile templates/services/litellm-mcp.py",
+      "result": "PASS"
+    },
+    {
+      "command": "python -m unittest discover -s tests -p test_mcp_bridge_contract.py -v",
+      "result": "PASS",
+      "tests": 16,
+      "real_helper_smoke_enabled": true
+    },
+    {
+      "command": "go test ./...",
+      "result": "FAIL_ENVIRONMENT",
+      "details": "Existing TestClient_CreateKey and TestRotator_DualTriggerReactiveFailure: loopback socket connections denied, Windows 10013; research/evidence passed"
+    },
+    {
+      "command": "python -m unittest discover -s tests -p test_*.py",
+      "result": "INCOMPLETE_INTERRUPTED",
+      "details": "Observed failed/error cases before stalled progress. Stopped only owned execution session. No full-suite pass or complete failure attribution claimed."
+    },
+    {
+      "command": "python scripts/render_configs.py --check-drift (original checkout baseline)",
+      "result": "PASS",
+      "checked": 39,
+      "drift": 0
+    },
+    {
+      "command": "python scripts/render_configs.py --check-drift (isolated worktree before install)",
+      "result": "FAIL",
+      "checked": 40,
+      "drift": 26,
+      "newline_only": 24,
+      "intended_bridge_change": 1,
+      "retired_agent_retained_in_base": 1
+    },
+    {
+      "command": "gitleaks protect --staged --redact=100 --no-banner",
+      "result": "PASS_EMPTY_INDEX",
+      "leaks": 0,
+      "bytes_scanned": 0
+    },
+    {
+      "command": "gitleaks dir --redact=100 --no-banner <scoped-source-scan>",
+      "result": "PASS",
+      "leaks": 0,
+      "bytes_scanned": 196551
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    },
+    {
+      "command": "installed bridge tools/list; installed helper with no IDs; installed research --help",
+      "result": "PASS_OFFLINE"
+    }
+  ],
+  "cost_limits": {
+    "new_inference_calls": 0,
+    "metadata_gets_per_answer_max": 2,
+    "metadata_deadline_seconds": 5,
+    "compatibility_helper_timeout_seconds": 8,
+    "later_prompt_tokens_may_increase": true,
+    "reported_cost_is_not_independently_reconciled": true
+  },
+  "rollout": {
+    "windows_files": [
+      "C:/Scripts/litellm-mcp.py",
+      "C:/Scripts/vibe-route-evidence.exe",
+      "C:/Scripts/vibe-research.exe"
+    ],
+    "private_backup_manifest": "dist/backend-evidence-8f9a05b9038e4352847b625a39e953b3/manifest.json",
+    "service_restarts": false,
+    "remote_rollout": false,
+    "mcp_reconnection_required_for_existing_processes": true
+  },
+  "limits": [
+    "No actual provider generation confirmed in this session",
+    "Native UI/client inference outside shared MCP/research output is not covered",
+    "Required full gates must pass before merge/publication"
+  ],
+  "rollback": "Compare current installed hashes with the private manifest; restore only recorded predecessors; remove new helper only if its current hash still matches this install. Reconnect MCP. Preserve other edits.",
+  "files": [
+    {
+      "path": "CODEX_REPORT.md",
+      "sha256": "3132af3449e4877eaf584858fc010521ecd6fc5083be328da37d3c624944f85c"
+    },
+    {
+      "path": "cmd/vibe-research/main.go",
+      "sha256": "a54b2f841d1985595ee6d1515b5375d22e964383e2f807b340c3372cf7d62fdc"
+    },
+    {
+      "path": "cmd/vibe-route-evidence/main.go",
+      "sha256": "283a031628b0b3daa5fb21919dec229df811010c2f1ee5d61224104134cf4d9a"
+    },
+    {
+      "path": "internal/research/research.go",
+      "sha256": "d241dbf6cd911fdf0708fe59ed07d343fc937fa8ed04d084d88a405a9abe6b45"
+    },
+    {
+      "path": "internal/research/research_test.go",
+      "sha256": "ac10aa699383b640b92fd15fc6d3b4ffe1317905768887daf8a654e4357370d9"
+    },
+    {
+      "path": "internal/routeevidence/config.go",
+      "sha256": "fd9435564f6601a26380b9b304c3ca7ec21e042017143ec0bd7e778e70a796c0"
+    },
+    {
+      "path": "internal/routeevidence/evidence.go",
+      "sha256": "71b05501a65a7653e3fa66a6a6d86599a42bb431bb79d14efad82c5db266c223"
+    },
+    {
+      "path": "internal/routeevidence/evidence_test.go",
+      "sha256": "c3e822c2bb6fcf84db45a539c94a626675d3cd3f602ff7474ed7db2cf05b9770"
+    },
+    {
+      "path": "templates/services/litellm-mcp.py",
+      "sha256": "80fbfaa3ece888457ea8a643fa2cb9cb1610e9cede7c03176804238ff43ec621"
+    },
+    {
+      "path": "tests/test_mcp_bridge_contract.py",
+      "sha256": "3dbf2966b20ee2a40d44810daaa6ecbe0a9b1c6e30e1a246ac585cbd59d22922"
+    },
+    {
+      "path": "docs/migrations/2026-11-06-backend-evidence.md",
+      "sha256": "870367530e0fb4cd5d366de031166e578ea93812e3faf6e81febd677a385f813"
+    }
+  ],
+  "final_installed_hash_check": "PASS",
+  "final_scoped_source_hash_check": "PASS"
+}

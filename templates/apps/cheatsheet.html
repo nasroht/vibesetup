@@ -16,7 +16,7 @@
         </h2>
         <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Press <kbd class="px-1.5 py-0.5 text-xs bg-[var(--background)] border border-[var(--border)] rounded font-mono text-[var(--foreground)]">Super + &gt;</kbd> / <kbd class="px-1.5 py-0.5 text-xs bg-[var(--background)] border border-[var(--border)] rounded font-mono text-[var(--foreground)]">Alt + &lt;</kbd> (or <kbd class="px-1.5 py-0.5 text-xs bg-[var(--background)] border border-[var(--border)] rounded font-mono text-[var(--foreground)]">Escape</kbd>) to toggle floating HUD overlay</p>
       </div>
-      <span class="text-xs text-[var(--muted-foreground)] bg-[var(--background)] px-2.5 py-1 rounded-lg border border-[var(--border)] font-mono">mac-llm :4000</span>
+      <span class="text-xs text-[var(--muted-foreground)] bg-[var(--background)] px-2.5 py-1 rounded-lg border border-[var(--border)] font-mono">miniwin :4000</span>
     </div>
 
     <!-- Filter Buttons -->
@@ -65,30 +65,53 @@
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-2">
             <kbd class="px-2 py-0.5 bg-[var(--card)] border border-purple-500/40 rounded-md font-mono text-xs font-bold text-purple-400">vibe-research</kbd>
-            <span class="font-semibold text-purple-300">BigBang-v1 21GB Deep Research (Mac M2 Pro)</span>
+            <span class="font-semibold text-purple-300">Sonar Web Research + Tavily / Sol High Fallback</span>
           </div>
-          <span class="text-[11px] text-purple-400 font-mono">JIT Mac Swap | 1hr limit</span>
+          <span class="text-[11px] text-purple-400 font-mono">Web Search</span>
         </div>
-        <p class="text-xs text-[var(--foreground)]">Research/JIT path is not accepted for unattended use. No automatic cloud fallback.</p>
         <div class="bg-[var(--card)]/80 p-2 rounded-lg border border-[var(--border)] font-mono text-[11px] text-emerald-400 select-all">
-          aichat -m litellm:vibe-research "Deep comparative analysis of eBPF vs DPDK"
+          vibe-research "Deep comparative analysis of eBPF vs DPDK"
         </div>
       </div>
 
       <div class="shortcut-item p-2.5 rounded-xl bg-[var(--background)]/60 border border-[var(--border)]/60 flex items-center justify-between" data-category="aimodels">
         <div class="flex items-center gap-2">
           <kbd class="px-2 py-1 bg-[var(--card)] border border-[var(--border)] rounded-md font-mono text-xs font-bold text-sky-400">vibe-fast</kbd>
-          <span class="text-[var(--foreground)]">Qwen3-14B (native tool calling on RTX 5080)</span>
+          <span class="text-[var(--foreground)]">Qwen3-14B (RTX 5080 local silicon, $0.00 metered)</span>
         </div>
         <span class="text-[11px] text-[var(--muted-foreground)] font-mono">24,576-token context</span>
       </div>
 
       <div class="shortcut-item p-2.5 rounded-xl bg-[var(--background)]/60 border border-[var(--border)]/60 flex items-center justify-between" data-category="aimodels">
         <div class="flex items-center gap-2">
-          <kbd class="px-2 py-1 bg-[var(--card)] border border-[var(--border)] rounded-md font-mono text-xs font-bold text-sky-400">vibe-deep</kbd>
-          <span class="text-[var(--foreground)]">Qwen3-Coder-30B-A3B-Instruct-MLX (30B MoE on M2 Pro)</span>
+          <kbd class="px-2 py-1 bg-[var(--card)] border border-[var(--border)] rounded-md font-mono text-xs font-bold text-emerald-400">subs-gpt-developer</kbd>
+          <span class="text-[var(--foreground)]">GPT-6.1 Sol Medium (ChatGPT Plus subscription, $0 metered)</span>
         </div>
-        <span class="text-[11px] text-[var(--muted-foreground)] font-mono">24,576-token context</span>
+        <span class="text-[11px] text-[var(--muted-foreground)] font-mono">128,000-token context</span>
+      </div>
+
+      <div class="shortcut-item p-2.5 rounded-xl bg-[var(--background)]/60 border border-[var(--border)]/60 flex items-center justify-between" data-category="aimodels">
+        <div class="flex items-center gap-2">
+          <kbd class="px-2 py-1 bg-[var(--card)] border border-[var(--border)] rounded-md font-mono text-xs font-bold text-emerald-400">subs-gpt-architect</kbd>
+          <span class="text-[var(--foreground)]">GPT-6.1 Sol High (ChatGPT Plus subscription, deep refactoring)</span>
+        </div>
+        <span class="text-[11px] text-[var(--muted-foreground)] font-mono">128,000-token context</span>
+      </div>
+
+      <div class="shortcut-item p-2.5 rounded-xl bg-[var(--background)]/60 border border-[var(--border)]/60 flex items-center justify-between" data-category="aimodels">
+        <div class="flex items-center gap-2">
+          <kbd class="px-2 py-1 bg-[var(--card)] border border-[var(--border)] rounded-md font-mono text-xs font-bold text-amber-400">cred-gemini-developer</kbd>
+          <span class="text-[var(--foreground)]">Gemini 3.8 Flash (OpenRouter metered credits, $15 cap)</span>
+        </div>
+        <span class="text-[11px] text-[var(--muted-foreground)] font-mono">1,000,000-token context</span>
+      </div>
+
+      <div class="shortcut-item p-2.5 rounded-xl bg-[var(--background)]/60 border border-[var(--border)]/60 flex items-center justify-between" data-category="aimodels">
+        <div class="flex items-center gap-2">
+          <kbd class="px-2 py-1 bg-[var(--card)] border border-[var(--border)] rounded-md font-mono text-xs font-bold text-amber-400">cred-gemini-architect</kbd>
+          <span class="text-[var(--foreground)]">Gemini 4 Argon (OpenRouter metered credits, terminal audit)</span>
+        </div>
+        <span class="text-[11px] text-[var(--muted-foreground)] font-mono">1,000,000-token context</span>
       </div>
 
       <!-- AI Tools Stack -->

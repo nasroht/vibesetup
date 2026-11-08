@@ -138,16 +138,28 @@
                     "action": "FLUX.2 Klein image-to-image editing: vibe-img edit -Input photo.png -Prompt \"add neon visor\""
                 },
                 {
-                    "keys": "vibe-research",
-                    "action": "BigBang-v1 21GB: aichat -m litellm:vibe-research \"topic\" (research/JIT acceptance pending; no cloud fallback)"
-                },
-                {
                     "keys": "vibe-fast",
-                    "action": "Qwen3 14B: mods -m vibe-fast \"review\" (RTX 5080, native tools, 24,576-token context)"
+                    "action": "Qwen3 14B: mods -m vibe-fast \"review\" (RTX 5080 local silicon, $0.00 metered, 24,576-token context)"
                 },
                 {
-                    "keys": "vibe-deep",
-                    "action": "Qwen3 30B MoE: aichat -m litellm:vibe-deep \"plan\" (Mac M2 Pro, 24,576-token context)"
+                    "keys": "vibe-research",
+                    "action": "OpenRouter Sonar + Tavily / Sol High research workflow: vibe-research \"topic\""
+                },
+                {
+                    "keys": "subs-gpt-developer",
+                    "action": "GPT-6.1 Sol Medium: codex -p developer or aichat -m litellm:subs-gpt-developer (Flat ChatGPT Plus subscription quota, $0 metered)"
+                },
+                {
+                    "keys": "subs-gpt-architect",
+                    "action": "GPT-6.1 Sol High: codex -p architect or aichat -m litellm:subs-gpt-architect (Flat ChatGPT Plus subscription quota, deep refactoring)"
+                },
+                {
+                    "keys": "cred-gemini-developer",
+                    "action": "Gemini 3.8 Flash: aichat -m litellm:cred-gemini-developer (OpenRouter metered credits, 1M context fallback)"
+                },
+                {
+                    "keys": "cred-gemini-architect",
+                    "action": "Gemini 4 Argon: aichat -m litellm:cred-gemini-architect (OpenRouter metered credits, 1M context terminal audit)"
                 },
                 {
                     "keys": "vibe-video / comfyui",

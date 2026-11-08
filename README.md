@@ -231,9 +231,12 @@ In Paseo, choose the **Research (Sonar workflow)** profile. It uses Sol Medium w
 
 In OpenCode, select the **research** agent, or run `opencode run --agent research -m litellm/gpt-sol-developer "Your research question"`. The installed primary research agent was confirmed in OpenCode 2.1.4 on 2026-11-05. Agent discovery establishes availability; a complete OpenCode research conversation is not yet accepted.
 
-### Cheatsheet
+### Cheatsheet & Quick Reference
 
-**Super + <** (Windows key + <) opens the single supported cheatsheet: the native AutoHotkey HUD. Press the shortcut again or Escape to close it. It shows desktop shortcuts, the six model roles and the current fallback order. Its source is [komorebi.ahk](templates/configs/komorebi/komorebi.ahk). The duplicate terminal/browser cheatsheet and its launchers have been retired; there is no separate `cheatsheet --gui` view to keep synchronized.
+- **Desktop Cheatsheet ([`CHEAT.md`](CHEAT.md)):** Unified cross-platform keybindings, workstation shortcuts, and AI operations for Windows (Komorebi/WHKD), macOS (AeroSpace), and Linux.
+- **Windows HUD:** **Super + <** (`Win + <`) opens the native AutoHotkey HUD ([`komorebi.ahk`](templates/configs/komorebi/komorebi.ahk)) showing desktop shortcuts, model roles, and fallback chains. Press Escape to dismiss.
+- **macOS HUD:** **Super + < / >** (`Cmd + < / >`) toggles the floating AeroSpace Cheatsheet HUD ([`cheatsheet-mac.py`](templates/apps/cheatsheet-mac.py)).
+- **Unified Model Routing Architecture:** Full taxonomy, client isolation rules, and troubleshooting runbooks are documented in [`docs/architecture/UNIFIED_MODEL_ROUTING.md`](docs/architecture/UNIFIED_MODEL_ROUTING.md).
 
 TranslucentTB was uninstalled on 2026-11-05 because taskbar transparency failed on Windows build 26220.9836. Its [saved configuration](templates/configs/windows/translucenttb.json) remains available for a future retry; the desktop launcher no longer starts it. A weekly check follows [upstream issue 1394](https://github.com/TranslucentTB/TranslucentTB/issues/1394) and official releases. See the [retirement receipt](docs/migrations/2026-11-05-translucenttb-retirement.md).
 

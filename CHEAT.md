@@ -60,9 +60,29 @@ Modifiers: **`SUPER` (`Win` / `Cmd`)** and **`Alt` (`Option`)** (Cross-platform 
 
 | Endpoint / Service | Port | Node | Routing / Purpose |
 | :--- | :--- | :--- | :--- |
-| **LiteLLM Gateway** | `4000` | `mac-llm` / `cachy-node` | Primary AI Gateway & Router across cluster |
-| **vibe-fast (Qwen3-14B)** | `1234` | `miniwin` / `cachy-node` | Ultra-fast local coding/chat engine (RTX GPU) |
-| **vibe-deep (Qwen3-14B-MLX)** | `1234` | `mac-llm` | Deep local reasoning engine (M2 Pro 32k context) |
-| **Open WebUI** | `8080` | `miniwin` / `cachy-node` | Web UI for models & image generation |
-| **ComfyUI (Flux/Wan)** | `8188` | `miniwin` / `cachy-node` | Hardware-accelerated diffusion pipeline |
+| **LiteLLM Gateway** | `4000` | `miniwin` (Sole Gateway) | Primary AI Gateway & Router across cluster (`http://100.96.121.73:4000/v1`) |
+| **LM Studio (Qwen3-14B)** | `1234` | `miniwin` | Ultra-fast local coding/chat engine (RTX 5080, $0 metered) |
+| **Open WebUI** | `8080` | `miniwin` | Web UI for chat, models & image generation (Dynamic `/v1/models` retrieval) |
+| **ComfyUI (Flux/Wan)** | `8188` | `miniwin` | Hardware-accelerated diffusion pipeline |
+| **Paseo Daemon** | `6767` | `miniwin` / `mac-llm` | Worktree agent controller and session runner |
 | **Tailscale Mesh** | `100.x.y.z` | All Nodes | Private encrypted East-West node communication |
+
+---
+
+## 5. Sovereign AI Model Taxonomy & Quick CLI Cheatsheet
+
+Models use explicit billing prefixes to make cost transparent:
+
+| Tier / Prefix | Model Identifier | Backend Target | Cost / Billing | CLI Invocation Example |
+| :--- | :--- | :--- | :--- | :--- |
+| **Tier 1 (`vibe-`)** | `vibe-fast` | LM Studio Qwen3 14B | **$0.00** (Local Silicon) | `mods -m vibe-fast "quick question"`<br>`aichat -m litellm:vibe-fast` |
+| **Tier 1 (`vibe-`)** | `vibe-research` | OpenRouter Sonar + Tavily | Free/Low (Web Search) | `vibe-research "topic"` |
+| **Tier 1 (`vibe-`)** | `vibe-embed` | Nomic Embed Text v1.5 | **$0.00** (Local Embeddings) | Used by RAG & Vector Stores |
+| **Tier 2 (`subs-`)** | `subs-gpt-developer` | ChatGPT Plus `gpt-6.1-sol` (Medium) | **$0.00** (Flat Sub Quota) | `codex -p developer`<br>`aichat -m litellm:subs-gpt-developer` |
+| **Tier 2 (`subs-`)** | `subs-gpt-architect` | ChatGPT Plus `gpt-6.1-sol` (High) | **$0.00** (Flat Sub Quota) | `codex -p architect`<br>`aichat -m litellm:subs-gpt-architect` |
+| **Tier 2 (`subs-`)** | `subs-gpt-specialist` | ChatGPT Plus `gpt-6-astra` (Medium) | **$0.00** (Flat Sub Quota) | `codex -p specialist`<br>`aichat -m litellm:subs-gpt-specialist` |
+| **Tier 3 (`cred-`)** | `cred-gemini-developer` | OpenRouter Gemini 3.8 Flash | **Metered** ($15/mo cap, 1M ctx) | `aichat -m litellm:cred-gemini-developer` |
+| **Tier 3 (`cred-`)** | `cred-gemini-architect` | OpenRouter Gemini 4 Argon | **Metered** ($15/mo cap, 1M ctx) | `aichat -m litellm:cred-gemini-architect` |
+
+*Default coding fallback: `vibe-fast` → `subs-gpt-developer` → `cred-gemini-developer` → `cred-gemini-architect` (terminal).*  
+*Legacy aliases (`gpt-sol-developer`, `gpt-sol-architect`, `gemini-developer`, etc.) remain fully functional.*

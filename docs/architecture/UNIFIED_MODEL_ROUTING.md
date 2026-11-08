@@ -270,3 +270,24 @@ SUCCESS: 0 drift detected. Host is 100% in sync with repository.
 ```bash
 python3 scripts/render_configs.py --deploy
 ```
+
+---
+
+## 8. CLI & Cheatsheet Quick Reference
+
+Quick commands across terminal tools and IDEs:
+
+| Tier | Model | CLI Usage | Purpose |
+| :--- | :--- | :--- | :--- |
+| **Local Silicon (`vibe-`)** | `vibe-fast` | `mods -m vibe-fast "prompt"`<br>`aichat -m litellm:vibe-fast`<br>`ask-fast "question"` | Scaffolding, quick review, formatting (RTX 5080, $0 metered) |
+| **Local Silicon (`vibe-`)** | `vibe-research` | `vibe-research "topic"`<br>`ask-research "question"` | Internet search & cited research (Sonar + Tavily fallback) |
+| **Flat Subscription (`subs-`)** | `subs-gpt-developer` | `codex -p developer`<br>`aichat -m litellm:subs-gpt-developer` | Core interactive implementation (ChatGPT Plus sub, $0 metered) |
+| **Flat Subscription (`subs-`)** | `subs-gpt-architect` | `codex -p architect`<br>`aichat -m litellm:subs-gpt-architect` | Complex architecture, large refactoring (ChatGPT Plus sub) |
+| **Flat Subscription (`subs-`)** | `subs-gpt-specialist` | `codex -p specialist`<br>`aichat -m litellm:subs-gpt-specialist` | High-stakes edge-case review (ChatGPT Plus sub) |
+| **Metered Credits (`cred-`)** | `cred-gemini-developer` | `aichat -m litellm:cred-gemini-developer`<br>`ask-flash "question"` | Large context failover (1M tokens, OpenRouter credits) |
+| **Metered Credits (`cred-`)** | `cred-gemini-architect` | `aichat -m litellm:cred-gemini-architect`<br>`ask-argon "question"` | Deep reasoning audit failover (1M tokens, OpenRouter credits) |
+
+### Hotkey Triggers
+- **macOS:** `Super + >` or `Super + <` toggles the AeroSpace floating Cheatsheet HUD overlay.
+- **Windows:** `Super + SC056` (`Win + <`) toggles the native Komorebi AutoHotkey HUD overlay.
+

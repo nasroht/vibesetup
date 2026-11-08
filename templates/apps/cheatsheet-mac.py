@@ -32,7 +32,7 @@ PID_FILE = Path("/tmp/cheatsheet-hud.pid")
 
 def print_terminal_cheatsheet():
     print(f"\n{BOLD}{MAUVE}⚡ Sovereign AI Mesh & Desktop Cheat Sheet (macOS & Cross-Device){RESET}")
-    print(f"{SUBTEXT}Central Gateway: {SAPPHIRE}http://mac-llm:4000/v1{SUBTEXT}  |  HUD Overlay: {YELLOW}Super + >{SUBTEXT}  |  Run {YELLOW}cheatsheet --hud{SUBTEXT}{RESET}\n")
+    print(f"{SUBTEXT}Central Gateway: {SAPPHIRE}http://100.96.121.73:4000/v1{SUBTEXT}  |  HUD Overlay: {YELLOW}Super + >{SUBTEXT}  |  Run {YELLOW}cheatsheet --hud{SUBTEXT}{RESET}\n")
 
     bar = "─" * 76
 
@@ -65,12 +65,15 @@ def print_terminal_cheatsheet():
     print(f"{PEACH}└───{bar}┘{RESET}\n")
 
     # Section 3: Sovereign Models
-    print(f"{BOLD}{SAPPHIRE}┌── ⚡ Sovereign AI Models & Inference Grid {bar[:35]}┐{RESET}")
-    print(f"{SAPPHIRE}│{RESET}  {LAVENDER}vibe-fast{RESET}      {BOLD}Qwen3 14B Q4_K_M{RESET} (RTX 5080, native tools, 24,576-token context)")
-    print(f"{SAPPHIRE}│{RESET}  {LAVENDER}vibe-deep{RESET}      {BOLD}Qwen3 30B MoE{RESET} (Mac M2 Pro, 24,576-token context)")
-    print(f"{SAPPHIRE}│{RESET}  {LAVENDER}vibe-research{RESET}  {BOLD}BigBang-v1 21GB{RESET} (research/JIT acceptance pending; no cloud fallback)")
-    print(f"{SAPPHIRE}│{RESET}     {SUBTEXT}aichat -m litellm:vibe-research \"Deep comparative analysis\"{RESET}")
-    print(f"{SAPPHIRE}│{RESET}     {SUBTEXT}mods -m vibe-research \"Literature review of eBPF networking\"{RESET}")
+    print(f"{BOLD}{SAPPHIRE}┌── ⚡ Sovereign AI Models & Inference Grid (vibe-, subs-, cred-) {bar[:19]}┐{RESET}")
+    print(f"{SAPPHIRE}│{RESET}  {LAVENDER}vibe-fast{RESET}              {BOLD}Qwen3 14B{RESET} (RTX 5080, $0.00, 24,576 ctx, low latency)")
+    print(f"{SAPPHIRE}│{RESET}  {LAVENDER}subs-gpt-developer{RESET}     {BOLD}GPT-6.1 Sol Med{RESET} (ChatGPT Plus Sub, $0 metered, 128k ctx)")
+    print(f"{SAPPHIRE}│{RESET}  {LAVENDER}subs-gpt-architect{RESET}     {BOLD}GPT-6.1 Sol High{RESET} (ChatGPT Plus Sub, deep refactoring)")
+    print(f"{SAPPHIRE}│{RESET}  {LAVENDER}cred-gemini-developer{RESET}  {BOLD}Gemini 3.8 Flash{RESET} (OpenRouter credits, 1M context)")
+    print(f"{SAPPHIRE}│{RESET}  {LAVENDER}cred-gemini-architect{RESET}  {BOLD}Gemini 4 Argon{RESET} (OpenRouter credits, terminal 1M audit)")
+    print(f"{SAPPHIRE}│{RESET}  {LAVENDER}vibe-research{RESET}          {BOLD}Sonar + Tavily{RESET} (Internet citations & live search)")
+    print(f"{SAPPHIRE}│{RESET}     {SUBTEXT}aichat -m litellm:subs-gpt-developer \"Implementation task\"{RESET}")
+    print(f"{SAPPHIRE}│{RESET}     {SUBTEXT}vibe-research \"Literature review of eBPF networking\"{RESET}")
     print(f"{SAPPHIRE}└───{bar}┘{RESET}\n")
 
     # Section 4: AI Tools Stack

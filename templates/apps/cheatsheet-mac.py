@@ -46,7 +46,7 @@ def print_terminal_cheatsheet():
     print(f"{BLUE}│{RESET}  {LAVENDER}Alt + V  |  Alt + F{RESET}        Toggle floating / tiling  |  Toggle fullscreen")
     print(f"{BLUE}│{RESET}  {LAVENDER}Alt + C  |  Alt + B{RESET}        Close active window       |  Balance split sizes")
     print(f"{BLUE}│{RESET}  {LAVENDER}Alt + /  |  Alt + ,{RESET}        Layout tiles (horiz/vert) |  Accordion layout")
-    print(f"{BLUE}│{RESET}  {LAVENDER}Alt + Ctrl + Left/Right{RESET}   Resize split smart -50 / +50")
+    print(f"{BLUE}│{RESET}  {LAVENDER}Alt + S  |  Alt + D{RESET}        Scratchpad Pocket         |  Coffee Shop Cyberdeck")
     print(f"{BLUE}│{RESET}  {LAVENDER}Alt + Shift + ;{RESET}           Service mode ([r] flatten tree, [b] balance, [hjkl] join)")
     print(f"{BLUE}│{RESET}  {LAVENDER}Ctrl + Cmd + Left-Drag{RESET}    Drag any floating window from anywhere inside it")
     print(f"{BLUE}│{RESET}  {LAVENDER}Super + < / >{RESET}             Toggle this Cheatsheet HUD overlay")

@@ -1,28 +1,40 @@
 #!/usr/bin/env bash
+# Sovereign AI Mesh Health & Mode Pill (mac-llm M2 Pro + miniwin RTX 5080)
 
-GREEN="0xffa6e3a1"
-PEACH="0xfffab387"
-RED="0xfff38ba8"
+GW_OK=0
+if curl -s -m 0.5 http://127.0.0.1:4000/health/liveliness >/dev/null 2>&1; then
+  GW_OK=1
+fi
 
-GW_OK=$(curl -s -m 1 http://127.0.0.1:4000/health/liveliness 2>/dev/null)
-LMS_OK=$(curl -s -m 1 http://127.0.0.1:1234/v1/models 2>/dev/null)
+MAC_MODE="CODE"
+if [ -f "$HOME/.local/state/vibe_mac_mode" ]; then
+  RAW_MODE=$(cat "$HOME/.local/state/vibe_mac_mode" 2>/dev/null | tr '[:lower:]' '[:upper:]')
+  [ "$RAW_MODE" = "RESEARCH" ] && MAC_MODE="DEEP"
+fi
 
-if [ -n "$GW_OK" ] && [ -n "$LMS_OK" ]; then
-    /opt/homebrew/bin/sketchybar --set "$NAME" \
-        icon="⚡" \
-        icon.color="$GREEN" \
-        label="vibe-deep :4000" \
-        label.color="$GREEN"
-elif [ -n "$GW_OK" ]; then
-    /opt/homebrew/bin/sketchybar --set "$NAME" \
-        icon="⚡" \
-        icon.color="$PEACH" \
-        label="gateway :4000" \
-        label.color="$PEACH"
+WIN_STATUS="OFF"
+if curl -s -m 0.4 http://100.121.236.57:1234/v1/models >/dev/null 2>&1; then
+  WIN_STATUS="5080"
+fi
+
+if [ "$GW_OK" -eq 1 ]; then
+  if [ "$WIN_STATUS" = "5080" ]; then
+    sketchybar --set "$NAME" \
+      icon="󰚩" \
+      icon.color=0xffa6e3a1 \
+      label="M2:${MAC_MODE} · ⚡5080" \
+      background.border_color=0xffa6e3a1
+  else
+    sketchybar --set "$NAME" \
+      icon="󰚩" \
+      icon.color=0xff89b4fa \
+      label="M2:${MAC_MODE} · GW:ON" \
+      background.border_color=0xff89b4fa
+  fi
 else
-    /opt/homebrew/bin/sketchybar --set "$NAME" \
-        icon="○" \
-        icon.color="$RED" \
-        label="mesh offline" \
-        label.color="$RED"
+  sketchybar --set "$NAME" \
+    icon="󰚩" \
+    icon.color=0xfff38ba8 \
+    label="AI GW: IDLE" \
+    background.border_color=0xfff38ba8
 fi

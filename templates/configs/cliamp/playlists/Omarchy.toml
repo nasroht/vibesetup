@@ -1,0 +1,58 @@
+# ==============================================================================
+# Omarchy Linux & Cliamp Retro Coffee Shop Vibe Playlist
+# Official radio.cliamp.stream stations + SomaFM / Nightride classics
+# ==============================================================================
+
+[[track]]
+path = "https://radio.cliamp.stream/lofi/stream"
+title = "Lofi 24/7 (Coffee Shop Chillhop)"
+artist = "Omarchy · Cliamp Radio"
+genre = "Lofi"
+
+[[track]]
+path = "https://radio.cliamp.stream/omarchy/stream"
+title = "Omarchy Community Radio (Ryan R. Hughes)"
+artist = "Omarchy Linux"
+genre = "Electronic / Retro"
+
+[[track]]
+path = "https://radio.cliamp.stream/synthwave/stream"
+title = "Synthwave 24/7 (Retrowave Cyberdeck)"
+artist = "Omarchy · Cliamp Radio"
+genre = "Synthwave"
+
+[[track]]
+path = "https://radio.cliamp.stream/meditative/stream"
+title = "Meditative Ambient (Deep Coding Focus)"
+artist = "Omarchy · Cliamp Radio"
+genre = "Ambient"
+
+[[track]]
+path = "https://radio.cliamp.stream/ncs-chill/stream"
+title = "NCS Chill 24/7"
+artist = "Omarchy · Cliamp Radio"
+genre = "Chill"
+
+[[track]]
+path = "https://radio.cliamp.stream/chiptune/stream"
+title = "Chiptunes & 8-Bit Tracker (Creative Commons)"
+artist = "Omarchy · Cliamp Radio"
+genre = "Chiptune"
+
+[[track]]
+path = "https://radio.cliamp.stream/amiga/stream"
+title = "Amiga Demoscene Tracker Modules"
+artist = "Omarchy · Cliamp Radio"
+genre = "Demoscene"
+
+[[track]]
+path = "https://ice2.somafm.com/groovesalad-256-mp3"
+title = "SomaFM: Groove Salad (Ambient Downtempo)"
+artist = "SomaFM"
+genre = "Chillout"
+
+[[track]]
+path = "https://ice2.somafm.com/defcon-256-mp3"
+title = "SomaFM: DEF CON Radio (Hacking & Coding)"
+artist = "SomaFM"
+genre = "Electronic"

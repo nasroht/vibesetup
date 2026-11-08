@@ -1,0 +1,14 @@
+auto_play = true
+playlist = "Omarchy"
+theme = "catppuccin"
+expanded = true
+visualizer_60fps = true
+
+# Audio Engine Quality Settings (Maximum Quality)
+bit_depth = 32
+resample_quality = 4
+sample_rate = 0 # 0 = auto-detect native hardware sample rate
+
+shuffle = false
+repeat = "Off"
+speed = 1.00

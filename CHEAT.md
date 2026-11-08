@@ -20,6 +20,8 @@ Modifiers: **`SUPER` (`Win` / `Cmd`)** and **`Alt` (`Option`)** (Cross-platform 
 | **`Alt + C`** | Close Active Window | `komorebic close` | `close` | `killactive` |
 | **`Alt + B`** | Balance Split Sizes | `komorebic retile` | `balance-sizes` | Equalize splits |
 | **`Alt + /` \| `Alt + ,`** | Layout: Tiles \| Accordion | Toggle layout presets | `layout tiles` \| `accordion` | Dynamic tiling |
+| **`Alt + S`** | Floating Scratchpad Pocket | Quake terminal | `vibe-scratchpad` (Floating Ghostty) | Special workspace |
+| **`Alt + D` / `Cmd+Shift+D`** | Coffee Shop Cyberdeck | 3-pane dashboard | `vibe-deck` (`Safari` + `cliamp` + `cava`) | Cyberdeck layout |
 | **`Alt + Ctrl + Left / Right`** | Resize Split Ratio | Preset ratio resize | `resize smart -50` / `+50` | Split resize |
 | **`Alt + Shift + ;`** | Service / Rescue Mode | Layout rescue | `mode service` (`r` flatten, `b` balance) | Submap service |
 | **`Alt + Shift + R`** | Reload Config | `whkd -r` / Komorebi reload | `reload-config` | `hyprctl reload` |

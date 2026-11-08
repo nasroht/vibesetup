@@ -1,0 +1,87 @@
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+  "logo": {
+    "type": "small",
+    "padding": {
+      "top": 1,
+      "left": 2,
+      "right": 3
+    },
+    "color": {
+      "1": "38;2;203;166;247",
+      "2": "38;2;137;180;250",
+      "3": "38;2;166;227;161",
+      "4": "38;2;249;226;175",
+      "5": "38;2;250;179;135",
+      "6": "38;2;243;139;168"
+    }
+  },
+  "display": {
+    "separator": " 󰁔 ",
+    "color": {
+      "keys": "38;2;203;166;247",
+      "title": "38;2;137;180;250"
+    }
+  },
+  "modules": [
+    "title",
+    {
+      "type": "custom",
+      "format": "\u001b[38;2;69;71;90m────────────────────────────────────────────────────────\u001b[0m"
+    },
+    {
+      "type": "os",
+      "key": "󰀵 OS      "
+    },
+    {
+      "type": "host",
+      "key": "󰌢 Host    "
+    },
+    {
+      "type": "wm",
+      "key": "󱂬 WM      "
+    },
+    {
+      "type": "terminal",
+      "key": " Term    "
+    },
+    {
+      "type": "shell",
+      "key": "󰆍 Shell   "
+    },
+    {
+      "type": "display",
+      "key": "󰍹 Display "
+    },
+    {
+      "type": "cpu",
+      "key": "󰻠 Silicon "
+    },
+    {
+      "type": "gpu",
+      "key": "󰢮 GPU     "
+    },
+    {
+      "type": "memory",
+      "key": "󰍛 Memory  "
+    },
+    {
+      "type": "battery",
+      "key": "󰁹 Battery "
+    },
+    {
+      "type": "command",
+      "key": "󰚩 AI Mesh ",
+      "text": "printf 'mac-llm (:4000) · '; if curl -s -m 0.3 http://100.121.236.57:1234/v1/models >/dev/null 2>&1; then printf 'miniwin RTX 5080 (ONLINE)'; else printf 'miniwin RTX 5080 (STANDBY)'; fi"
+    },
+    {
+      "type": "custom",
+      "format": "\u001b[38;2;69;71;90m────────────────────────────────────────────────────────\u001b[0m"
+    },
+    {
+      "type": "colors",
+      "paddingLeft": 2,
+      "symbol": "circle"
+    }
+  ]
+}

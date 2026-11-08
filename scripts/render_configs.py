@@ -611,7 +611,8 @@ def deploy_configs():
                 "vibe-sync.ps1", "vibe-gui.ps1", "vibe-deck.ps1",
                 "vibe-server.py", "run-vibe-server.ps1", "start-vibe-server.ps1", "litellm-mcp.py", "run-open-webui.ps1", "register-open-webui-task.ps1",
                 "vibe-search.ps1", "vibe-search.cmd", "openwebui-action-run-windows.py", "openwebui-action-run-mac.py",
-                "run-comfyui.ps1", "start-comfyui.ps1", "start-ai-gateway.ps1", "start-ai-gateway-hidden.vbs", "register-ai-gateway-task.ps1", "ask_model.py", "Ask-Model.ps1"
+                "run-comfyui.ps1", "start-comfyui.ps1", "start-ai-gateway.ps1", "start-ai-gateway-hidden.vbs", "register-ai-gateway-task.ps1", "ask_model.py", "Ask-Model.ps1",
+                "litellm-config-miniwin.yaml"
             ]
             for f in win_files:
                 s = find_template(f)
@@ -843,7 +844,8 @@ def check_drift():
             "vibe-sync.ps1", "vibe-gui.ps1", "vibe-deck.ps1",
             "vibe-server.py", "run-vibe-server.ps1", "start-vibe-server.ps1", "litellm-mcp.py", "run-open-webui.ps1", "register-open-webui-task.ps1",
             "vibe-search.ps1", "vibe-search.cmd", "openwebui-action-run-windows.py", "openwebui-action-run-mac.py",
-            "run-comfyui.ps1", "start-comfyui.ps1", "start-ai-gateway.ps1", "start-ai-gateway-hidden.vbs", "register-ai-gateway-task.ps1"
+            "run-comfyui.ps1", "start-comfyui.ps1", "start-ai-gateway.ps1", "start-ai-gateway-hidden.vbs", "register-ai-gateway-task.ps1",
+            "litellm-config-miniwin.yaml"
         ]
         for f in win_files:
             tmpl = find_template(f)

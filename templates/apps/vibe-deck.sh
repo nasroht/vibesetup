@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # ==============================================================================
 # vibe-deck — One-Key "Coffee Shop Cyberdeck" Layout for AeroSpace (Alt + D)
-# Builds a 3-pane tiled layout on Workspace 6:Misc:
-#   - Left (50%):        Safari
-#   - Top-Right (25%):   cliamp (Omarchy Linux Retro Coffee Shop Vibe Playlist)
+# Builds a 3-pane tiled layout on Workspace 6:music:
+#   - Left (50%):         Safari
+#   - Top-Right (25%):    cliamp (Omarchy Linux Retro Coffee Shop Vibe Playlist)
 #   - Bottom-Right (25%): cava (Catppuccin Mocha 60fps Audio Spectrum Visualizer)
 # ==============================================================================
 
 AERO="/opt/homebrew/bin/aerospace"
-TARGET_WS="6:Misc"
+TARGET_WS="6:music"
 
 # 1. Close any stale Cyberdeck terminal windows so we get a fresh layout
 OLD_CLIAMP=$("$AERO" list-windows --all --format '%{window-id}|%{window-title}' 2>/dev/null | grep "Cyberdeck Cliamp" | cut -d'|' -f1)

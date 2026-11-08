@@ -57,9 +57,9 @@ sketchybar --add event aerospace_workspace_change
 sketchybar --add event aerospace_mode_change
 
 # ------------------------------------------------------------------------------
-# LEFT: AeroSpace Workspaces (1..6) + Mode Badge + Focused App Pill
+# LEFT: AeroSpace Workspaces (1..6 — 1:1 parity with miniwin) + Mode Badge + Focused App Pill
 # ------------------------------------------------------------------------------
-WORKSPACES=("1:Term" "2:Code" "3:AI" "4:Web" "5:Media" "6:Misc")
+WORKSPACES=("1:web" "2:code" "3:term" "4:gaming" "5:chat" "6:music")
 for ws in "${WORKSPACES[@]}"; do
   num="${ws%%:*}"
   sketchybar --add item "space.$num" left \

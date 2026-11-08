@@ -533,7 +533,7 @@ def deploy_configs():
             win_files = [
                 "gpu-guard.ps1", "gpu-guard-hidden.vbs", "guard-lifecycle.ps1", "vram-guard.ps1", "guard.miniwin.json", "vibe-image.ps1", "vibe-notify.ps1",
                 "vibe-img.ps1", "image_admission.py", "flux_runner.py", "sdxl_runner.py",
-                "vibe-sync.ps1", "vibe-gui.ps1",
+                "vibe-sync.ps1", "vibe-gui.ps1", "vibe-deck.ps1",
                 "vibe-server.py", "run-vibe-server.ps1", "start-vibe-server.ps1", "litellm-mcp.py", "run-open-webui.ps1", "register-open-webui-task.ps1",
                 "vibe-search.ps1", "vibe-search.cmd", "openwebui-action-run-windows.py", "openwebui-action-run-mac.py",
                 "run-comfyui.ps1", "start-comfyui.ps1", "start-ai-gateway.ps1", "start-ai-gateway-hidden.vbs", "register-ai-gateway-task.ps1", "ask_model.py", "Ask-Model.ps1"
@@ -571,7 +571,11 @@ def deploy_configs():
                     f.write('@pwsh.exe -NoProfile -ExecutionPolicy Bypass -File "C:\\Scripts\\start-comfyui.ps1" %*\n')
                 with open(os.path.join(scoop_shims, "comfyui.ps1"), "w", encoding="utf-8") as f:
                     f.write('& "C:\\Scripts\\start-comfyui.ps1" @args\n')
-                print(f"Deployed Scoop shims -> {scoop_shims} (vibe-img, vibe-sync, vibe-search, vibe-video, comfyui)")
+                with open(os.path.join(scoop_shims, "vibe-deck.cmd"), "w", encoding="utf-8") as f:
+                    f.write('@pwsh.exe -NoProfile -ExecutionPolicy Bypass -File "C:\\Scripts\\vibe-deck.ps1" %*\n')
+                with open(os.path.join(scoop_shims, "vibe-deck.ps1"), "w", encoding="utf-8") as f:
+                    f.write('& "C:\\Scripts\\vibe-deck.ps1" @args\n')
+                print(f"Deployed Scoop shims -> {scoop_shims} (vibe-img, vibe-sync, vibe-search, vibe-video, comfyui, vibe-deck)")
         except Exception as e:
             print(f"Notice: C:\\Scripts deployment skipped ({e})")
 
@@ -596,6 +600,62 @@ def deploy_configs():
         if os.path.exists(pwsh_prof_src):
             shutil.copy2(pwsh_prof_src, os.path.join(pwsh_prof_dir, "Microsoft.PowerShell_profile.ps1"))
             print(f"Deployed PowerShell profile -> {os.path.join(pwsh_prof_dir, 'Microsoft.PowerShell_profile.ps1')}")
+
+        # Deploy Catppuccin Mocha TUI Suite & Cava WASAPI config on Windows
+        app_data = os.environ.get("APPDATA", os.path.join(home, "AppData", "Roaming"))
+
+        cava_src = find_template("configs/cava/config")
+        if os.path.exists(cava_src):
+            cava_dir = os.path.join(home, ".config", "cava")
+            os.makedirs(cava_dir, exist_ok=True)
+            with open(cava_src, "r", encoding="utf-8") as cf:
+                cava_txt = cf.read().replace("method = portaudio", "method = wasapi")
+            with open(os.path.join(cava_dir, "config"), "w", encoding="utf-8", newline="\n") as cf:
+                cf.write(cava_txt)
+            print(f"Deployed (WASAPI) -> {os.path.join(cava_dir, 'config')}")
+
+        ff_src = find_template("configs/fastfetch/config.jsonc")
+        if os.path.exists(ff_src):
+            ff_dir = os.path.join(home, ".config", "fastfetch")
+            os.makedirs(ff_dir, exist_ok=True)
+            with open(ff_src, "r", encoding="utf-8") as fff:
+                ff_txt = fff.read()
+            ff_txt = ff_txt.replace(
+                '"text": "printf \'mac-llm (:4000) · \'; if curl -s -m 0.3 http://100.121.236.57:1234/v1/models >/dev/null 2>&1; then printf \'miniwin RTX 5080 (ONLINE)\'; else printf \'miniwin RTX 5080 (STANDBY)\'; fi"',
+                '"text": "curl.exe -s -m 1 http://127.0.0.1:1234/v1/models >nul 2>&1 && echo miniwin (:4000) · RTX 5080 Qwen3-14B (ONLINE) || echo miniwin (:4000) · RTX 5080 (STANDBY)"'
+            )
+            with open(os.path.join(ff_dir, "config.jsonc"), "w", encoding="utf-8", newline="\n") as fff:
+                fff.write(ff_txt)
+            print(f"Deployed -> {os.path.join(ff_dir, 'config.jsonc')}")
+
+        yazi_cfg_dir = os.path.join(app_data, "yazi", "config")
+        os.makedirs(yazi_cfg_dir, exist_ok=True)
+        for yf in ["yazi.toml", "theme.toml"]:
+            ysrc = find_template(f"configs/yazi/{yf}")
+            if os.path.exists(ysrc):
+                shutil.copy2(ysrc, os.path.join(yazi_cfg_dir, yf))
+                print(f"Deployed -> {os.path.join(yazi_cfg_dir, yf)}")
+
+        lg_src = find_template("configs/lazygit/config.yml")
+        if os.path.exists(lg_src):
+            lg_dir = os.path.join(local_app_data, "lazygit")
+            os.makedirs(lg_dir, exist_ok=True)
+            shutil.copy2(lg_src, os.path.join(lg_dir, "config.yml"))
+            print(f"Deployed -> {os.path.join(lg_dir, 'config.yml')}")
+
+        bat_src = find_template("configs/bat/config")
+        if os.path.exists(bat_src):
+            for bdir in [os.path.join(app_data, "bat"), os.path.join(home, "scoop", "apps", "bat", "current")]:
+                if os.path.exists(os.path.dirname(bdir)):
+                    os.makedirs(bdir, exist_ok=True)
+                    shutil.copy2(bat_src, os.path.join(bdir, "config"))
+
+        btop_src = find_template("configs/btop/themes/catppuccin_mocha.theme")
+        btop_dir = os.path.join(home, "scoop", "apps", "btop", "current", "themes")
+        if os.path.exists(btop_src) and os.path.exists(os.path.dirname(btop_dir)):
+            os.makedirs(btop_dir, exist_ok=True)
+            shutil.copy2(btop_src, os.path.join(btop_dir, "catppuccin_mocha.theme"))
+            print(f"Deployed -> {os.path.join(btop_dir, 'catppuccin_mocha.theme')}")
 
     # Mac is a client; do not install model-serving services or LaunchAgents.
     if sys.platform == "darwin":
@@ -701,7 +761,7 @@ def check_drift():
         win_files = [
             "gpu-guard.ps1", "gpu-guard-hidden.vbs", "guard-lifecycle.ps1", "vram-guard.ps1", "guard.miniwin.json", "vibe-image.ps1", "vibe-notify.ps1",
             "vibe-img.ps1", "image_admission.py", "flux_runner.py", "sdxl_runner.py",
-            "vibe-sync.ps1", "vibe-gui.ps1",
+            "vibe-sync.ps1", "vibe-gui.ps1", "vibe-deck.ps1",
             "vibe-server.py", "run-vibe-server.ps1", "start-vibe-server.ps1", "litellm-mcp.py", "run-open-webui.ps1", "register-open-webui-task.ps1",
             "vibe-search.ps1", "vibe-search.cmd", "openwebui-action-run-windows.py", "openwebui-action-run-mac.py",
             "run-comfyui.ps1", "start-comfyui.ps1", "start-ai-gateway.ps1", "start-ai-gateway-hidden.vbs", "register-ai-gateway-task.ps1"

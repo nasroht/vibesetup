@@ -73,11 +73,26 @@ if (Test-Path function:prompt) {
     }
 }
 
-# 3. Modern ls alias (eza)
+# 3. Modern ls alias (eza) & Catppuccin Mocha TUI Suite (bat, fzf, fastfetch, yazi)
 if (Get-Command eza -ErrorAction SilentlyContinue) {
     Remove-Item Alias:ls -Force -ErrorAction SilentlyContinue
     function ll { eza --long --header --group --git --icons @args }
     function ls { eza --icons @args }
+}
+
+$env:BAT_THEME = "Catppuccin Mocha"
+$env:FZF_DEFAULT_OPTS = "--color=bg+:#313244,bg:#1e1e2e,spinner:#f5e0dc,hl:#f38ba8 --color=fg:#cdd6f4,header:#f38ba8,info:#cba6f7,pointer:#f5e0dc --color=marker:#b4befe,fg+:#cdd6f4,prompt:#cba6f7,hl+:#f38ba8 --color=selected-bg:#45475a --color=border:#6c7086,label:#cdd6f4"
+
+function ff { fastfetch @args }
+
+function y {
+    $tmp = [System.IO.Path]::GetTempFileName()
+    yazi @args --cwd-file="$tmp"
+    $cwd = Get-Content -Path $tmp -Encoding UTF8 -ErrorAction SilentlyContinue
+    if (-not [String]::IsNullOrEmpty($cwd) -and $cwd -ne $PWD.Path) {
+        Set-Location -LiteralPath $cwd
+    }
+    Remove-Item -Path $tmp -Force -ErrorAction SilentlyContinue
 }
 
 # 4. Sovereign AI Mesh CLI Helpers
@@ -85,3 +100,4 @@ if (-not ($env:PATH -split ';').Contains("C:\Scripts")) {
     $env:PATH = "$env:PATH;C:\Scripts"
 }
 function vibe-search { & "C:\Scripts\vibe-search.ps1" @args }
+function vibe-deck   { & "C:\Scripts\vibe-deck.ps1" @args }

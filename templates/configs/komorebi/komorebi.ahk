@@ -351,6 +351,7 @@ ToggleQuake() {
 }
 
 $!Space::ToggleQuake()
+$!d::RunHidden('pwsh.exe -NoProfile -WindowStyle Hidden -File "C:\Scripts\vibe-deck.ps1"')
 
 ; Cheatsheet & Keybinds HUD (Norwegian < / \ and US \)
 $#SC056::ToggleHUD()
@@ -436,6 +437,7 @@ $#^Right::CycleWorkspace(1)
 $#^Left::CycleWorkspace(-1)
 
 ; PageDown / PageUp
+$#Tab::Komorebic("focus-last-workspace")
 $#PgDn::CycleWorkspace(1)
 $#PgUp::CycleWorkspace(-1)
 

@@ -28,6 +28,9 @@ win + q                 : wt.exe
 # Dropdown Quick Terminal (Alt+Space matches Linux Ghostty dropdown)
 alt + space             : wt.exe -w _quake --title "Quake Terminal" --suppressApplicationTitle
 
+# One-Key "OLED Music Deck" on Workspace 6 (HiFi: Top Spotify ~65% + Bottom Cava ~35%)
+alt + d                 : pwsh.exe -NoProfile -WindowStyle Hidden -File "C:\Scripts\vibe-deck.ps1"
+
 # Super + < and Super + \ are owned by the native AutoHotkey HUD.
 
 # =====================================================================
@@ -79,6 +82,7 @@ win + shift + 4         : komorebic move-to-workspace 3
 win + shift + 5         : komorebic move-to-workspace 4
 win + shift + 6         : komorebic move-to-workspace 5
 
-# Cycle workspaces (Win + PageDown / PageUp)
+# Cycle workspaces (Win + PageDown / PageUp) and Instant Ping-Pong (Win + Tab)
+win + tab               : komorebic focus-last-workspace
 win + next              : komorebic cycle-workspace next
 win + prior             : komorebic cycle-workspace previous

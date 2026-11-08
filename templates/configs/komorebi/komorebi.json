@@ -12,11 +12,16 @@
   "border_width": 4,
   "border_offset": -1,
   "border_style": "Rounded",
+  "border_implementation": "Komorebi",
   "theme": {
-    "palette": "Base16",
-    "name": "Ashes",
-    "unfocused_border": "Base03",
-    "bar_accent": "Base0D"
+    "palette": "Catppuccin",
+    "name": "Mocha",
+    "single_window_border": "Mauve",
+    "stack_border": "Sapphire",
+    "monocle_border": "Peach",
+    "floating_border": "Green",
+    "unfocused_border": "Surface0",
+    "bar_accent": "Mauve"
   },
   "manage_rules": [],
   "ignore_rules": [
@@ -452,12 +457,17 @@
         },
         {
           "name": "HiFi",
-          "layout": "VerticalStack",
+          "layout": "HorizontalStack",
           "initial_workspace_rules": [
             {
               "kind": "Exe",
               "id": "Spotify.exe",
               "matching_strategy": "Equals"
+            },
+            {
+              "kind": "Title",
+              "id": "Cyberdeck Cava",
+              "matching_strategy": "Contains"
             }
           ]
         }

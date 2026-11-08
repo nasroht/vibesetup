@@ -22,7 +22,7 @@
   "showTabsInTitlebar": true,
   "confirmCloseAllTabs": false,
   "copyFormatting": "none",
-  "copyOnSelect": false,
+  "copyOnSelect": true,
   "profiles": {
     "defaults": {
       "colorScheme": "Catppuccin Mocha",

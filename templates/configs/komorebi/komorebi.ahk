@@ -141,12 +141,57 @@ Old_ShowWorkspaceOSD(activeIdx) {
     SetTimer(HideOSD, -1300)
 }
 
+WorkspaceAppMap := [
+    ["chrome.exe", "msedge.exe", "firefox.exe"],
+    ["Antigravity.exe", "Code.exe", "codex.exe", "opencode.exe", "Paseo.exe"],
+    ["WindowsTerminal.exe", "pwsh.exe", "powershell.exe", "cmd.exe"],
+    ["Battle.net.exe", "steam.exe", "wow.exe", "WowClassic.exe"],
+    ["Discord.exe"],
+    ["Spotify.exe"]
+]
+
+UncloakAndRepaint(hwnd) {
+    try {
+        uncloak := Buffer(4, 0)
+        DllCall("dwmapi\DwmSetWindowAttribute", "Ptr", hwnd, "UInt", 14, "Ptr", uncloak, "UInt", 4)
+        DllCall("user32\RedrawWindow", "Ptr", hwnd, "Ptr", 0, "Ptr", 0, "UInt", 0x0585)
+    }
+}
+
+ActivateWorkspaceWindows(idx) {
+    global WorkspaceAppMap, HUD_Gui
+    quakeHwnd := GetQuakeHwnd()
+    hudHwnd := (HUD_Gui != "") ? HUD_Gui.Hwnd : 0
+    appList := (idx >= 0 && idx < WorkspaceAppMap.Length) ? WorkspaceAppMap[idx + 1] : []
+    activated := false
+
+    for appExe in appList {
+        for hwnd in WinGetList("ahk_exe " . appExe) {
+            try {
+                if (hwnd == quakeHwnd || hwnd == hudHwnd)
+                    continue
+                t := WinGetTitle("ahk_id " . hwnd)
+                if (InStr(t, "_quake") || InStr(t, "Quake Terminal") || (idx == 2 && InStr(t, "Cyberdeck Cava")))
+                    continue
+                if (WinGetMinMax("ahk_id " . hwnd) == -1)
+                    WinRestore("ahk_id " . hwnd)
+                UncloakAndRepaint(hwnd)
+                if (!activated) {
+                    WinActivate("ahk_id " . hwnd)
+                    activated := true
+                }
+            }
+        }
+    }
+}
+
 SwitchWorkspace(idx) {
     global CurrentWorkspaceIdx, LastSwitchedTick
     CurrentWorkspaceIdx := idx
     LastSwitchedTick := A_TickCount
     Komorebic("focus-workspace " . idx)
     ShowWorkspaceOSD(idx + 1)
+    SetTimer(() => ActivateWorkspaceWindows(idx), -60)
 }
 
 LastActiveHwnd := 0
@@ -351,7 +396,47 @@ ToggleQuake() {
 }
 
 $!Space::ToggleQuake()
-$!d::RunHidden('pwsh.exe -NoProfile -WindowStyle Hidden -File "C:\Scripts\vibe-deck.ps1"')
+
+; =====================================================================
+; One-Key "OLED Music Deck" (Alt+D -> Workspace 6: Top Spotify 65% + Bottom Cava 35%)
+; =====================================================================
+SettleMusicDeck() {
+    Komorebic("focus-workspace 5")
+    Komorebic("focus up")
+    Komorebic("layout-ratios -r 0.65 0.35")
+    Komorebic("retile")
+}
+
+LaunchMusicDeck(*) {
+    ShowOSD("  [🎧 OLED Music Deck: Spotify 65% + Cava 35%]  ", -1800)
+    Komorebic("workspace-layout 0 5 horizontal-stack")
+    SwitchWorkspace(5)
+
+    try {
+        ProcessClose("cava.exe")
+    }
+
+    spotifyExe := EnvGet("USERPROFILE") . "\scoop\apps\spotify\current\Spotify.exe"
+    if !FileExist(spotifyExe)
+        spotifyExe := EnvGet("APPDATA") . "\Spotify\Spotify.exe"
+
+    playlistUri := "spotify:playlist:4kAqBBEZQsBIXMIJl6u8tO"
+    if FileExist(spotifyExe) {
+        Run('"' . spotifyExe . '" --uri=' . playlistUri)
+    } else {
+        Run(playlistUri)
+    }
+
+    cavaExe := EnvGet("USERPROFILE") . "\scoop\shims\cava.exe"
+    if FileExist(cavaExe) {
+        Run('wt.exe -w new --title "Cyberdeck Cava" --suppressApplicationTitle "' . cavaExe . '"')
+    }
+
+    SetTimer(SettleMusicDeck, -900)
+}
+
+$!d::LaunchMusicDeck()
+$!SC020::LaunchMusicDeck()
 
 ; Cheatsheet & Keybinds HUD (Norwegian < / \ and US \)
 $#SC056::ToggleHUD()

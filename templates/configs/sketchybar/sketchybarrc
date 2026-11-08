@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+
+# ==============================================================================
+# VibeSetup Sovereign AI Mesh - SketchyBar Config (Catppuccin Mocha)
+# ==============================================================================
+
+PLUGIN_DIR="$HOME/.config/sketchybar/plugins"
+
+# Catppuccin Mocha Palette
+BASE="0xe61e1e2e"
+MANTLE="0xf0181825"
+SURFACE0="0xff313244"
+SURFACE1="0xff45475a"
+TEXT="0xffcdd6f4"
+SUBTEXT="0xffa6adc8"
+MAUVE="0xffcba6f7"
+LAVENDER="0xffb4befe"
+SAPPHIRE="0xff74c7ec"
+GREEN="0xffa6e3a1"
+PEACH="0xfffab387"
+
+# Bar appearance (transparent full bar with floating islands)
+/opt/homebrew/bin/sketchybar --bar \
+    position=top \
+    height=28 \
+    margin=6 \
+    y_offset=2 \
+    color=0x00000000 \
+    border_width=0 \
+    shadow=on \
+    sticky=on \
+    padding_left=4 \
+    padding_right=4
+
+# Global item defaults
+/opt/homebrew/bin/sketchybar --default \
+    updates=when_shown \
+    icon.font="JetBrainsMono Nerd Font:Bold:13.0" \
+    icon.color="$TEXT" \
+    icon.padding_left=8 \
+    icon.padding_right=4 \
+    label.font="JetBrainsMono Nerd Font:SemiBold:12.0" \
+    label.color="$TEXT" \
+    label.padding_left=4 \
+    label.padding_right=10 \
+    background.color="$SURFACE0" \
+    background.corner_radius=7 \
+    background.height=22 \
+    background.drawing=on
+
+# Register AeroSpace workspace change event
+/opt/homebrew/bin/sketchybar --add event aerospace_workspace_change
+
+# Left Island: AeroSpace Workspaces (1..6)
+WORKSPACES=("1:web" "2:code" "3:term" "4:gaming" "5:chat" "6:music")
+ICONS=("🌐" "💻" "🐚" "🎮" "💬" "🎵")
+
+for i in "${!WORKSPACES[@]}"; do
+    sid="${WORKSPACES[$i]}"
+    ico="${ICONS[$i]}"
+    /opt/homebrew/bin/sketchybar --add item "space.$sid" left \
+        --subscribe "space.$sid" aerospace_workspace_change \
+        --set "space.$sid" \
+            icon="$ico" \
+            label="$sid" \
+            padding_left=3 \
+            padding_right=3 \
+            click_script="/opt/homebrew/bin/aerospace workspace '$sid'" \
+            script="$PLUGIN_DIR/aerospace.sh '$sid'"
+done
+
+# Active application badge on left
+/opt/homebrew/bin/sketchybar --add item front_app left \
+    --set front_app \
+        icon="❯" \
+        icon.color="$MAUVE" \
+        background.color="$BASE" \
+        background.border_color="$SURFACE1" \
+        background.border_width=1 \
+        padding_left=10 \
+        script="$PLUGIN_DIR/front_app.sh" \
+    --subscribe front_app front_app_switched
+
+# Right Island: System Stats + Sovereign AI Gateway Status
+/opt/homebrew/bin/sketchybar --add item sys_stats right \
+    --set sys_stats \
+        update_freq=5 \
+        icon="⚙️" \
+        background.color="$BASE" \
+        background.border_color="$SURFACE1" \
+        background.border_width=1 \
+        padding_left=6 \
+        script="$PLUGIN_DIR/sys_stats.sh"
+
+/opt/homebrew/bin/sketchybar --add item ai_gateway right \
+    --set ai_gateway \
+        update_freq=10 \
+        icon="⚡" \
+        icon.color="$GREEN" \
+        label="vibe-deep :4000" \
+        background.color="$BASE" \
+        background.border_color="$MAUVE" \
+        background.border_width=1 \
+        padding_left=6 \
+        padding_right=6 \
+        click_script="/Users/nasroht/.local/bin/cheatsheet --toggle" \
+        script="$PLUGIN_DIR/ai_gateway.sh"
+
+# Force initial update of all items
+/opt/homebrew/bin/sketchybar --update

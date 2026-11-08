@@ -81,7 +81,8 @@
 ---
 
 ## 5. One-Key "OLED Music Deck" on Workspace 6 (`C:\Scripts\vibe-deck.ps1`)
-- **Why (Reference from `mac-llm`):** On `mac-llm`, pressing `Alt + D` (`vibe-deck`) builds a Top / Bottom vertical split on Workspace `6:music` (while leaving your browser on `1:web` completely untouched):
+- **Hard Invariant:** **Never move or touch `chrome.exe` / browser windows on Workspace 1 (`web`).** Workspace 1 (`web`) is strictly for browsing; Workspace 6 (`spotify`) is strictly for **Top (~65%) `Spotify` + Bottom (~35%) `cava`**.
+- **Why (Reference from `mac-llm`):** On `mac-llm`, pressing `Alt + D` (`vibe-deck`) builds a Top / Bottom vertical split on Workspace `6:music` (leaving your browser on `1:web` completely untouched):
   - **Top (~65% height):** Official `Spotify` desktop client reskinned with **Spicetify + Catppuccin Mocha** (keeping 100% native Spotify Lossless / Very High audio quality), automatically loading **StreamBeats - Lofi by Harris Heller** (`spotify:playlist:4kAqBBEZQsBIXMIJl6u8tO`)
   - **Bottom (~35% height):** Full-width `cava` 60fps audio spectrum visualizer in a 6-color Catppuccin Mocha gradient ([`templates/configs/cava/config`](templates/configs/cava/config))
 - **Even Better on Windows:** On Windows, `cava` uses **WASAPI Loopback** natively—meaning `cava` visualizes the exact digital audio stream going to your headphones with zero room/mic noise!
@@ -98,7 +99,7 @@
      spicetify backup apply
      ```
   3. Copy [`templates/configs/cava/config`](templates/configs/cava/config) to `$HOME\.config\cava\config` (replacing `method = portaudio` with `method = wasapi`).
-  4. Create `C:\Scripts\vibe-deck.ps1` to switch Komorebi to Workspace 6 (`komorebic focus-workspace 5`) and tile `Start-Process "spotify:playlist:4kAqBBEZQsBIXMIJl6u8tO"` (Top) + `cava` (Bottom).
+  4. Create `C:\Scripts\vibe-deck.ps1` to switch Komorebi to Workspace 6 (`komorebic focus-workspace 5`) and tile **only** `Start-Process "spotify:playlist:4kAqBBEZQsBIXMIJl6u8tO"` (Top ~65%) + `cava` (Bottom ~35%) — do **not** launch or move Chrome.
 
 ---
 

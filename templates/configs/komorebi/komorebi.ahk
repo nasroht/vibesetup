@@ -25,8 +25,11 @@ RunHidden(cmd) {
 }
 
 Komorebic(args) {
+    static exePath := FileExist("C:\Program Files\komorebi\bin\komorebic.exe")
+        ? '"C:\Program Files\komorebi\bin\komorebic.exe"'
+        : "komorebic.exe"
     try {
-        Run('komorebic.exe ' . args,, "Hide")
+        Run(exePath . " " . args,, "Hide")
     }
 }
 
@@ -150,11 +153,49 @@ WorkspaceAppMap := [
     ["Spotify.exe", "WindowsTerminal.exe", "cava.exe"]
 ]
 
+AlignChromiumSwapchain(parentHwnd) {
+    try {
+        if (WinGetClass("ahk_id " . parentHwnd) != "Chrome_WidgetWin_1")
+            return
+
+        childHwnd := DllCall("user32\FindWindowEx", "Ptr", parentHwnd, "Ptr", 0, "Str", "Intermediate D3D Window", "Ptr", 0, "Ptr")
+        if (!childHwnd)
+            return
+
+        clientRect := Buffer(16, 0)
+        if !DllCall("user32\GetClientRect", "Ptr", parentHwnd, "Ptr", clientRect)
+            return
+        cWidth := NumGet(clientRect, 8, "Int")
+        cHeight := NumGet(clientRect, 12, "Int")
+        if (cWidth <= 0 || cHeight <= 0)
+            return
+
+        childRect := Buffer(16, 0)
+        if !DllCall("user32\GetWindowRect", "Ptr", childHwnd, "Ptr", childRect)
+            return
+        parentPt := Buffer(8, 0)
+        DllCall("user32\ClientToScreen", "Ptr", parentHwnd, "Ptr", parentPt)
+        pScreenX := NumGet(parentPt, 0, "Int")
+        pScreenY := NumGet(parentPt, 4, "Int")
+
+        cScreenX := NumGet(childRect, 0, "Int")
+        cScreenY := NumGet(childRect, 4, "Int")
+
+        relX := cScreenX - pScreenX
+        relY := cScreenY - pScreenY
+        if (relX != 0 || relY != 0) {
+            ; SWP_NOZORDER (4) | SWP_NOACTIVATE (16) | SWP_SHOWWINDOW (64) = 84
+            DllCall("user32\SetWindowPos", "Ptr", childHwnd, "Ptr", 0, "Int", 0, "Int", 0, "Int", cWidth, "Int", cHeight, "UInt", 84)
+        }
+    }
+}
+
 UncloakAndRepaint(hwnd) {
     try {
-        uncloak := Buffer(4, 0)
-        DllCall("dwmapi\DwmSetWindowAttribute", "Ptr", hwnd, "UInt", 13, "Ptr", uncloak, "UInt", 4)
-        DllCall("user32\RedrawWindow", "Ptr", hwnd, "Ptr", 0, "Ptr", 0, "UInt", 0x0585)
+        ; 0x0181 = RDW_INVALIDATE (0x0001) | RDW_ALLCHILDREN (0x0080) | RDW_UPDATENOW (0x0100)
+        ; Excludes RDW_FRAME (0x0400) and RDW_ERASE (0x0004) to avoid triggering non-client title bar frame recomputation
+        DllCall("user32\RedrawWindow", "Ptr", hwnd, "Ptr", 0, "Ptr", 0, "UInt", 0x0181)
+        AlignChromiumSwapchain(hwnd)
     }
 }
 
@@ -275,6 +316,20 @@ ToggleMonocle() {
     ShowOSD("  [Window: Monocle Toggled]  ", -900)
 }
 
+RetileWorkspace() {
+    ShowOSD("  [Workspace: Retiled]  ", -900)
+    try {
+        if (hwnd := WinExist("A"))
+            UncloakAndRepaint(hwnd)
+        for hwnd in WinGetList("ahk_class Chrome_WidgetWin_1") {
+            if (WinGetMinMax("ahk_id " . hwnd) != -1)
+                AlignChromiumSwapchain(hwnd)
+        }
+    }
+    Komorebic("enforce-workspace-rules")
+    Komorebic("retile")
+}
+
 ; =====================================================================
 ; Cheatsheet HUD Modal (Catppuccin Mocha Floating Overlay)
 ; =====================================================================
@@ -353,7 +408,7 @@ $#v::Komorebic("toggle-float")
 $#m::ToggleMaximize()
 $#f::ToggleMaximize()
 $#+m::ToggleMonocle()
-$#+r::Komorebic("retile")
+$#+r::RetileWorkspace()
 $#p::Komorebic("toggle-pause")
 
 ; Launch Terminal (Hyprland default: Super+Q)

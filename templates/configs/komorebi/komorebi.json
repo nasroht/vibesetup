@@ -277,11 +277,6 @@
     },
     {
       "kind": "Exe",
-      "id": "Code.exe",
-      "matching_strategy": "Equals"
-    },
-    {
-      "kind": "Exe",
       "id": "Discord.exe",
       "matching_strategy": "Equals"
     },
@@ -337,11 +332,6 @@
     {
       "kind": "Exe",
       "id": "steam.exe",
-      "matching_strategy": "Equals"
-    },
-    {
-      "kind": "Exe",
-      "id": "Code.exe",
       "matching_strategy": "Equals"
     },
     {

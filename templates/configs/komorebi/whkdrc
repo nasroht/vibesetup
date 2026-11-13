@@ -5,10 +5,9 @@
 # Modifier: win (SUPER) matches default Hyprland navigation & actions
 # =====================================================================
 
-# Reload hotkey & window manager configuration
+# Reload hotkey & window manager configuration (Note: YASB replaced komorebi-bar; Win + Arrows is used, NOT Win + H/J/K/L or Win + Alt + H/J/K/L)
 win + o                 : taskkill /f /im whkd.exe & start whkd
 win + shift + o         : wscript.exe "%USERPROFILE%\launch_workspaces.vbs"
-win + shift + b         : taskkill /f /im komorebi-bar.exe & start "" "C:\Program Files\komorebi\bin\komorebi-bar.exe" --config "C:\Users\nasroht\komorebi.bar.json"
 
 # =====================================================================
 # Application & Window Operations (Hyprland Defaults)

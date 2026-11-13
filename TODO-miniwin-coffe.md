@@ -38,17 +38,8 @@
      ```ini
      win + tab               : komorebic focus-last-workspace
      ```
-  3. **Vim `H/J/K/L` aliases alongside `Win + Arrows`:**
-     ```ini
-     win + h                 : komorebic focus left
-     win + j                 : komorebic focus down
-     win + k                 : komorebic focus up
-     win + l                 : komorebic focus right
-     win + shift + h         : komorebic move left
-     win + shift + j         : komorebic move down
-     win + shift + k         : komorebic move up
-     win + shift + l         : komorebic move right
-     ```
+  3. **NO Vim `H/J/K/L` or `Win + Alt + H/J/K/L` aliases (Explicitly Excluded):**
+     We do **NOT** do `Win + H/J/K/L` or `Win + Alt + H/J/K/L` on `miniwin`. Focus and window movement remain strictly on `Win + Arrows` and `Win + Shift + Arrows`, preserving `Win + L` (Windows Lock Workstation) and `Win + H` (Windows Dictation) without chorded `Win + Alt` overrides.
   4. **One-Key Cyberdeck (`win + d` / `alt + d`):**
      ```ini
      alt + d                 : pwsh.exe -NoProfile -WindowStyle Hidden -File "C:\Scripts\vibe-deck.ps1"

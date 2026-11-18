@@ -30,8 +30,47 @@ On Error GoTo 0
 ' Keep a healthy manager. Login initialization can outlast a fixed 600ms sleep.
 ' Do not kill unrelated AutoHotkey scripts or create duplicate managers.
 LogStartup "Desktop startup entered"
+
+' 1. Self-heal ForegroundLockTimeout on every restart (Windows feature updates reset HKCU ForegroundLockTimeout to 200000ms,
+' which causes komorebi.exe AllowSetForegroundWindow to fail during post-update login).
+On Error Resume Next
+fgTimeout = -1
+fgTimeout = WshShell.RegRead("HKCU\Control Panel\Desktop\ForegroundLockTimeout")
+If Err.Number <> 0 Or fgTimeout <> 0 Then
+    Err.Clear
+    WshShell.RegWrite "HKCU\Control Panel\Desktop\ForegroundLockTimeout", 0, "REG_DWORD"
+    LogStartup "Self-healed HKCU ForegroundLockTimeout to 0 (was " & fgTimeout & ")"
+End If
+On Error GoTo 0
+
+' 2. Start AutoHotkey v2 keybinding daemon unconditionally first (also sets live Win32 SPI_SETFOREGROUNDLOCKTIMEOUT=0
+' and keeps Win+Shift+O / Win+< shortcuts available even while Komorebi is still initializing).
+If fso.FileExists(ahkExe) Then
+    WshShell.Run """" & ahkExe & """ """ & configDir & "\komorebi.ahk""", 0, False
+End If
+
+' 3. Start YASB status bar unconditionally (YASB's KomorebiEventListener automatically connects once Komorebi's named pipe is ready).
+yasbExe = userProf & "\scoop\apps\yasb\current\yasb.exe"
+If fso.FileExists(yasbExe) Then
+    WshShell.Run "cmd /c tasklist /fi ""imagename eq yasb.exe"" | find /i ""yasb.exe"" >nul || start """" """ & yasbExe & """", 0, False
+    LogStartup "YASB launch requested"
+End If
+
+' 4. Ensure Flow Launcher is running unconditionally.
+flowExe = localAppData & "\FlowLauncher\Flow.Launcher.exe"
+If fso.FileExists(flowExe) Then
+    WshShell.Run "cmd /c tasklist /fi ""imagename eq Flow.Launcher.exe"" | find /i ""Flow.Launcher.exe"" >nul || start """" """ & flowExe & """", 0, False
+End If
+
+' 5. Start Komorebi with a 20-attempt (~40s) readiness window to survive slow post-Windows-Update shell initialization.
 komoReady = False
-For startupAttempt = 1 To 8
+For startupAttempt = 1 To 20
+    On Error Resume Next
+    Set lockHandle = fso.CreateTextFile(lockFile, True)
+    lockHandle.WriteLine(Now)
+    lockHandle.Close
+    On Error GoTo 0
+
     If WshShell.Run("""" & komoCli & """ query focused-workspace-index", 0, True) = 0 Then
         komoReady = True
         Exit For
@@ -42,43 +81,24 @@ For startupAttempt = 1 To 8
         komoCommand = """" & komoExe & """ --clean-state --log-level error --config """ & configDir & "\komorebi.json"""
         WshShell.Run "cmd.exe /d /c """ & komoCommand & " >> """ & komoStartupLog & """ 2>&1""", 0, False
     End If
-    WScript.Sleep 1500
+    WScript.Sleep 2000
 Next
 If Not komoReady Then
     komoReady = (WshShell.Run("""" & komoCli & """ query focused-workspace-index", 0, True) = 0)
 End If
 If Not komoReady Then
-    LogStartup "FAILED: Komorebi control API not ready after bounded startup checks"
+    LogStartup "FAILED: Komorebi control API not ready after bounded startup checks (YASB and AutoHotkey remain active)"
     If fso.FileExists(lockFile) Then fso.DeleteFile lockFile, True
     WScript.Quit 1
 End If
 LogStartup "Komorebi control API ready"
 
-' Start the bar immediately after the manager, before optional app warm-up.
-yasbExe = userProf & "\scoop\apps\yasb\current\yasb.exe"
-If fso.FileExists(yasbExe) Then
-    WshShell.Run "cmd /c tasklist /fi ""imagename eq yasb.exe"" | find /i ""yasb.exe"" >nul || start """" """ & yasbExe & """", 0, False
-    LogStartup "YASB launch requested"
-End If
-
-' 4. Start AutoHotkey v2 keybinding daemon
-If fso.FileExists(ahkExe) Then
-    WshShell.Run """" & ahkExe & """ """ & configDir & "\komorebi.ahk""", 0, False
-End If
-WScript.Sleep 400
-
-' 5. Quake Terminal is spawned on-demand via Alt+Space in AutoHotkey (komorebi.ahk)
+' 6. Quake Terminal is spawned on-demand via Alt+Space in AutoHotkey (komorebi.ahk)
 ' to prevent unwanted focus stealing / window popups on config reload.
 
-' 6. Automatically restore all minimized windows and retile
+' 7. Automatically restore all minimized windows and retile once Komorebi is ready
 WScript.Sleep 600
 WshShell.Run "powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File """ & configDir & "\restore_all.ps1""", 0, False
-
-' 7. Ensure Flow Launcher is running
-flowExe = localAppData & "\FlowLauncher\Flow.Launcher.exe"
-If fso.FileExists(flowExe) Then
-    WshShell.Run "cmd /c tasklist /fi ""imagename eq Flow.Launcher.exe"" | find /i ""Flow.Launcher.exe"" >nul || start """" """ & flowExe & """", 0, False
-End If
 
 ' TranslucentTB is retired pending Windows compatibility; its config remains in Git.
 

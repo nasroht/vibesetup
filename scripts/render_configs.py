@@ -677,6 +677,12 @@ def deploy_configs():
             shutil.copy2(pwsh_prof_src, os.path.join(pwsh_prof_dir, "Microsoft.PowerShell_profile.ps1"))
             print(f"Deployed PowerShell profile -> {os.path.join(pwsh_prof_dir, 'Microsoft.PowerShell_profile.ps1')}")
 
+        # Deploy Windows desktop startup launcher (launch_workspaces.vbs)
+        lw_src = find_template("configs/windows/launch_workspaces.vbs")
+        if os.path.exists(lw_src):
+            shutil.copy2(lw_src, os.path.join(home, "launch_workspaces.vbs"))
+            print(f"Deployed desktop launcher -> {os.path.join(home, 'launch_workspaces.vbs')}")
+
         # Deploy Catppuccin Mocha TUI Suite & Cava WASAPI config on Windows
         app_data = os.environ.get("APPDATA", os.path.join(home, "AppData", "Roaming"))
 

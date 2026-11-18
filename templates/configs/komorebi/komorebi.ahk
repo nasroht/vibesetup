@@ -12,6 +12,12 @@ SetWinDelay(-1)
 SetControlDelay(-1)
 ProcessSetPriority("High")
 
+; Self-heal live Win32 ForegroundLockTimeout = 0 (SPI_SETFOREGROUNDLOCKTIMEOUT = 0x2001, SPIF_UPDATEINIFILE | SPIF_SENDCHANGE = 3).
+; Windows feature updates reset HKCU\Control Panel\Desktop\ForegroundLockTimeout to 200000ms, causing komorebi.exe AllowSetForegroundWindow to fail.
+try {
+    DllCall("SystemParametersInfo", "UInt", 0x2001, "UInt", 0, "Ptr", 0, "UInt", 3)
+}
+
 ; Prevent Start Menu from activating when pressing, holding, or releasing the Windows key alone
 A_MenuMaskKey := "vkE8"
 ~*LWin::Send("{Blind}{vkE8}")

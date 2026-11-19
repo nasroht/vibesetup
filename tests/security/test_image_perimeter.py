@@ -4,6 +4,7 @@ import json
 import contextlib
 import io
 import errno
+import os
 import socket
 import sys
 from pathlib import Path
@@ -118,6 +119,7 @@ class HttpCompatibilityTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(dir=ROOT)
         self.patches = [patch.object(api, "TEMP_DIR", Path(self.temp.name)),
                         patch.object(api, "server_log"), patch.object(api, "archive_generation"),
+                        patch.dict(os.environ, {"VIBE_IMAGE_ADMISSION": "closed"}),
                         patch.object(api.subprocess, "run", side_effect=AssertionError("No real subprocesses"))]
         for item in self.patches:
             item.start()

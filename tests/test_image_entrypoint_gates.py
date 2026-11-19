@@ -23,10 +23,15 @@ def load_server():
 
 
 class ImageEntrypointGateTests(unittest.TestCase):
-    def test_shared_admission_is_unconditionally_closed(self):
-        with patch.dict(os.environ, {"VIBE_IMAGE_ADMISSION": "enabled", "VIBE_IMAGE_ADMISSION_OWNER": "fixture"}):
+    def test_shared_admission_is_closed_when_configured(self):
+        with patch.dict(os.environ, {"VIBE_IMAGE_ADMISSION": "closed"}):
             with self.assertRaises(image_admission.ImageAdmissionClosed):
                 image_admission.require_live_image_admission("test")
+
+    def test_shared_admission_succeeds_when_open(self):
+        with patch.dict(os.environ, {"VIBE_IMAGE_ADMISSION": "enabled"}):
+            # should not raise
+            image_admission.require_live_image_admission("test")
 
     def test_server_generation_entrypoints_return_503_before_side_effects(self):
         module = load_server()
@@ -49,33 +54,34 @@ class ImageEntrypointGateTests(unittest.TestCase):
             ("handle_openai_generation", ("sentinel",)),
             ("handle_sdxl_generation", ("sentinel",)),
         )
-        with tempfile.TemporaryDirectory() as temporary:
-            previous = module.TEMP_DIR
-            module.TEMP_DIR = Path(temporary) / "must-not-be-created"
-            try:
-                for name, args in methods:
-                    with self.subTest(entrypoint=name):
-                        server = object.__new__(FakeServer)
-                        server.errors = []
-                        getattr(module.VibeImgServer, name)(server, *args)
-                        self.assertEqual(server.errors[0][0], 503)
-                        self.assertFalse(module.TEMP_DIR.exists())
+        with patch.dict(os.environ, {"VIBE_IMAGE_ADMISSION": "closed"}):
+            with tempfile.TemporaryDirectory() as temporary:
+                previous = module.TEMP_DIR
+                module.TEMP_DIR = Path(temporary) / "must-not-be-created"
+                try:
+                    for name, args in methods:
+                        with self.subTest(entrypoint=name):
+                            server = object.__new__(FakeServer)
+                            server.errors = []
+                            getattr(module.VibeImgServer, name)(server, *args)
+                            self.assertEqual(server.errors[0][0], 503)
+                            self.assertFalse(module.TEMP_DIR.exists())
 
-                server = object.__new__(FakeServer)
-                server.errors = []
-                server.path = "/v1/images/generations"
-                module.VibeImgServer.do_POST(server)
-                self.assertEqual(server.errors[0][0], 503)
-                self.assertFalse(module.TEMP_DIR.exists())
+                    server = object.__new__(FakeServer)
+                    server.errors = []
+                    server.path = "/v1/images/generations"
+                    module.VibeImgServer.do_POST(server)
+                    self.assertEqual(server.errors[0][0], 503)
+                    self.assertFalse(module.TEMP_DIR.exists())
 
-                server = object.__new__(FakeServer)
-                server.path = "/v1/models"
-                server.wfile = BytesIO()
-                module.VibeImgServer.do_GET(server)
-                self.assertEqual(server.response_code, 200)
-                self.assertEqual(__import__("json").loads(server.wfile.getvalue())["data"], [])
-            finally:
-                module.TEMP_DIR = previous
+                    server = object.__new__(FakeServer)
+                    server.path = "/v1/models"
+                    server.wfile = BytesIO()
+                    module.VibeImgServer.do_GET(server)
+                    self.assertEqual(server.response_code, 200)
+                    self.assertEqual(__import__("json").loads(server.wfile.getvalue())["data"], [])
+                finally:
+                    module.TEMP_DIR = previous
 
     def test_python_gpu_runners_gate_before_heavy_imports(self):
         for filename, heavy in (("flux_runner.py", "import torch"), ("sdxl_runner.py", "import torch")):

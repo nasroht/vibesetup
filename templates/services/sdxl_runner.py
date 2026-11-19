@@ -12,6 +12,7 @@ import argparse
 from pathlib import Path
 
 from image_admission import require_live_image_admission
+from image_admission import gpu_image_lease
 
 require_live_image_admission("sdxl_runner")
 

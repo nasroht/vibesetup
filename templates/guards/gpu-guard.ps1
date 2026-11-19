@@ -122,6 +122,30 @@ function Ensure-VibeServer {
 }
 
 function Test-GameOrExclusiveWorkload {
+    # 0. Check coordinated image generation lease (vibe-image.active.json) and active diffusion runners
+    $leaseFile = Join-Path $PSScriptRoot "vibe-image.active.json"
+    if (Test-Path -LiteralPath $leaseFile) {
+        try {
+            $lease = Get-Content -LiteralPath $leaseFile -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
+            if ($lease.pid -gt 0) {
+                $leaseProc = Get-Process -Id ([int]$lease.pid) -ErrorAction SilentlyContinue
+                if ($leaseProc -and (-not $lease.created_ticks -or $leaseProc.StartTime.ToUniversalTime().Ticks -eq [int64]$lease.created_ticks)) {
+                    return "Coordinated Image Lease: $($lease.owner) (PID $($lease.pid))"
+                }
+            }
+            Remove-Item -LiteralPath $leaseFile -Force -ErrorAction SilentlyContinue
+        } catch {
+            return "Coordinated Image Lease Active ($leaseFile)"
+        }
+    }
+
+    $imgRunner = Get-CimInstance Win32_Process -Filter "Name = 'python.exe'" -ErrorAction SilentlyContinue | Where-Object {
+        $_.CommandLine -match 'flux_runner\.py|sdxl_runner\.py'
+    }
+    if ($imgRunner) {
+        return "Active Diffusion Runner (PID $($imgRunner[0].ProcessId))"
+    }
+
     # 1. Check known process names (Games + Image Generation Pipelines)
     if ($cfg.target_games) {
         $proc = Get-Process -Name $cfg.target_games -ErrorAction SilentlyContinue

@@ -247,7 +247,11 @@ TranslucentTB was uninstalled on 2026-11-05 because taskbar transparency failed 
 
 ## Creative and research services
 
-- **Images:** The owner reports working image generation in Open WebUI. Preserve that experience and its shared family output path. Separate VibeSetup image-API admission was previously accepted in a *closed* state; reconcile exact generation paths before changing either. Do not equate successful health checks with enabled/authorized image generation.
+- **Images:** Coordinated GPU image admission enables local FLUX runners ([`vibe-image.ps1`](templates/apps/vibe-image.ps1), [`vibe-img.ps1`](templates/apps/vibe-img.ps1), and Open WebUI / Tailscale via [`vibe-server.py`](templates/services/vibe-server.py)) on miniwin's RTX 5080 without risking VRAM exhaustion or conflicting with coding workloads:
+  - **Coordinated `qwen3-14b` Preemption:** When free VRAM is under 10 GB, image admission unloads *only* `qwen3-14b` via `lms unload qwen3-14b`. The LM Studio HTTP server (`:1234`) remains running so cloud fallback and server health are never disrupted.
+  - **Guard Lease Coordination:** Active diffusion runners register an ephemeral lease at `C:\Scripts\vibe-image.active.json`. [`gpu-guard.ps1`](templates/guards/gpu-guard.ps1) inspects this lease in `Test-GameOrExclusiveWorkload` and defers recovery while FLUX/SDXL inference is active.
+  - **Lazy Guard Recovery:** Upon image completion, the lease is released. After the standard 60-second cooldown, `gpu-guard.ps1` automatically reloads `qwen3-14b` back into VRAM for local coding tasks.
+  - **Maintenance & Failsafe:** Image admission can be closed immediately for testing or maintenance by setting `$env:VIBE_IMAGE_ADMISSION = "closed"` or creating `C:\Scripts\vibe-image.maintenance`. Failing closed returns HTTP 503 before any GPU allocation or model side effect. Shared family outputs continue to be saved under `C:\family-media\images`.
 - **Video:** On-demand ComfyUI video model load when the owner asks. Safely park competing coding workloads, load the selected model, and restore eligible workers after completion. Video generation itself has not been accepted.
 - **Research:** Sonar web research through the approved OpenRouter route; Tavily basic → subscription Sol High on failure or inadequate evidence. Use the workflow command above and preserve source links and uncertainty.
 

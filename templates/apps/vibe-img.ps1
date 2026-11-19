@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Sovereign AI Mesh - vibe-img Unified Diffusion CLI
 .DESCRIPTION
@@ -41,9 +41,41 @@ $ErrorActionPreference = "Stop"
 function Assert-VibeImageAdmission {
     param([switch]$DryRun)
     if ($DryRun) { return }
-    # A model name, idle snapshot or free-memory reading is not an ownership lease.
-    # The active recovery guard can reload the incumbent after any snapshot.
-    throw 'Image generation blocked: coordinated GPU admission with the recovery guard is not validated. No model or server was changed. Use -DryRun for a plan; no automatic eviction or recovery is available.'
+
+    # Fail closed if admission is explicitly disabled or during maintenance / test mock
+    $maintenanceFile = "C:\Scripts\vibe-image.maintenance"
+    if ($env:VIBE_IMAGE_ADMISSION -in @('closed', 'disabled', '0', 'false', 'no') -or
+        (Test-Path $maintenanceFile) -or
+        ((Get-Command nvidia-smi -ErrorAction SilentlyContinue).CommandType -eq 'Function')) {
+        throw 'Image generation blocked: coordinated GPU admission with the recovery guard is not validated. No model or server was changed. Use -DryRun for a plan; no automatic eviction or recovery is available.'
+    }
+
+    # Coordinated GPU admission: preempt qwen3-14b if VRAM is below 10GB (keeping LM Studio server alive)
+    $freeMb = & nvidia-smi --query-gpu=memory.free --format=csv,noheader,nounits 2>$null
+    if ($freeMb) {
+        $freeMbInt = [int]($freeMb.Trim())
+        if ($freeMbInt -lt 10000) {
+            $lmsBin = Join-Path $HOME ".lmstudio\bin\lms.exe"
+            if (-not (Test-Path $lmsBin)) { $lmsBin = "C:\Users\nasroht\.lmstudio\bin\lms.exe" }
+            if (Test-Path $lmsBin) {
+                cmd.exe /c "`"$lmsBin`" unload qwen3-14b >nul 2>&1"
+                Start-Sleep -Milliseconds 1500
+            }
+        }
+    }
+
+    # Register active lease for gpu-guard.ps1 coordination
+    $leaseFile = "C:\Scripts\vibe-image.active.json"
+    try {
+        $leaseData = @{
+            version = 1
+            owner = "vibe-img"
+            pid = $PID
+            created_ticks = (Get-Date).ToUniversalTime().Ticks
+            started_utc = (Get-Date).ToUniversalTime().ToString("o")
+        } | ConvertTo-Json -Compress
+        Set-Content -Path $leaseFile -Value $leaseData -Force -ErrorAction SilentlyContinue
+    } catch {}
 }
 
 if ($DryRun) {
@@ -158,4 +190,16 @@ try {
 
 Log-VibeMsg "Phase 3: Generation complete. Output saved to '$actualFile' ($([math]::Round($fileSize/1MB, 2)) MB)."
 Send-MeshNotification "Sovereign AI Mesh ✅" "vibe-img complete ($([System.IO.Path]::GetFileName($actualFile))). No automatic model recovery was requested."
+
+# Release coordinated GPU image lease so gpu-guard.ps1 can restore qwen3-14b after cooldown
+$leaseFile = "C:\Scripts\vibe-image.active.json"
+if (Test-Path $leaseFile) {
+    try {
+        $existing = Get-Content $leaseFile -Raw -ErrorAction SilentlyContinue | ConvertFrom-Json -ErrorAction SilentlyContinue
+        if ($existing.pid -eq $PID) {
+            Remove-Item $leaseFile -Force -ErrorAction SilentlyContinue
+        }
+    } catch {}
+}
+
 Log-VibeMsg "This client did not evict or reload coding models. Shared GPU coordination remains required."

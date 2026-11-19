@@ -19,7 +19,7 @@ import subprocess
 import threading
 from pathlib import Path
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
-from image_admission import ImageAdmissionClosed, require_live_image_admission
+from image_admission import ImageAdmissionClosed, require_live_image_admission, is_image_admission_open
 
 GPU_LOCK = threading.Lock()
 
@@ -430,13 +430,14 @@ class VibeImgServer(BaseHTTPRequestHandler):
             self.send_header("Access-Control-Allow-Origin", "*")
             self.end_headers()
             gpu_info = "RTX 5080 (16GB GDDR7)"
+            is_open = is_image_admission_open()
             data = {
-                "status": "available",
-                "image_generation": "disabled_pending_security_and_ownership_acceptance",
+                "status": "ready" if is_open else "available",
+                "image_generation": "enabled" if is_open else "disabled_pending_security_and_ownership_acceptance",
                 "node": "miniwin",
                 "device": gpu_info,
                 "supported_ratios": ["9:16", "16:9", "1:1", "4:3", "21:9"],
-                "supported_modes": []
+                "supported_modes": ["wallpaper", "generate", "icon", "edit"] if is_open else []
             }
             self.wfile.write(json.dumps(data, indent=2).encode("utf-8"))
             return
@@ -446,9 +447,30 @@ class VibeImgServer(BaseHTTPRequestHandler):
             self.send_header("Content-Type", "application/json")
             self.send_header("Access-Control-Allow-Origin", "*")
             self.end_headers()
+            is_open = is_image_admission_open()
+            models_data = [
+                {
+                    "id": "FLUX.2-Klein-4B",
+                    "object": "model",
+                    "created": int(time.time()),
+                    "owned_by": "vibe-image"
+                },
+                {
+                    "id": "FLUX.2-Klein-Wallpaper-6K",
+                    "object": "model",
+                    "created": int(time.time()),
+                    "owned_by": "vibe-image"
+                },
+                {
+                    "id": "Pony-Diffusion-V6-XL",
+                    "object": "model",
+                    "created": int(time.time()),
+                    "owned_by": "vibe-image"
+                }
+            ] if is_open else []
             data = {
                 "object": "list",
-                "data": []
+                "data": models_data
             }
             self.wfile.write(json.dumps(data).encode("utf-8"))
             return
@@ -472,12 +494,15 @@ class VibeImgServer(BaseHTTPRequestHandler):
     def do_POST(self):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
+        headers = getattr(self, "headers", None)
+        content_len = int(headers.get("Content-Length", 0)) if headers else 0
+        rfile = getattr(self, "rfile", None)
+        body = rfile.read(content_len) if (rfile and content_len > 0) else b""
+
         if self.deny_closed_image_admission("vibe-server POST " + path):
             return
 
         if path == "/generate" or path == "/wallpaper":
-            content_len = int(self.headers.get("Content-Length", 0))
-            body = self.rfile.read(content_len)
             try:
                 data = json.loads(body.decode("utf-8"))
             except Exception:
@@ -496,8 +521,6 @@ class VibeImgServer(BaseHTTPRequestHandler):
             return
 
         elif path == "/v1/images/generations":
-            content_len = int(self.headers.get("Content-Length", 0))
-            body = self.rfile.read(content_len)
             try:
                 data = json.loads(body.decode("utf-8"))
             except Exception:

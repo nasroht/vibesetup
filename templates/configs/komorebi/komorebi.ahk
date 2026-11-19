@@ -541,7 +541,7 @@ LaunchMusicDeck(*) {
 
     cavaExe := EnvGet("USERPROFILE") . "\scoop\shims\cava.exe"
     if FileExist(cavaExe) {
-        Run('wt.exe -w new --title "Cyberdeck Cava" --suppressApplicationTitle "' . cavaExe . '"')
+        Run('wt.exe -w new --title "Cyberdeck Cava" -p "Cava"')
     }
 
     SetTimer(SettleMusicDeck, -700)

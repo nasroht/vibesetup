@@ -2,7 +2,7 @@
     "$help":  "https://aka.ms/terminal-documentation",
     "$schema":  "https://aka.ms/terminal-profiles-schema",
     "defaultProfile":  "{574e775e-4f2a-5b96-ac1e-a2962a402336}",
-    "alwaysOnTop":  true,
+    "alwaysOnTop":  false,
     "actions":  [
                     {
                         "command":  {
@@ -53,6 +53,15 @@
                                       "guid":  "{0caa0dad-35be-5f56-a8ff-afceeeaa6101}",
                                       "name":  "Command Prompt",
                                       "commandline":  "%SystemRoot%\\System32\\cmd.exe",
+                                      "hidden":  false
+                                  },
+                                  {
+                                      "guid":  "{b4f73867-c1d4-4b57-a991-628f32e9a263}",
+                                      "name":  "Cava",
+                                      "commandline":  "C:\\Users\\nasroht\\scoop\\shims\\cava.exe -p C:\\Users\\nasroht\\.config\\cava\\config",
+                                      "tabTitle":  "Cyberdeck Cava",
+                                      "suppressApplicationTitle":  true,
+                                      "padding":  "4, 4, 4, 4",
                                       "hidden":  false
                                   }
                               ]

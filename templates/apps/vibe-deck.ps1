@@ -1,4 +1,4 @@
-# ==============================================================================
+﻿# ==============================================================================
 # vibe-deck.ps1 — One-Key "OLED Music Deck" for Komorebi (Alt + D)
 # Builds a Top / Bottom vertical split on Workspace 6 (HiFi, index 5):
 #   - Top (~65% height):    Spotify.exe (Spicetify Catppuccin Mocha + StreamBeats Lofi)
@@ -147,8 +147,8 @@ if (-not $SettleOnly) {
         Start-Sleep -Milliseconds 150
     }
 
-    # 4. Launch Bottom pane: cava in a dedicated Windows Terminal window (no -p flag collision)
-    Start-Process -FilePath "wt.exe" -ArgumentList "-w new --title `"Cyberdeck Cava`" --suppressApplicationTitle `"$cavaExe`""
+    # 4. Launch Bottom pane: cava in dedicated Windows Terminal Cava profile
+    Start-Process -FilePath "wt.exe" -ArgumentList "-w new --title `"Cyberdeck Cava`" -p `"Cava`""
 
     # Wait for Cyberdeck Cava window to register and settle
     Start-Sleep -Milliseconds 900
@@ -156,6 +156,7 @@ if (-not $SettleOnly) {
 
 # 5. Uncloak any deck windows, enforce workspace rules, and inspect Komorebi state on Workspace 6 (index 5)
 [VibeDeckWin32]::UncloakDeckWindows()
+& $komorebic workspace-rule title "Cyberdeck Cava" 0 5 | Out-Null
 & $komorebic enforce-workspace-rules | Out-Null
 & $komorebic focus-workspace 5 | Out-Null
 Start-Sleep -Milliseconds 150

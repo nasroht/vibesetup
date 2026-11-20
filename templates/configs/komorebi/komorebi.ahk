@@ -261,44 +261,140 @@ SwitchWorkspace(idx) {
 
 LastActiveHwnd := 0
 LastSwitchedTick := 0
+GamingCompanionPendingHwnd := 0
+GamingCompanionPendingSince := 0
+GamingCompanionHandledHwnd := 0
+GamingCompanionWowCache := false
+GamingCompanionWowCheckedTick := 0
+GamingCompanionHookCallback := 0
+GamingCompanionWinEventHook := 0
+
+IsGamingCompanionProcess(hwnd) {
+    try {
+        proc := WinGetProcessName("ahk_id " . hwnd)
+        return (proc = "chrome.exe" || proc = "Discord.exe" || proc = "Spotify.exe")
+    } catch {
+        return false
+    }
+}
+
+IsWowRunning() {
+    global GamingCompanionWowCache, GamingCompanionWowCheckedTick
+    now := A_TickCount
+    if (GamingCompanionWowCheckedTick != 0 && now >= GamingCompanionWowCheckedTick && (now - GamingCompanionWowCheckedTick) < 2000)
+        return GamingCompanionWowCache
+    GamingCompanionWowCache := (ProcessExist("Wow.exe") || ProcessExist("WowClassic.exe")) ? true : false
+    GamingCompanionWowCheckedTick := now
+    return GamingCompanionWowCache
+}
 
 ; Let workspace activation settle before requesting komorebi-native maximization.
 ; Never issue window commands against the game or other applications.
 MaximizeGamingCompanion() {
-    global LastSwitchedTick
-    static pendingHwnd := 0, pendingSince := 0, handledHwnd := 0
+    global LastSwitchedTick, GamingCompanionPendingHwnd, GamingCompanionPendingSince, GamingCompanionHandledHwnd, GamingCompanionWinEventHook
     try {
         hwnd := WinExist("A")
-        if (!hwnd || !(ProcessExist("Wow.exe") || ProcessExist("WowClassic.exe"))) {
-            pendingHwnd := 0
-            handledHwnd := 0
+        if (!hwnd) {
+            GamingCompanionPendingHwnd := 0
+            GamingCompanionHandledHwnd := 0
             return
         }
-        proc := WinGetProcessName("ahk_id " . hwnd)
-        if (!(proc = "chrome.exe" || proc = "Discord.exe" || proc = "Spotify.exe")) {
-            pendingHwnd := 0
-            handledHwnd := 0
+        ; Short-circuit before any process-table scan: skip handled windows and non-companion apps.
+        if (hwnd == GamingCompanionHandledHwnd)
+            return
+        if (!IsGamingCompanionProcess(hwnd)) {
+            GamingCompanionPendingHwnd := 0
+            GamingCompanionHandledHwnd := 0
             return
         }
-        if (hwnd != pendingHwnd) {
-            pendingHwnd := hwnd
-            pendingSince := A_TickCount
-            handledHwnd := 0
+        if (hwnd != GamingCompanionPendingHwnd) {
+            GamingCompanionPendingHwnd := hwnd
+            GamingCompanionPendingSince := A_TickCount
+            GamingCompanionHandledHwnd := 0
         }
-        if (hwnd == handledHwnd || A_TickCount - pendingSince < 600 || A_TickCount - LastSwitchedTick < 600)
+        now := A_TickCount
+        waitPending := (now >= GamingCompanionPendingSince) ? (600 - (now - GamingCompanionPendingSince)) : 0
+        waitSwitch := (LastSwitchedTick > 0 && now >= LastSwitchedTick) ? (600 - (now - LastSwitchedTick)) : 0
+        waitMs := Max(waitPending, waitSwitch)
+        if (waitMs > 0) {
+            if (GamingCompanionWinEventHook)
+                SetTimer(MaximizeGamingCompanion, -waitMs)
             return
-        handledHwnd := hwnd
-        if (WinGetMinMax("ahk_id " . hwnd) == 0 && WinActive("ahk_id " . hwnd)) {
-            ; Unlike WinMaximize, this keeps komorebi's own maximize state in sync.
-            exitCode := RunWait("komorebic.exe toggle-maximize",, "Hide")
-            if (exitCode != 0)
-                ShowOSD("Gaming app maximize failed; check komorebi", -2000)
         }
+        if (WinGetMinMax("ahk_id " . hwnd) != 0 || !WinActive("ahk_id " . hwnd))
+            return
+        if (!IsWowRunning())
+            return
+        GamingCompanionHandledHwnd := hwnd
+        ; Unlike WinMaximize, this keeps komorebi's own maximize state in sync.
+        exitCode := RunWait("komorebic.exe toggle-maximize",, "Hide")
+        if (exitCode != 0)
+            ShowOSD("Gaming app maximize failed; check komorebi", -2000)
     } catch {
         ShowOSD("Gaming app maximize unavailable", -2000)
     }
 }
-SetTimer(MaximizeGamingCompanion, 100)
+
+OnForegroundWindowChanged(hWinEventHook, event, hwnd, idObject, idChild, idEventThread, dwmsEventTime) {
+    global GamingCompanionPendingHwnd, GamingCompanionPendingSince, GamingCompanionHandledHwnd
+    if (idObject != 0 || idChild != 0)
+        return
+    if (!hwnd) {
+        SetTimer(MaximizeGamingCompanion, 0)
+        GamingCompanionPendingHwnd := 0
+        GamingCompanionHandledHwnd := 0
+        return
+    }
+    if (hwnd == GamingCompanionHandledHwnd)
+        return
+    if (!IsGamingCompanionProcess(hwnd)) {
+        SetTimer(MaximizeGamingCompanion, 0)
+        GamingCompanionPendingHwnd := 0
+        GamingCompanionHandledHwnd := 0
+        return
+    }
+    GamingCompanionPendingHwnd := hwnd
+    GamingCompanionPendingSince := A_TickCount
+    GamingCompanionHandledHwnd := 0
+    SetTimer(MaximizeGamingCompanion, -600)
+}
+
+CleanupGamingCompanionHook(*) {
+    global GamingCompanionWinEventHook, GamingCompanionHookCallback
+    if (GamingCompanionWinEventHook) {
+        DllCall("user32\UnhookWinEvent", "Ptr", GamingCompanionWinEventHook)
+        GamingCompanionWinEventHook := 0
+    }
+    if (GamingCompanionHookCallback) {
+        CallbackFree(GamingCompanionHookCallback)
+        GamingCompanionHookCallback := 0
+    }
+}
+
+try {
+    GamingCompanionHookCallback := CallbackCreate(OnForegroundWindowChanged, "", 7)
+    ; EVENT_SYSTEM_FOREGROUND (0x0003), WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS (0x0002)
+    GamingCompanionWinEventHook := DllCall(
+        "user32\SetWinEventHook",
+        "UInt", 0x0003,
+        "UInt", 0x0003,
+        "Ptr", 0,
+        "Ptr", GamingCompanionHookCallback,
+        "UInt", 0,
+        "UInt", 0,
+        "UInt", 0x0002,
+        "Ptr"
+    )
+    if (GamingCompanionWinEventHook) {
+        OnExit(CleanupGamingCompanionHook)
+    } else {
+        CleanupGamingCompanionHook()
+        SetTimer(MaximizeGamingCompanion, 1000)
+    }
+} catch {
+    CleanupGamingCompanionHook()
+    SetTimer(MaximizeGamingCompanion, 1000)
+}
 
 CycleWorkspace(direction) {
     global CurrentWorkspaceIdx, WorkspaceNames

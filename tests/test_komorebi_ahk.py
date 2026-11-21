@@ -6,6 +6,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 AHK_PATH = ROOT / "templates" / "configs" / "komorebi" / "komorebi.ahk"
+VBS_PATH = ROOT / "templates" / "configs" / "windows" / "launch_workspaces.vbs"
 
 
 class KomorebiAhkTests(unittest.TestCase):
@@ -71,6 +72,60 @@ class KomorebiAhkTests(unittest.TestCase):
             proc.returncode,
             0,
             f"AutoHotkey /validate failed (exit {proc.returncode}): {proc.stdout}\n{proc.stderr}",
+        )
+
+    def test_win_shift_o_uses_in_process_recovery_without_schtasks(self):
+        text = AHK_PATH.read_text(encoding="utf-8")
+        self.assertIn("$#+o::LaunchOrRecoverWM()", text)
+        self.assertNotIn('schtasks /run /tn "VibeSetup-Launch-WM"', text)
+
+    def test_ensure_komorebi_running_foreground_handoff_and_stale_socket_cleanup(self):
+        text = AHK_PATH.read_text(encoding="utf-8")
+        match = re.search(
+            r"EnsureKomorebiRunning\(isManual := false\)\s*\{(?P<body>.*?)^\}",
+            text,
+            flags=re.MULTILINE | re.DOTALL,
+        )
+        self.assertIsNotNone(match, "EnsureKomorebiRunning function not found")
+        body = match.group("body")
+        self.assertIn("komorebi.sock", body)
+        self.assertIn("FileDelete(sockPath)", body)
+        self.assertIn("VibeKomorebiBootstrap", body)
+        self.assertIn("user32\\AllowSetForegroundWindow", body)
+        self.assertIn('Run(\'"\' . komoExe . \'" --clean-state', body)
+        self.assertNotIn("cmd.exe", body)
+
+    def test_bootstrap_uses_bounded_one_shot_backoff(self):
+        text = AHK_PATH.read_text(encoding="utf-8")
+        match = re.search(
+            r"BootstrapKomorebiOnStartup\(\)\s*\{(?P<body>.*?)^\}",
+            text,
+            flags=re.MULTILINE | re.DOTALL,
+        )
+        self.assertIsNotNone(match, "BootstrapKomorebiOnStartup function not found")
+        body = match.group("body")
+        self.assertIn("delays := [2000, 4000, 8000, 15000]", body)
+        self.assertIn("SetTimer(BootstrapKomorebiOnStartup, -delays[attempt])", body)
+        self.assertIn("SetTimer(BootstrapKomorebiOnStartup, -800)", text)
+
+    def test_launch_workspaces_vbs_hardening_and_validation(self):
+        vbs = VBS_PATH.read_text(encoding="utf-8")
+        self.assertIn('komoSock = localAppData & "\\komorebi\\komorebi.sock"', vbs)
+        self.assertIn("fso.DeleteFile komoSock, True", vbs)
+        self.assertIn("If ahkLaunched And startupAttempt <= 4 Then", vbs)
+        self.assertIn('start --clean-state --config', vbs)
+        if sys.platform != "win32":
+            self.skipTest("cscript VBScript validation runs only on Windows")
+        proc = subprocess.run(
+            ["cscript", "//Nologo", str(VBS_PATH), "/validate"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(
+            proc.returncode,
+            0,
+            f"cscript /validate failed (exit {proc.returncode}): {proc.stdout}\n{proc.stderr}",
         )
 
 

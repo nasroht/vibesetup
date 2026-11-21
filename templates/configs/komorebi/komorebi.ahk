@@ -34,10 +34,168 @@ Komorebic(args) {
     static exePath := FileExist("C:\Program Files\komorebi\bin\komorebic.exe")
         ? '"C:\Program Files\komorebi\bin\komorebic.exe"'
         : "komorebic.exe"
+    if (!ProcessExist("komorebi.exe"))
+        EnsureKomorebiRunning(false)
     try {
         Run(exePath . " " . args,, "Hide")
     }
 }
+
+LogDesktopStartup(msg) {
+    try {
+        logDir := EnvGet("USERPROFILE") . "\.config\vibesetup"
+        if (!DirExist(logDir))
+            DirCreate(logDir)
+        stamp := FormatTime(, "dd.MM.yyyy HH:mm:ss")
+        FileAppend(stamp . " [AHK] " . msg . "`n", logDir . "\desktop-startup.log", "UTF-8-RAW")
+    }
+}
+
+EnsureCompanionDaemons() {
+    try {
+        if (!ProcessExist("yasb.exe")) {
+            yasbExe := EnvGet("USERPROFILE") . "\scoop\apps\yasb\current\yasb.exe"
+            if (FileExist(yasbExe))
+                Run('"' . yasbExe . '"',, "Hide")
+        }
+        if (!ProcessExist("Flow.Launcher.exe")) {
+            flowExe := EnvGet("LOCALAPPDATA") . "\FlowLauncher\Flow.Launcher.exe"
+            if (FileExist(flowExe))
+                Run('"' . flowExe . '"',, "Hide")
+        }
+    }
+}
+
+KomorebiApiReady() {
+    static cliPath := FileExist("C:\Program Files\komorebi\bin\komorebic.exe")
+        ? '"C:\Program Files\komorebi\bin\komorebic.exe"'
+        : "komorebic.exe"
+    try {
+        return RunWait(cliPath . " query focused-workspace-index",, "Hide") == 0
+    } catch {
+        return false
+    }
+}
+
+RestoreManagedWindows() {
+    restoreScript := EnvGet("USERPROFILE") . "\.config\komorebi\restore_all.ps1"
+    if (FileExist(restoreScript))
+        RunHidden('powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "' . restoreScript . '"')
+}
+
+EnsureKomorebiRunning(isManual := false) {
+    static inProgress := false
+    if (inProgress)
+        return false
+    inProgress := true
+    fgGui := ""
+    prevHwnd := 0
+    try {
+        if (ProcessExist("komorebi.exe") && KomorebiApiReady())
+            return true
+
+        if (!ProcessExist("komorebi.exe")) {
+            sockPath := EnvGet("LOCALAPPDATA") . "\komorebi\komorebi.sock"
+            if (FileExist(sockPath)) {
+                try FileDelete(sockPath)
+            }
+        }
+
+        komoExe := FileExist("C:\Program Files\komorebi\bin\komorebi.exe")
+            ? "C:\Program Files\komorebi\bin\komorebi.exe"
+            : "komorebi.exe"
+        komoCfg := EnvGet("USERPROFILE") . "\.config\komorebi\komorebi.json"
+        komoPid := 0
+        spiOk := 0
+        asfwAnyOk := 0
+        asfwPidOk := 0
+
+        if (!ProcessExist("komorebi.exe")) {
+            prevHwnd := WinExist("A")
+            fgGui := Gui("+ToolWindow -Caption +AlwaysOnTop", "VibeKomorebiBootstrap")
+            fgGui.Show("x0 y0 w1 h1")
+            try WinSetTransparent(1, "ahk_id " . fgGui.Hwnd)
+            try WinActivate("ahk_id " . fgGui.Hwnd)
+            WinWaitActive("ahk_id " . fgGui.Hwnd,, 0.35)
+
+            spiOk := DllCall("user32\SystemParametersInfo", "UInt", 0x2001, "UInt", 0, "Ptr", 0, "UInt", 3, "Int")
+            asfwAnyOk := DllCall("user32\AllowSetForegroundWindow", "UInt", 0xFFFFFFFF, "Int")
+            Run('"' . komoExe . '" --clean-state --log-level error --config "' . komoCfg . '"',, "Hide", &komoPid)
+            if (komoPid)
+                asfwPidOk := DllCall("user32\AllowSetForegroundWindow", "UInt", komoPid, "Int")
+            DllCall("user32\AllowSetForegroundWindow", "UInt", 0xFFFFFFFF, "Int")
+            Sleep(350)
+            LogDesktopStartup("AHK launched komorebi.exe (pid=" . komoPid . ", spi=" . spiOk . ", asfwAny=" . asfwAnyOk . ", asfwPid=" . asfwPidOk . ", manual=" . (isManual ? 1 : 0) . ")")
+
+            try fgGui.Destroy()
+            fgGui := ""
+            if (prevHwnd && WinExist("ahk_id " . prevHwnd)) {
+                try WinActivate("ahk_id " . prevHwnd)
+            }
+            prevHwnd := 0
+        }
+
+        ready := false
+        Loop 8 {
+            if (KomorebiApiReady()) {
+                ready := true
+                break
+            }
+            if (!komoPid && !ProcessExist("komorebi.exe"))
+                break
+            if (komoPid && !ProcessExist(komoPid) && !ProcessExist("komorebi.exe"))
+                break
+            Sleep(250)
+        }
+
+        if (ready) {
+            LogDesktopStartup("Komorebi control API ready via AHK foreground handoff")
+            EnsureCompanionDaemons()
+            RestoreManagedWindows()
+            if (isManual)
+                ShowOSD("  [Komorebi: Started]  ", -1200)
+            return true
+        }
+
+        LogDesktopStartup("AHK komorebi.exe launch did not become ready (pid=" . komoPid . ")")
+        if (isManual)
+            ShowOSD("  [Komorebi: Start failed - check desktop-startup.log]  ", -2500)
+        return false
+    } finally {
+        if (fgGui != "") {
+            try fgGui.Destroy()
+        }
+        if (prevHwnd && WinExist("ahk_id " . prevHwnd)) {
+            try WinActivate("ahk_id " . prevHwnd)
+        }
+        inProgress := false
+    }
+}
+
+LaunchOrRecoverWM() {
+    EnsureCompanionDaemons()
+    if (!ProcessExist("komorebi.exe") || !KomorebiApiReady()) {
+        EnsureKomorebiRunning(true)
+        return
+    }
+    RestoreManagedWindows()
+    ShowOSD("  [WM Stack: Healthy & Retiled]  ", -1200)
+}
+
+BootstrapKomorebiOnStartup() {
+    static attempt := 0
+    static delays := [2000, 4000, 8000, 15000]
+    if (ProcessExist("komorebi.exe") && KomorebiApiReady())
+        return
+    if (EnsureKomorebiRunning(false))
+        return
+    if (attempt < delays.Length) {
+        attempt += 1
+        SetTimer(BootstrapKomorebiOnStartup, -delays[attempt])
+    }
+}
+SetTimer(BootstrapKomorebiOnStartup, -800)
+OnMessage(0x8002, (*) => EnsureKomorebiRunning(false))
 
 ; =====================================================================
 ; OSD Feedback (Transient Waybar-style indicator)
@@ -741,4 +899,4 @@ $#PgUp::CycleWorkspace(-1)
 ; Management / Reload
 ; =====================================================================
 $#o::Reload()
-$#+o::RunHidden('schtasks /run /tn "VibeSetup-Launch-WM"')
+$#+o::LaunchOrRecoverWM()

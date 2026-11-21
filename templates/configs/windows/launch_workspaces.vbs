@@ -6,6 +6,7 @@ configDir = userProf & "\.config\komorebi"
 ahkExe = userProf & "\scoop\apps\autohotkey\current\v2\AutoHotkey64.exe"
 lockFile = configDir & "\launch_workspaces.lock"
 hwndDump = localAppData & "\komorebi\komorebi.hwnd.json"
+komoSock = localAppData & "\komorebi\komorebi.sock"
 komoExe = "C:\Program Files\komorebi\bin\komorebi.exe"
 komoCli = "C:\Program Files\komorebi\bin\komorebic.exe"
 startupLog = userProf & "\.config\vibesetup\desktop-startup.log"
@@ -45,8 +46,10 @@ On Error GoTo 0
 
 ' 2. Start AutoHotkey v2 keybinding daemon unconditionally first (also sets live Win32 SPI_SETFOREGROUNDLOCKTIMEOUT=0
 ' and keeps Win+Shift+O / Win+< shortcuts available even while Komorebi is still initializing).
+ahkLaunched = False
 If fso.FileExists(ahkExe) Then
     WshShell.Run """" & ahkExe & """ """ & configDir & "\komorebi.ahk""", 0, False
+    ahkLaunched = True
 End If
 
 ' 3. Start YASB status bar unconditionally (YASB's KomorebiEventListener automatically connects once Komorebi's named pipe is ready).
@@ -77,9 +80,24 @@ For startupAttempt = 1 To 20
     End If
     Set komoProcesses = GetObject("winmgmts:\\.\root\cimv2").ExecQuery("SELECT ProcessId FROM Win32_Process WHERE Name='komorebi.exe'")
     If komoProcesses.Count = 0 Then
-        LogStartup "Starting Komorebi, attempt " & startupAttempt
-        komoCommand = """" & komoExe & """ --clean-state --log-level error --config """ & configDir & "\komorebi.json"""
-        WshShell.Run "cmd.exe /d /c """ & komoCommand & " >> """ & komoStartupLog & """ 2>&1""", 0, False
+        If fso.FileExists(komoSock) Then
+            On Error Resume Next
+            fso.DeleteFile komoSock, True
+            If Err.Number = 0 Then
+                LogStartup "Removed stale komorebi.sock before startup"
+            End If
+            Err.Clear
+            On Error GoTo 0
+        End If
+        If ahkLaunched And startupAttempt <= 4 Then
+            If startupAttempt = 1 Then
+                LogStartup "Waiting for AHK foreground-handoff Komorebi bootstrap, attempt " & startupAttempt
+            End If
+        Else
+            LogStartup "Starting Komorebi fallback via komorebic, attempt " & startupAttempt
+            komoCommand = """" & komoCli & """ start --clean-state --config """ & configDir & "\komorebi.json"""
+            WshShell.Run "cmd.exe /d /c """ & komoCommand & " >> """ & komoStartupLog & """ 2>&1""", 0, False
+        End If
     End If
     WScript.Sleep 2000
 Next

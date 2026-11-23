@@ -101,6 +101,15 @@
     margin: 0 2px;
 }
 
+/* Keyboard Battery */
+.keyboard-battery-widget {
+    color: #7d99b8;
+    background-color: transparent;
+    border-radius: 6px;
+    padding: 3px 8px;
+    margin: 0 2px;
+}
+
 /* Mouse Battery */
 .mouse-battery-widget {
     color: #79a698;

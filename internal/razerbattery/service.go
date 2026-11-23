@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"sort"
 	"time"
+
+	"vibesetup/internal/batterycache"
 )
 
 const (
@@ -203,7 +205,7 @@ func (r *Reader) Read() (Reading, bool, error) {
 					Stale:      true,
 					Icon:       iconMouse,
 					Text:       fmt.Sprintf("%d%% %s", entry.Percent, iconSleep),
-					Detail:     fmt.Sprintf("%d%% · Sleep (%s ago)", entry.Percent, formatDurationShort(age)),
+					Detail:     fmt.Sprintf("%d%% · Sleep (%s ago)", entry.Percent, batterycache.FormatDurationShort(age)),
 					UpdatedAt:  entry.UpdatedAt.UTC().Format(time.RFC3339),
 				}, true, nil
 			}
@@ -314,20 +316,4 @@ func modeDisplayLabel(mode ConnectionMode) string {
 	default:
 		return "Unknown"
 	}
-}
-
-func formatDurationShort(d time.Duration) string {
-	if d < time.Minute {
-		return "<1m"
-	}
-	mins := int(d.Minutes())
-	if mins < 60 {
-		return fmt.Sprintf("%dm", mins)
-	}
-	hours := mins / 60
-	rem := mins % 60
-	if rem == 0 {
-		return fmt.Sprintf("%dh", hours)
-	}
-	return fmt.Sprintf("%dh%dm", hours, rem)
 }

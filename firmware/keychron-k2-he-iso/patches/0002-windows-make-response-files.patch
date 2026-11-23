@@ -1,0 +1,50 @@
+diff --git a/builddefs/common_rules.mk b/builddefs/common_rules.mk
+index d6f91b10e4..af43266a7b 100644
+--- a/builddefs/common_rules.mk
++++ b/builddefs/common_rules.mk
+@@ -265,7 +265,8 @@ BEGIN = gccversion sizebefore
+ # Note the obj.txt depeendency is there to force linking if a source file is deleted
+ %.elf: $(OBJ) $(MASTER_OUTPUT)/cflags.txt $(MASTER_OUTPUT)/ldflags.txt $(MASTER_OUTPUT)/obj.txt | $(BEGIN)
+ 	@$(SILENT) || printf "$(MSG_LINKING) $@" | $(AWK_CMD)
+-	$(eval CMD=MAKE=$(MAKE) $(CC) $(ALL_CFLAGS) $(call uniq,$(OBJ)) --output $@ $(LDFLAGS))
++	@$(file >$(MASTER_OUTPUT)/link_objs.rsp,$(call uniq,$(OBJ)))
++	$(eval CMD=MAKE=$(MAKE) $(CC) $(ALL_CFLAGS) @$(MASTER_OUTPUT)/link_objs.rsp --output $@ $(LDFLAGS))
+ 	@$(BUILD_CMD)
+ 
+ 
+@@ -325,13 +326,16 @@ $1/%.a : $1/%.o
+ $1/force:
+ 
+ $1/cflags.txt: $1/force
+-	echo '$$($1_CFLAGS)' | cmp -s - $$@ || echo '$$($1_CFLAGS)' > $$@
++	@$$(file >$$@.tmp,$$($1_CFLAGS))
++	cmp -s $$@.tmp $$@ && rm -f $$@.tmp || mv -f $$@.tmp $$@
+ 
+ $1/cxxflags.txt: $1/force
+-	echo '$$($1_CXXFLAGS)' | cmp -s - $$@ || echo '$$($1_CXXFLAGS)' > $$@
++	@$$(file >$$@.tmp,$$($1_CXXFLAGS))
++	cmp -s $$@.tmp $$@ && rm -f $$@.tmp || mv -f $$@.tmp $$@
+ 
+ $1/asflags.txt: $1/force
+-	echo '$$($1_ASFLAGS)' | cmp -s - $$@ || echo '$$($1_ASFLAGS)' > $$@
++	@$$(file >$$@.tmp,$$($1_ASFLAGS))
++	cmp -s $$@.tmp $$@ && rm -f $$@.tmp || mv -f $$@.tmp $$@
+ 
+ $1/compiler.txt: $1/force
+ 	test -f $$@ || touch $$@
+@@ -340,11 +344,13 @@ endef
+ 
+ .PRECIOUS: $(MASTER_OUTPUT)/obj.txt
+ $(MASTER_OUTPUT)/obj.txt: $(MASTER_OUTPUT)/force
+-	echo '$(OBJ)' | cmp -s - $@ || echo '$(OBJ)' > $@
++	@$(file >$@.tmp,$(OBJ))
++	cmp -s $@.tmp $@ && rm -f $@.tmp || mv -f $@.tmp $@
+ 
+ .PRECIOUS: $(MASTER_OUTPUT)/ldflags.txt
+ $(MASTER_OUTPUT)/ldflags.txt: $(MASTER_OUTPUT)/force
+-	echo '$(LDFLAGS)' | cmp -s - $@ || echo '$(LDFLAGS)' > $@
++	@$(file >$@.tmp,$(LDFLAGS))
++	cmp -s $@.tmp $@ && rm -f $@.tmp || mv -f $@.tmp $@
+ 
+ 
+ # We have to use static rules for the .d files for some reason

@@ -1,5 +1,5 @@
 # YASB Reborn Config for VibeSetup (Catppuccin Mocha)
-# Display: ASUS ROG Strix OLED XG27AQDMG 2560x1440 240Hz
+# Display: Samsung 49" Super-Ultrawide 5120x1440 (100% scaling)
 watch_config: true
 watch_stylesheet: true
 
@@ -14,11 +14,21 @@ bars:
     blur_effect:
       enabled: true
       dark_mode: true
+      round_corners: true
+      round_corners_type: "normal"
+      border_color: "None"
+    animation:
+      enabled: true
+      type: "fade"
+      duration: 150
     window_flags:
-      always_on_top: false
-      windows_app_bar: true
+      always_on_top: true
+      windows_app_bar: false
+      hide_on_fullscreen: true
+      # komorebi.ahk owns top-edge hover + 5s Win+B peek (YASB auto_hide hardcodes 600ms delay)
+      auto_hide: false
     dimensions:
-      width: "100%"
+      width: 3440
       height: 32
     widgets:
       left: ["komorebi_workspaces", "komorebi_layout"]

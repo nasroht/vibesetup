@@ -1,16 +1,16 @@
-/* Catppuccin Mocha Stylesheet for YASB */
+/* Catppuccin Mocha OLED-Safe Low-Luminance Stylesheet for YASB */
 * {
     font-family: "JetBrainsMono Nerd Font", "Cascadia Code", sans-serif;
-    font-size: 13px;
-    font-weight: 600;
+    font-size: 12px;
+    font-weight: 500;
     margin: 0;
     padding: 0;
 }
 
 .yasb-bar {
-    background-color: rgba(30, 30, 46, 0.78);
+    background-color: rgba(8, 8, 12, 0.58);
     border-radius: 10px;
-    border: 1px solid rgba(88, 91, 112, 0.45);
+    border: none;
 }
 
 /* Base widget container pills */
@@ -25,7 +25,7 @@
 }
 
 .ws-btn {
-    color: #6c7086;
+    color: #45475a;
     background-color: transparent;
     border: none;
     border-radius: 6px;
@@ -34,24 +34,25 @@
 }
 
 .ws-btn:hover {
-    color: #cdd6f4;
-    background-color: rgba(69, 71, 90, 0.4);
+    color: #9399b2;
+    background-color: rgba(49, 50, 68, 0.25);
 }
 
 .ws-btn.populated {
-    color: #a6adc8;
+    color: #6c7086;
 }
 
 .ws-btn.active {
-    color: #1e1e2e;
-    background-color: #89b4fa;
-    font-weight: 700;
+    color: #7492c2;
+    background-color: rgba(137, 180, 250, 0.10);
+    border-bottom: 1px solid rgba(116, 146, 194, 0.45);
+    font-weight: 600;
 }
 
 /* Komorebi Layout */
 .komorebi-layout {
-    color: #cba6f7;
-    background-color: rgba(49, 50, 68, 0.6);
+    color: #8e78ad;
+    background-color: transparent;
     border-radius: 6px;
     padding: 3px 8px;
     margin-left: 4px;
@@ -59,33 +60,33 @@
 
 /* Active Window */
 .active-window, .active-window-widget {
-    color: #cdd6f4;
-    font-weight: 600;
-    background-color: rgba(49, 50, 68, 0.4);
+    color: #8c93ab;
+    font-weight: 500;
+    background-color: transparent;
     border-radius: 8px;
-    padding: 3px 14px;
+    padding: 3px 12px;
 }
 
-/* Hardware Telemetry Pills */
+/* Hardware Telemetry */
 .gpu-widget {
-    color: #a6e3a1;
-    background-color: rgba(49, 50, 68, 0.5);
+    color: #729c70;
+    background-color: transparent;
     border-radius: 6px;
     padding: 3px 8px;
     margin: 0 2px;
 }
 
 .cpu-widget {
-    color: #89dceb;
-    background-color: rgba(49, 50, 68, 0.5);
+    color: #6099a6;
+    background-color: transparent;
     border-radius: 6px;
     padding: 3px 8px;
     margin: 0 2px;
 }
 
 .memory-widget {
-    color: #fab387;
-    background-color: rgba(49, 50, 68, 0.5);
+    color: #ad7e5f;
+    background-color: transparent;
     border-radius: 6px;
     padding: 3px 8px;
     margin: 0 2px;
@@ -93,8 +94,8 @@
 
 /* Volume */
 .volume-widget {
-    color: #f9e2af;
-    background-color: rgba(49, 50, 68, 0.5);
+    color: #ab9c78;
+    background-color: transparent;
     border-radius: 6px;
     padding: 3px 8px;
     margin: 0 2px;
@@ -102,10 +103,10 @@
 
 /* Clock */
 .clock-widget {
-    color: #b4befe;
-    background-color: rgba(49, 50, 68, 0.7);
+    color: #848cb5;
+    background-color: transparent;
     border-radius: 6px;
-    padding: 3px 12px;
+    padding: 3px 10px;
     margin-left: 4px;
-    font-weight: 700;
+    font-weight: 600;
 }

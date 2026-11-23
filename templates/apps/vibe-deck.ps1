@@ -1,8 +1,8 @@
 ﻿# ==============================================================================
 # vibe-deck.ps1 — One-Key "OLED Music Deck" for Komorebi (Alt + D)
-# Builds a Top / Bottom vertical split on Workspace 6 (HiFi, index 5):
-#   - Top (~65% height):    Spotify.exe (Spicetify Catppuccin Mocha + StreamBeats Lofi)
-#   - Bottom (~35% height): cava.exe (WASAPI Loopback 60fps Catppuccin Mocha Spectrum)
+# Adaptive layout on Workspace 4 (4:media, index 3):
+#   - With Discord present: UltrawideVerticalStack (Discord 25% | Spotify 50% | Cava 25%)
+#   - Without Discord:      HorizontalStack (Top Spotify 65% + Bottom Cava 35%)
 # HARD INVARIANT: Never moves, touches, or queries chrome.exe / browser windows.
 # ==============================================================================
 param(
@@ -119,9 +119,8 @@ public class VibeDeckWin32 {
 }
 "@ -ErrorAction SilentlyContinue
 
-# 1. Switch to Workspace 6 (HiFi, 0-indexed = 5) and enforce HorizontalStack (Top/Bottom)
-& $komorebic workspace-layout 0 5 horizontal-stack | Out-Null
-& $komorebic focus-workspace 5 | Out-Null
+# 1. Switch to Workspace 4 (4:media, 0-indexed = 3)
+& $komorebic focus-workspace 3 | Out-Null
 
 if (-not $SettleOnly) {
     Start-Sleep -Milliseconds 120
@@ -140,34 +139,61 @@ if (-not $SettleOnly) {
         Start-Process $PlaylistUri
     }
 
-    # Wait up to 3s for Spotify main window to appear on Workspace 6
+    # Wait up to 3s for Spotify main window to appear
     for ($i = 0; $i -lt 20; $i++) {
         $sp = Get-Process -Name "Spotify" -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 }
         if ($sp) { break }
         Start-Sleep -Milliseconds 150
     }
 
-    # 4. Launch Bottom pane: cava in dedicated Windows Terminal Cava profile
+    # 4. Launch pane: cava in dedicated Windows Terminal Cava profile
     Start-Process -FilePath "wt.exe" -ArgumentList "-w new --title `"Cyberdeck Cava`" -p `"Cava`""
 
     # Wait for Cyberdeck Cava window to register and settle
     Start-Sleep -Milliseconds 900
 }
 
-# 5. Uncloak any deck windows, enforce workspace rules, and inspect Komorebi state on Workspace 6 (index 5)
+# 5. Uncloak deck windows, bring Spotify/Cava onto Workspace 4 (index 3), and apply adaptive layout
 [VibeDeckWin32]::UncloakDeckWindows()
-& $komorebic workspace-rule title "Cyberdeck Cava" 0 5 | Out-Null
-& $komorebic enforce-workspace-rules | Out-Null
-& $komorebic focus-workspace 5 | Out-Null
+& $komorebic focus-workspace 3 | Out-Null
 Start-Sleep -Milliseconds 150
 
+$hasDiscordOnMedia = $false
 try {
     $state = & $komorebic state | ConvertFrom-Json
-    $ws5 = $state.monitors.elements[0].workspaces.elements[5]
+    $allWorkspaces = $state.monitors.elements[0].workspaces.elements
+
+    # Move existing Spotify / Cyberdeck Cava windows onto Workspace 4 (index 3) without enforcing global rules
+    for ($wsIdx = 0; $wsIdx -lt $allWorkspaces.Count; $wsIdx++) {
+        if ($wsIdx -eq 3) { continue }
+        $ws = $allWorkspaces[$wsIdx]
+        $otherWins = @()
+        if ($ws.containers -and $ws.containers.elements) {
+            foreach ($c in $ws.containers.elements) {
+                if ($c.windows -and $c.windows.elements) { $otherWins += $c.windows.elements }
+            }
+        }
+        if ($ws.floating_windows -and $ws.floating_windows.elements) {
+            $otherWins += $ws.floating_windows.elements
+        }
+        foreach ($w in $otherWins) {
+            $isDeckWin = ($w.exe -eq "Spotify.exe") -or ($w.exe -eq "cava.exe") -or ($w.exe -eq "WindowsTerminal.exe" -and ($w.title -match "Cyberdeck Cava|cava"))
+            if ($isDeckWin) {
+                [VibeDeckWin32]::UncloakAndActivate([int]$w.hwnd)
+                Start-Sleep -Milliseconds 100
+                & $komorebic move-to-workspace 3 | Out-Null
+                Start-Sleep -Milliseconds 100
+            }
+        }
+    }
+
+    $state = & $komorebic state | ConvertFrom-Json
+    $ws3 = $state.monitors.elements[0].workspaces.elements[3]
 
     # 5a. If Spotify or Cava was placed in floating_windows, unfloat it into tiled containers
-    if ($ws5.floating_windows -and $ws5.floating_windows.elements) {
-        foreach ($fw in $ws5.floating_windows.elements) {
+    if ($ws3.floating_windows -and $ws3.floating_windows.elements) {
+        foreach ($fw in $ws3.floating_windows.elements) {
+            if ($fw.exe -eq "Discord.exe") { $hasDiscordOnMedia = $true }
             if ($fw.exe -eq "Spotify.exe" -or $fw.exe -eq "WindowsTerminal.exe" -or $fw.exe -eq "cava.exe") {
                 [VibeDeckWin32]::UncloakAndActivate([int]$fw.hwnd)
                 Start-Sleep -Milliseconds 100
@@ -177,19 +203,26 @@ try {
         }
     }
 
-    # 5b. Re-read state and ensure Spotify.exe is Container 0 (Top 65%) and Cava is Container 1 (Bottom 35%)
+    # 5b. Re-read state, detect Discord on 4:media, and promote Spotify.exe to Container 0
     $state = & $komorebic state | ConvertFrom-Json
-    $ws5 = $state.monitors.elements[0].workspaces.elements[5]
-    if ($ws5.containers -and $ws5.containers.elements -and $ws5.containers.elements.Count -ge 2) {
-        $c0Win = $ws5.containers.elements[0].windows.elements[0]
-        if ($c0Win -and $c0Win.exe -ne "Spotify.exe") {
-            foreach ($c in $ws5.containers.elements) {
-                foreach ($w in $c.windows.elements) {
-                    if ($w.exe -eq "Spotify.exe") {
-                        [VibeDeckWin32]::UncloakAndActivate([int]$w.hwnd)
-                        Start-Sleep -Milliseconds 100
-                        & $komorebic promote | Out-Null
-                        break
+    $ws3 = $state.monitors.elements[0].workspaces.elements[3]
+    if ($ws3.containers -and $ws3.containers.elements) {
+        foreach ($c in $ws3.containers.elements) {
+            foreach ($w in $c.windows.elements) {
+                if ($w.exe -eq "Discord.exe") { $hasDiscordOnMedia = $true }
+            }
+        }
+        if ($ws3.containers.elements.Count -ge 2) {
+            $c0Win = $ws3.containers.elements[0].windows.elements[0]
+            if ($c0Win -and $c0Win.exe -ne "Spotify.exe") {
+                foreach ($c in $ws3.containers.elements) {
+                    foreach ($w in $c.windows.elements) {
+                        if ($w.exe -eq "Spotify.exe") {
+                            [VibeDeckWin32]::UncloakAndActivate([int]$w.hwnd)
+                            Start-Sleep -Milliseconds 100
+                            & $komorebic promote | Out-Null
+                            break
+                        }
                     }
                 }
             }
@@ -197,8 +230,15 @@ try {
     }
 } catch {}
 
-& $komorebic workspace-layout 0 5 horizontal-stack | Out-Null
-& $komorebic focus-workspace 5 | Out-Null
-[VibeDeckWin32]::UncloakDeckWindows()
-& $komorebic layout-ratios -r 0.65 0.35 | Out-Null
+if ($hasDiscordOnMedia) {
+    & $komorebic workspace-layout 0 3 ultrawide-vertical-stack | Out-Null
+    & $komorebic focus-workspace 3 | Out-Null
+    [VibeDeckWin32]::UncloakDeckWindows()
+    & $komorebic layout-ratios -c 0.5 0.25 | Out-Null
+} else {
+    & $komorebic workspace-layout 0 3 horizontal-stack | Out-Null
+    & $komorebic focus-workspace 3 | Out-Null
+    [VibeDeckWin32]::UncloakDeckWindows()
+    & $komorebic layout-ratios -r 0.65 0.35 | Out-Null
+}
 & $komorebic retile | Out-Null

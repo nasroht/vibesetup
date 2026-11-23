@@ -200,7 +200,7 @@ OnMessage(0x8002, (*) => EnsureKomorebiRunning(false))
 ; =====================================================================
 ; OSD Feedback (Transient Waybar-style indicator)
 ; =====================================================================
-WorkspaceNames := ["1:web", "2:code", "3:term", "4:gaming", "5:discord", "6:HiFi"]
+WorkspaceNames := ["1:web", "2:code", "3:gaming", "4:media"]
 OSD_Gui := ""
 CurrentWorkspaceIdx := 0
 
@@ -310,11 +310,9 @@ Old_ShowWorkspaceOSD(activeIdx) {
 
 WorkspaceAppMap := [
     ["chrome.exe", "msedge.exe", "firefox.exe"],
-    ["Antigravity.exe", "Code.exe", "codex.exe", "opencode.exe", "Paseo.exe"],
-    ["WindowsTerminal.exe", "pwsh.exe", "powershell.exe", "cmd.exe"],
+    ["Antigravity.exe", "Code.exe", "codex.exe", "opencode.exe", "Paseo.exe", "WindowsTerminal.exe"],
     ["Battle.net.exe", "steam.exe", "wow.exe", "WowClassic.exe"],
-    ["Discord.exe"],
-    ["Spotify.exe", "WindowsTerminal.exe", "cava.exe"]
+    ["Discord.exe", "Spotify.exe", "WindowsTerminal.exe", "cava.exe"]
 ]
 
 AlignChromiumSwapchain(parentHwnd) {
@@ -391,11 +389,13 @@ ActivateWorkspaceWindows(idx) {
                     continue
                 if (appExe == "WindowsTerminal.exe") {
                     isCava := (InStr(t, "Cyberdeck Cava") || InStr(t, "cava"))
-                    if (idx == 5 && !isCava)
+                    if (idx == 3 && !isCava)
                         continue
-                    if (idx != 5 && isCava)
+                    if (idx != 3 && isCava)
                         continue
                 }
+                if (IsWindowCloaked(hwnd))
+                    continue
                 if (WinGetMinMax("ahk_id " . hwnd) == -1)
                     WinRestore("ahk_id " . hwnd)
                 UncloakAndRepaint(hwnd)
@@ -419,140 +419,7 @@ SwitchWorkspace(idx) {
 
 LastActiveHwnd := 0
 LastSwitchedTick := 0
-GamingCompanionPendingHwnd := 0
-GamingCompanionPendingSince := 0
-GamingCompanionHandledHwnd := 0
-GamingCompanionWowCache := false
-GamingCompanionWowCheckedTick := 0
-GamingCompanionHookCallback := 0
-GamingCompanionWinEventHook := 0
-
-IsGamingCompanionProcess(hwnd) {
-    try {
-        proc := WinGetProcessName("ahk_id " . hwnd)
-        return (proc = "chrome.exe" || proc = "Discord.exe" || proc = "Spotify.exe")
-    } catch {
-        return false
-    }
-}
-
-IsWowRunning() {
-    global GamingCompanionWowCache, GamingCompanionWowCheckedTick
-    now := A_TickCount
-    if (GamingCompanionWowCheckedTick != 0 && now >= GamingCompanionWowCheckedTick && (now - GamingCompanionWowCheckedTick) < 2000)
-        return GamingCompanionWowCache
-    GamingCompanionWowCache := (ProcessExist("Wow.exe") || ProcessExist("WowClassic.exe")) ? true : false
-    GamingCompanionWowCheckedTick := now
-    return GamingCompanionWowCache
-}
-
-; Let workspace activation settle before requesting komorebi-native maximization.
-; Never issue window commands against the game or other applications.
-MaximizeGamingCompanion() {
-    global LastSwitchedTick, GamingCompanionPendingHwnd, GamingCompanionPendingSince, GamingCompanionHandledHwnd, GamingCompanionWinEventHook
-    try {
-        hwnd := WinExist("A")
-        if (!hwnd) {
-            GamingCompanionPendingHwnd := 0
-            GamingCompanionHandledHwnd := 0
-            return
-        }
-        ; Short-circuit before any process-table scan: skip handled windows and non-companion apps.
-        if (hwnd == GamingCompanionHandledHwnd)
-            return
-        if (!IsGamingCompanionProcess(hwnd)) {
-            GamingCompanionPendingHwnd := 0
-            GamingCompanionHandledHwnd := 0
-            return
-        }
-        if (hwnd != GamingCompanionPendingHwnd) {
-            GamingCompanionPendingHwnd := hwnd
-            GamingCompanionPendingSince := A_TickCount
-            GamingCompanionHandledHwnd := 0
-        }
-        now := A_TickCount
-        waitPending := (now >= GamingCompanionPendingSince) ? (600 - (now - GamingCompanionPendingSince)) : 0
-        waitSwitch := (LastSwitchedTick > 0 && now >= LastSwitchedTick) ? (600 - (now - LastSwitchedTick)) : 0
-        waitMs := Max(waitPending, waitSwitch)
-        if (waitMs > 0) {
-            if (GamingCompanionWinEventHook)
-                SetTimer(MaximizeGamingCompanion, -waitMs)
-            return
-        }
-        if (WinGetMinMax("ahk_id " . hwnd) != 0 || !WinActive("ahk_id " . hwnd))
-            return
-        if (!IsWowRunning())
-            return
-        GamingCompanionHandledHwnd := hwnd
-        ; Unlike WinMaximize, this keeps komorebi's own maximize state in sync.
-        exitCode := RunWait("komorebic.exe toggle-maximize",, "Hide")
-        if (exitCode != 0)
-            ShowOSD("Gaming app maximize failed; check komorebi", -2000)
-    } catch {
-        ShowOSD("Gaming app maximize unavailable", -2000)
-    }
-}
-
-OnForegroundWindowChanged(hWinEventHook, event, hwnd, idObject, idChild, idEventThread, dwmsEventTime) {
-    global GamingCompanionPendingHwnd, GamingCompanionPendingSince, GamingCompanionHandledHwnd
-    if (idObject != 0 || idChild != 0)
-        return
-    if (!hwnd) {
-        SetTimer(MaximizeGamingCompanion, 0)
-        GamingCompanionPendingHwnd := 0
-        GamingCompanionHandledHwnd := 0
-        return
-    }
-    if (hwnd == GamingCompanionHandledHwnd)
-        return
-    if (!IsGamingCompanionProcess(hwnd)) {
-        SetTimer(MaximizeGamingCompanion, 0)
-        GamingCompanionPendingHwnd := 0
-        GamingCompanionHandledHwnd := 0
-        return
-    }
-    GamingCompanionPendingHwnd := hwnd
-    GamingCompanionPendingSince := A_TickCount
-    GamingCompanionHandledHwnd := 0
-    SetTimer(MaximizeGamingCompanion, -600)
-}
-
-CleanupGamingCompanionHook(*) {
-    global GamingCompanionWinEventHook, GamingCompanionHookCallback
-    if (GamingCompanionWinEventHook) {
-        DllCall("user32\UnhookWinEvent", "Ptr", GamingCompanionWinEventHook)
-        GamingCompanionWinEventHook := 0
-    }
-    if (GamingCompanionHookCallback) {
-        CallbackFree(GamingCompanionHookCallback)
-        GamingCompanionHookCallback := 0
-    }
-}
-
-try {
-    GamingCompanionHookCallback := CallbackCreate(OnForegroundWindowChanged, "", 7)
-    ; EVENT_SYSTEM_FOREGROUND (0x0003), WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS (0x0002)
-    GamingCompanionWinEventHook := DllCall(
-        "user32\SetWinEventHook",
-        "UInt", 0x0003,
-        "UInt", 0x0003,
-        "Ptr", 0,
-        "Ptr", GamingCompanionHookCallback,
-        "UInt", 0,
-        "UInt", 0,
-        "UInt", 0x0002,
-        "Ptr"
-    )
-    if (GamingCompanionWinEventHook) {
-        OnExit(CleanupGamingCompanionHook)
-    } else {
-        CleanupGamingCompanionHook()
-        SetTimer(MaximizeGamingCompanion, 1000)
-    }
-} catch {
-    CleanupGamingCompanionHook()
-    SetTimer(MaximizeGamingCompanion, 1000)
-}
+; MaximizeGamingCompanion retired for 5120x1440 so Chrome/Discord/Spotify stay at centered 3440px or tiled instead of stretching across 5120px.
 
 CycleWorkspace(direction) {
     global CurrentWorkspaceIdx, WorkspaceNames
@@ -576,6 +443,28 @@ ToggleMonocle() {
     ShowOSD("  [Window: Monocle Toggled]  ", -900)
 }
 
+ToggleSoloWidth() {
+    Komorebic("toggle-window-based-work-area-offset")
+    ShowOSD("  [Solo Width: 3440px <-> 5120px]  ", -1100)
+}
+
+ToggleUltrawideScrolling() {
+    global CurrentWorkspaceIdx
+    static scrollingWorkspaces := Map()
+    isScrolling := scrollingWorkspaces.Get(CurrentWorkspaceIdx, false)
+    if (!isScrolling) {
+        Komorebic("change-layout scrolling")
+        Komorebic("scrolling-layout-columns 3")
+        scrollingWorkspaces[CurrentWorkspaceIdx] := true
+        ShowOSD("  [Layout: Niri Scrolling (3 Centered)]  ", -1200)
+    } else {
+        Komorebic("change-layout ultrawide-vertical-stack")
+        Komorebic("layout-ratios -c 0.5 0.25")
+        scrollingWorkspaces[CurrentWorkspaceIdx] := false
+        ShowOSD("  [Layout: Ultrawide Stack (25/50/25)]  ", -1200)
+    }
+}
+
 RetileWorkspace() {
     ShowOSD("  [Workspace: Retiled]  ", -900)
     try {
@@ -586,9 +475,149 @@ RetileWorkspace() {
                 AlignChromiumSwapchain(hwnd)
         }
     }
-    Komorebic("enforce-workspace-rules")
     Komorebic("retile")
 }
+
+; =====================================================================
+; YASB OLED Auto-Hide & 5s Glance Controller (Win + B + Top-Edge Hover)
+; YASB's built-in auto_hide hardcodes a 600ms delay that cuts off CLI
+; show-bar/toggle-bar calls; AHK owns hover reveal + 5s Win+B peek.
+; =====================================================================
+StatusBarVisible := false
+StatusBarHoldUntil := 0
+StatusBarLeaveTick := 0
+LastYasbPid := 0
+
+GetYasbcExe() {
+    static yasbcExe := FileExist(EnvGet("USERPROFILE") . "\scoop\apps\yasb\current\yasbc.exe")
+        ? '"' . EnvGet("USERPROFILE") . '\scoop\apps\yasb\current\yasbc.exe"'
+        : "yasbc.exe"
+    return yasbcExe
+}
+
+ShowStatusBar(holdMs := 0) {
+    global StatusBarVisible, StatusBarHoldUntil, StatusBarLeaveTick
+    if (!ProcessExist("yasb.exe")) {
+        EnsureCompanionDaemons()
+        return
+    }
+    if (!StatusBarVisible) {
+        RunHidden(GetYasbcExe() . " show-bar")
+        StatusBarVisible := true
+    }
+    StatusBarLeaveTick := 0
+    if (holdMs > 0) {
+        target := A_TickCount + holdMs
+        if (target > StatusBarHoldUntil)
+            StatusBarHoldUntil := target
+    }
+}
+
+HideStatusBar() {
+    global StatusBarVisible, StatusBarHoldUntil, StatusBarLeaveTick
+    StatusBarVisible := false
+    StatusBarHoldUntil := 0
+    StatusBarLeaveTick := 0
+    if (ProcessExist("yasb.exe"))
+        RunHidden(GetYasbcExe() . " hide-bar")
+}
+
+ToggleStatusBar() {
+    global StatusBarVisible
+    if (!ProcessExist("yasb.exe")) {
+        EnsureCompanionDaemons()
+        return
+    }
+    if (StatusBarVisible) {
+        HideStatusBar()
+    } else {
+        ShowStatusBar(5000)
+    }
+}
+
+IsForegroundFullscreen(monL, monT, monR, monB) {
+    try {
+        hwnd := WinExist("A")
+        if (!hwnd)
+            return false
+        cls := WinGetClass("ahk_id " . hwnd)
+        if (cls == "Progman" || cls == "WorkerW" || cls == "Shell_TrayWnd" || cls == "Shell_SecondaryTrayWnd")
+            return false
+        if (WinGetProcessName("ahk_id " . hwnd) == "yasb.exe")
+            return false
+        WinGetPos(&wx, &wy, &ww, &wh, "ahk_id " . hwnd)
+        return (wx <= monL && wy <= monT && (wx + ww) >= monR && (wy + wh) >= monB)
+    } catch {
+        return false
+    }
+}
+
+PollStatusBarHover() {
+    global StatusBarVisible, StatusBarHoldUntil, StatusBarLeaveTick, LastYasbPid
+    yasbPid := ProcessExist("yasb.exe")
+    if (!yasbPid) {
+        LastYasbPid := 0
+        StatusBarVisible := false
+        StatusBarHoldUntil := 0
+        StatusBarLeaveTick := 0
+        return
+    }
+    if (yasbPid != LastYasbPid) {
+        LastYasbPid := yasbPid
+        StatusBarVisible := true
+        StatusBarHoldUntil := A_TickCount + 2000
+        StatusBarLeaveTick := 0
+        return
+    }
+
+    pt := Buffer(8, 0)
+    if (!DllCall("user32\GetCursorPos", "Ptr", pt, "Int"))
+        return
+    mx := NumGet(pt, 0, "Int")
+    my := NumGet(pt, 4, "Int")
+
+    MonitorGet(, &monL, &monT, &monR, &monB)
+    monW := monR - monL
+    barW := (monW >= 3440) ? 3440 : monW
+    barL := monL + ((monW - barW) // 2)
+    barR := barL + barW
+
+    inTrigger := (my <= monT + 2 && my >= monT && mx >= barL && mx <= barR)
+    inSafeZone := (my <= monT + 44 && my >= monT && mx >= barL - 8 && mx <= barR + 8)
+
+    if (!StatusBarVisible) {
+        if (inTrigger && !IsForegroundFullscreen(monL, monT, monR, monB))
+            ShowStatusBar(0)
+        return
+    }
+
+    yasbFocused := false
+    try {
+        if (fgHwnd := WinExist("A"))
+            yasbFocused := (WinGetProcessName("ahk_id " . fgHwnd) == "yasb.exe")
+    }
+
+    if (inSafeZone || yasbFocused) {
+        StatusBarLeaveTick := 0
+        if (StatusBarHoldUntil > 0 && A_TickCount >= StatusBarHoldUntil)
+            StatusBarHoldUntil := 0
+        return
+    }
+
+    now := A_TickCount
+    if (StatusBarHoldUntil > 0) {
+        if (now >= StatusBarHoldUntil)
+            HideStatusBar()
+        return
+    }
+
+    if (StatusBarLeaveTick == 0) {
+        StatusBarLeaveTick := now
+    } else if ((now - StatusBarLeaveTick) >= 600) {
+        HideStatusBar()
+    }
+}
+SetTimer(PollStatusBarHover, 150)
 
 ; =====================================================================
 ; Cheatsheet HUD Modal (Catppuccin Mocha Floating Overlay)
@@ -610,51 +639,51 @@ ToggleHUD(*) {
 
     ; Header
     HUD_Gui.SetFont("s13 bold c89b4fa", "Cascadia Code")
-    HUD_Gui.Add("Text", "w700 Center", "⚡ Sovereign AI Mesh & Desktop Cheat Sheet")
+    HUD_Gui.Add("Text", "w780 Center", "⚡ Sovereign AI Mesh & Desktop Cheat Sheet")
     HUD_Gui.SetFont("s9 c6c7086", "Cascadia Code")
-    HUD_Gui.Add("Text", "w700 Center", "Press Win + < , Win + \ , or Escape to close`n")
+    HUD_Gui.Add("Text", "w780 Center", "Press Win + < , Win + \ , or Escape to close`n")
 
     ; Columns - Row 1
     HUD_Gui.SetFont("s10 bold cfab387", "Cascadia Code")
-    HUD_Gui.Add("Text", "w340 Section", "🚀 WORKSPACES & NAVIGATION")
+    HUD_Gui.Add("Text", "w380 Section", "🚀 WORKSPACES & NAVIGATION")
     HUD_Gui.SetFont("s9 cCDD6F4", "Cascadia Code")
-    HUD_Gui.Add("Text", "w340", "Win + 1..6        Switch to Desktop 1-6`nWin + Ctrl + Arr  Cycle Desktop Left/Right`nWin + Wheel       Cycle Desktop Left/Right`nWin + Shift + 1..6 Move window to Desktop`nWin + Arrows      Navigate window focus`nWin + Shift + Arr Move window direction`nWin + Shift + Ret Promote to master")
+    HUD_Gui.Add("Text", "w380", "Win + 1..4        1:web 2:code 3:gaming 4:media`nWin + Shift + 1..4 Move window freely (1-4)`nWin + Ctrl + Arr  Cycle Desktop Left/Right`nWin + Wheel       Cycle Desktop Left/Right`nWin + Arrows      Navigate window focus`nWin + Shift + Arr Move window direction`nWin + Shift + Ret Promote to Center (Master)")
 
     HUD_Gui.SetFont("s10 bold ca6e3a1", "Cascadia Code")
-    HUD_Gui.Add("Text", "ys w340", "🪟 WINDOWS & LAYOUT")
+    HUD_Gui.Add("Text", "ys w380", "🪟 WINDOWS & LAYOUT (49`" 32:9)")
     HUD_Gui.SetFont("s9 cCDD6F4", "Cascadia Code")
-    HUD_Gui.Add("Text", "w340", "Win + M / Win + F Toggle Maximize (Full)`nWin + Shift + M   Toggle Monocle mode`nWin + V           Toggle Floating window`nWin + C           Close active window`nWin + Shift + R   Retile all windows`nWin + P           Pause/Resume tiling")
+    HUD_Gui.Add("Text", "w380", "Win + Shift + F   Solo 3440px <-> Full 5120px`nWin + Shift + L   Ultrawide <-> Niri Scrolling`nWin + M / Win + F Toggle Maximize (Full)`nWin + Shift + M   Toggle Monocle mode`nWin + V / Win + C Toggle Float / Close window`nWin + Shift + R   Retile active workspace`nWin + P           Pause/Resume tiling")
 
     ; Columns - Row 2
     HUD_Gui.SetFont("s10 bold cf9e2af", "Cascadia Code")
-    HUD_Gui.Add("Text", "xs Section w340", "📐 HOW TO EXPAND & SPLIT")
+    HUD_Gui.Add("Text", "xs Section w380", "📐 32:9 PRESETS & RESIZE")
     HUD_Gui.SetFont("s9 cCDD6F4", "Cascadia Code")
-    HUD_Gui.Add("Text", "w340", "Win + Alt + Left  Expand Left (75% / 25%)`nWin + Alt + Right Expand Right (75% / 25%)`nWin + Alt + Up    Equal split (50% / 50%)`nWin + Alt + Down  Two-thirds (67% / 33%)`nMouse Drag Border Click & drag tile gap`nWin + = / -       Fine resize horizontal")
+    HUD_Gui.Add("Text", "w380", "Win + Alt + Up    Balanced (25% / 50% / 25%)`nWin + Alt + Down  Wide Center (20% / 60% / 20%)`nWin + Alt + Left  Equal Thirds (33/34/33%)`nWin + Alt + Right Dual 1440p (50% / 50%)`nWin + = / -       Fine resize horizontal`nMouse Drag Border Click & drag tile gap")
 
     HUD_Gui.SetFont("s10 bold c89b4fa", "Cascadia Code")
-    HUD_Gui.Add("Text", "ys w340", "💻 APPS & SYSTEM")
+    HUD_Gui.Add("Text", "ys w380", "💻 APPS & SYSTEM")
     HUD_Gui.SetFont("s9 cCDD6F4", "Cascadia Code")
-    HUD_Gui.Add("Text", "w340", "Win + Q           Launch Terminal (wt)`nAlt + Space       Quake Dropdown Terminal`nWin + Space       App Search (Flow)`nWin + < or \      Toggle this HUD`nWin + O           Reload Config")
+    HUD_Gui.Add("Text", "w380", "Win + Q           Launch Terminal (wt)`nAlt + Space       Quake Dropdown Terminal`nAlt + D           OLED Music Deck (4:media)`nWin + Space       App Search (Flow)`nWin + B           Peek YASB Bar (5s)`nWin + < or \      Toggle this HUD`nWin + O / Shft+O  Reload AHK / Recover WM")
 
     ; Row 3 - Middle Bottom
     HUD_Gui.SetFont("s10 bold cf38ba8", "Cascadia Code")
-    HUD_Gui.Add("Text", "xs Section w700 Center", "`n🎧 AUDIO & MIXER")
+    HUD_Gui.Add("Text", "xs Section w780 Center", "`n🎧 AUDIO & MIXER")
     HUD_Gui.SetFont("s9 cCDD6F4", "Cascadia Code")
-    HUD_Gui.Add("Text", "w700 Center", "Win + A: EarTrumpet mixer flyout    •    Win + Ctrl + A: Toggle Headphones/Speakers")
+    HUD_Gui.Add("Text", "w780 Center", "Win + A: EarTrumpet mixer flyout    •    Win + Ctrl + A: Toggle Headphones/Speakers")
 
     ; One model guide, in the same HUD as the desktop shortcuts.
     HUD_Gui.SetFont("s10 bold c89b4fa", "Cascadia Code")
-    HUD_Gui.Add("Text", "xs Section w340", "`n⚡ LOCAL & SUBSCRIPTION MODELS")
+    HUD_Gui.Add("Text", "xs Section w380", "`n⚡ LOCAL & SUBSCRIPTION MODELS")
     HUD_Gui.SetFont("s9 cCDD6F4", "Cascadia Code")
-    HUD_Gui.Add("Text", "w340", "vibe-fast          Qwen3 14B (local)`ngpt-sol-developer  Sol Medium (subscription)`ngpt-sol-architect  Sol High (subscription)`nLocal Qwen: 24,576-token context")
+    HUD_Gui.Add("Text", "w380", "vibe-fast          Qwen3 14B (local)`ngpt-sol-developer  Sol Medium (subscription)`ngpt-sol-architect  Sol High (subscription)`nLocal Qwen: 24,576-token context")
 
     HUD_Gui.SetFont("s10 bold ccba6f7", "Cascadia Code")
-    HUD_Gui.Add("Text", "ys w340", "`n🌐 CLOUD & RESEARCH MODELS")
+    HUD_Gui.Add("Text", "ys w380", "`n🌐 CLOUD & RESEARCH MODELS")
     HUD_Gui.SetFont("s9 cCDD6F4", "Cascadia Code")
-    HUD_Gui.Add("Text", "w340", "gemini-developer   Gemini Flash (OpenRouter)`ngemini-architect   Gemini Argon (OpenRouter)`nvibe-research      Sonar native web search`nResearch fallback: Tavily basic → Sol High")
+    HUD_Gui.Add("Text", "w380", "gemini-developer   Gemini Flash (OpenRouter)`ngemini-architect   Gemini Argon (OpenRouter)`nvibe-research      Sonar native web search`nResearch fallback: Tavily basic → Sol High")
 
     HUD_Gui.SetFont("s9 cA6ADC8", "Cascadia Code")
-    HUD_Gui.Add("Text", "xs w700 Center", "`nDefault: Qwen → Sol Medium → Gemini Flash → Gemini Argon`nminiwin gateway: 100.96.121.73:4000 • Mac is a client • OpenRouter cap: $15/month`nCoding: codex -p developer / codex -p architect • Research: vibe-research <topic>")
+    HUD_Gui.Add("Text", "xs w780 Center", "`nDefault: Qwen → Sol Medium → Gemini Flash → Gemini Argon`nminiwin gateway: 100.96.121.73:4000 • Mac is a client • OpenRouter cap: $15/month`nCoding: codex -p developer / codex -p architect • Research: vibe-research <topic>")
 
     HUD_Gui.OnEvent("Escape", (*) => ToggleHUD())
     HUD_Gui.Show("Center AutoSize")
@@ -667,9 +696,12 @@ $#c::Komorebic("close")
 $#v::Komorebic("toggle-float")
 $#m::ToggleMaximize()
 $#f::ToggleMaximize()
+$#+f::ToggleSoloWidth()
+$#+l::ToggleUltrawideScrolling()
 $#+m::ToggleMonocle()
 $#+r::RetileWorkspace()
 $#p::Komorebic("toggle-pause")
+$#b::ToggleStatusBar()
 
 ; Launch Terminal (Hyprland default: Super+Q)
 $#q::Run("wt.exe -w new")
@@ -734,14 +766,12 @@ ToggleQuake() {
 $!Space::ToggleQuake()
 
 ; =====================================================================
-; One-Key "OLED Music Deck" (Alt+D -> Workspace 6: Top Spotify 65% + Bottom Cava 35%)
+; One-Key "OLED Music Deck" (Alt+D -> Workspace 4: 4:media Adaptive Layout)
 ; =====================================================================
 SettleMusicDeck() {
-    Komorebic("enforce-workspace-rules")
-    Komorebic("focus-workspace 5")
-    ActivateWorkspaceWindows(5)
-    Komorebic("layout-ratios -r 0.65 0.35")
-    Komorebic("retile")
+    Komorebic("focus-workspace 3")
+    ActivateWorkspaceWindows(3)
+    RunVibeDeckSettle()
 }
 
 RunVibeDeckSettle() {
@@ -749,9 +779,8 @@ RunVibeDeckSettle() {
 }
 
 LaunchMusicDeck(*) {
-    ShowOSD("  [🎧 OLED Music Deck: Spotify 65% + Cava 35%]  ", -1800)
-    Komorebic("workspace-layout 0 5 horizontal-stack")
-    SwitchWorkspace(5)
+    ShowOSD("  [🎧 OLED Music Deck (4:media)]  ", -1800)
+    SwitchWorkspace(3)
     Sleep(100)
 
     try {
@@ -840,22 +869,19 @@ $#+Right::Komorebic("move right")
 $#+Enter::Komorebic("promote")
 
 ; =====================================================================
-; Container Resize & Split Ratios
+; Container Resize & 32:9 Layout Presets
 ; =====================================================================
-SetSplitRatio(col1, col2, desc) {
-    Komorebic("layout-ratios -c " . col1 . " " . col2)
-    ShowOSD("  [Split: " . desc . "]  ", -1000)
+SetUltrawidePreset(layoutName, ratioArgs, desc) {
+    Komorebic("change-layout " . layoutName)
+    Komorebic("layout-ratios " . ratioArgs)
+    ShowOSD("  [Layout: " . desc . "]  ", -1000)
 }
 
-; Quick split presets (Win + Alt + Arrows)
-; Win + Alt + Left:  75% / 25% (Left wide, Right narrow)
-$#!Left::SetSplitRatio("0.75", "0.25", "75% / 25%")
-; Win + Alt + Right: 25% / 75% (Left narrow, Right wide)
-$#!Right::SetSplitRatio("0.25", "0.75", "25% / 75%")
-; Win + Alt + Up:    50% / 50% (Equal split)
-$#!Up::SetSplitRatio("0.5", "0.5", "50% / 50%")
-; Win + Alt + Down:  67% / 33% (Two-thirds / One-third golden ratio)
-$#!Down::SetSplitRatio("0.67", "0.33", "67% / 33%")
+; Quick 32:9 presets (Win + Alt + Arrows)
+$#!Up::SetUltrawidePreset("ultrawide-vertical-stack", "-c 0.5 0.25", "25% / 50% / 25% (Balanced)")
+$#!Down::SetUltrawidePreset("ultrawide-vertical-stack", "-c 0.6 0.2", "20% / 60% / 20% (Wide Center)")
+$#!Left::SetUltrawidePreset("ultrawide-vertical-stack", "-c 0.34 0.33", "33% / 34% / 33% (Thirds)")
+$#!Right::SetUltrawidePreset("columns", "-c 0.5 0.5", "50% / 50% (Dual 1440p)")
 
 ; Smooth axis resizing (Win + = / -)
 $#=::Komorebic("resize-axis horizontal increase")
@@ -864,24 +890,20 @@ $#+=::Komorebic("resize-axis vertical increase")
 $#+-::Komorebic("resize-axis vertical decrease")
 
 ; =====================================================================
-; Workspaces Navigation (Workspaces 1..6)
-; 1: web, 2: code, 3: term, 4: gaming, 5: discord, 6: HiFi
+; Workspaces Navigation (Workspaces 1..4)
+; 1: web, 2: code, 3: gaming, 4: media
 ; =====================================================================
 $#1::SwitchWorkspace(0)
 $#2::SwitchWorkspace(1)
 $#3::SwitchWorkspace(2)
 $#4::SwitchWorkspace(3)
-$#5::SwitchWorkspace(4)
-$#6::SwitchWorkspace(5)
 
 $#+1::MoveToWorkspace(0)
 $#+2::MoveToWorkspace(1)
 $#+3::MoveToWorkspace(2)
 $#+4::MoveToWorkspace(3)
-$#+5::MoveToWorkspace(4)
-$#+6::MoveToWorkspace(5)
 
-; Cycle Workspaces Left / Right with Wraparound (1 <-> 6)
+; Cycle Workspaces Left / Right with Wraparound (1 <-> 4)
 ; Mouse: Win + Scroll Wheel
 $#WheelDown::CycleWorkspace(1)
 $#WheelUp::CycleWorkspace(-1)

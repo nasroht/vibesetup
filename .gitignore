@@ -44,6 +44,11 @@ htmlcov/
 *.png
 *.ico
 *.jpg
+!assets/wallpapers/
+!assets/wallpapers/**/
+!assets/wallpapers/**/*.png
+!assets/wallpapers/**/*.jpg
+!assets/wallpapers/**/*.webp
 
 scripts/Sync-GDriveToLocal.ps1
 

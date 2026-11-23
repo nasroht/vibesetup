@@ -144,6 +144,30 @@ def upscale_image_realesrgan(img: Image.Image, weights_path: str, device="cuda",
 # ---------------------------------------------------------------------------
 # Main FLUX.2 Klein Generation Routine
 # ---------------------------------------------------------------------------
+def resolve_dimensions(mode: str, ratio: str):
+    """Return (gen_width, gen_height, target_size) for FLUX.2 Klein generation."""
+    if mode == "icon":
+        return 1024, 1024, None
+    if mode == "wallpaper":
+        wallpaper_map = {
+            "16:9": (1920, 1072, None),
+            "21:9": (1792, 768, (3440, 1440)),
+            "32:9": (2048, 576, (5120, 1440)),
+        }
+        return wallpaper_map.get(ratio, (1920, 1072, None))
+    ratio_map = {
+        "1:1": (1024, 1024),
+        "16:9": (1344, 768),
+        "9:16": (768, 1344),
+        "4:3": (1152, 864),
+        "3:2": (1216, 816),
+        "21:9": (1536, 640),
+        "32:9": (2048, 576),
+    }
+    w, h = ratio_map.get(ratio, (1024, 1024))
+    return w, h, None
+
+
 def main():
     parser = argparse.ArgumentParser(description="FLUX.2 Klein Unified Generator")
     parser.add_argument("--mode", type=str, default="wallpaper", choices=["wallpaper", "icon", "edit", "generate"])
@@ -151,7 +175,7 @@ def main():
     parser.add_argument("--input", type=str, default=None, help="Input image for editing")
     parser.add_argument("--output", type=str, default="wallpaper.png", help="Target output filepath")
     parser.add_argument("--steps", type=int, default=4, help="Inference steps (distilled default is 4)")
-    parser.add_argument("--ratio", type=str, default="16:9", help="Aspect ratio (16:9, 1:1, 9:16, 4:3, 21:9)")
+    parser.add_argument("--ratio", type=str, default="16:9", help="Aspect ratio (16:9, 1:1, 9:16, 4:3, 3:2, 21:9, 32:9)")
     parser.add_argument("--seed", type=int, default=None, help="Random seed")
     parser.add_argument("--model-dir", type=str, default=r"D:\AI-Models\FLUX.2-klein-4B")
     parser.add_argument("--upscaler-path", type=str, default=r"D:\AI-Models\upscalers\RealESRGAN_x4plus.pth")
@@ -166,20 +190,7 @@ def main():
     print(f"[{time.strftime('%X')}] [flux_runner] Target output: {output_path}", flush=True)
 
     # Resolve dimensions based on ratio / mode
-    if args.mode == "icon":
-        width, height = 1024, 1024
-    elif args.mode == "wallpaper":
-        width, height = 1920, 1072 # 1072 is divisible by 16
-    else:
-        ratio_map = {
-            "1:1": (1024, 1024),
-            "16:9": (1344, 768),
-            "9:16": (768, 1344),
-            "4:3": (1152, 864),
-            "3:2": (1216, 816),
-            "21:9": (1536, 640)
-        }
-        width, height = ratio_map.get(args.ratio, (1024, 1024))
+    width, height, target_size = resolve_dimensions(args.mode, args.ratio)
 
     # Import diffusers pipeline
     from diffusers import Flux2KleinPipeline
@@ -238,6 +249,11 @@ def main():
         else:
             print(f"[{time.strftime('%X')}] Upscaler model not found at {args.upscaler_path}, saving native resolution.", flush=True)
         
+        if target_size is not None and (image.width, image.height) != target_size:
+            lanczos = getattr(Image, "Resampling", Image).LANCZOS
+            print(f"[{time.strftime('%X')}] [flux_runner] Resizing wallpaper {image.width}x{image.height} -> {target_size[0]}x{target_size[1]} (LANCZOS)...", flush=True)
+            image = image.resize(target_size, lanczos)
+
         image.save(output_path, quality=95)
         print(f"[{time.strftime('%X')}] [SUCCESS] Wallpaper saved: {output_path} ({image.width}x{image.height})", flush=True)
 

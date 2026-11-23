@@ -101,6 +101,15 @@
     margin: 0 2px;
 }
 
+/* Mouse Battery */
+.mouse-battery-widget {
+    color: #79a698;
+    background-color: transparent;
+    border-radius: 6px;
+    padding: 3px 8px;
+    margin: 0 2px;
+}
+
 /* Clock */
 .clock-widget {
     color: #848cb5;

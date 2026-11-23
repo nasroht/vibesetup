@@ -52,6 +52,12 @@ class KomorebiAhkTests(unittest.TestCase):
             else:
                 self.assertTrue(ws["apply_window_based_work_area_offset"])
 
+        floating_ids = {entry["id"] for entry in cfg["floating_applications"]}
+        for launcher_id in ("steam.exe", "steamwebhelper.exe", "SDL_app", "Battle.net.exe"):
+            self.assertNotIn(launcher_id, floating_ids)
+        for game_id in ("wow.exe", "WowClassic.exe"):
+            self.assertIn(game_id, floating_ids)
+
     def test_komorebi_ahk_ultrawide_workspaces_hotkeys_and_hud(self):
         text = AHK_PATH.read_text(encoding="utf-8")
         self.assertIn('WorkspaceNames := ["1:web", "2:code", "3:gaming", "4:media"]', text)
@@ -75,6 +81,34 @@ class KomorebiAhkTests(unittest.TestCase):
         self.assertIn("show-bar", text)
         self.assertIn("hide-bar", text)
         self.assertIn("SetTimer(PollStatusBarHover, 150)", text)
+
+        move_ws_match = re.search(
+            r"MoveToWorkspace\(idx\)\s*\{(?P<body>.*?)^\}",
+            text,
+            flags=re.MULTILINE | re.DOTALL,
+        )
+        self.assertIsNotNone(move_ws_match, "MoveToWorkspace function not found")
+        move_ws_body = move_ws_match.group("body")
+        self.assertIn("IsWindowFloatingInKomorebi(fgHwnd)", move_ws_body)
+        self.assertIn('KomorebicWait("toggle-float")', move_ws_body)
+        self.assertIn('Komorebic("move-to-workspace " . idx)', move_ws_body)
+        self.assertIn("CurrentWorkspaceIdx := idx", move_ws_body)
+
+        capture_match = re.search(
+            r"RunCommandCapture\(cmdLine\)\s*\{(?P<body>.*?)^\}",
+            text,
+            flags=re.MULTILINE | re.DOTALL,
+        )
+        self.assertIsNotNone(capture_match, "RunCommandCapture function not found")
+        self.assertIn("0x08000000", capture_match.group("body"))
+
+        float_detect_match = re.search(
+            r"IsWindowFloatingInKomorebi\(hwnd\)\s*\{(?P<body>.*?)^\}",
+            text,
+            flags=re.MULTILINE | re.DOTALL,
+        )
+        self.assertIsNotNone(float_detect_match, "IsWindowFloatingInKomorebi function not found")
+        self.assertIn('"floating_windows"', float_detect_match.group("body"))
 
         for preset_binding in (
             '$#!Up::SetUltrawidePreset("ultrawide-vertical-stack", "-c 0.5 0.25"',
@@ -119,11 +153,15 @@ class KomorebiAhkTests(unittest.TestCase):
         self.assertRegex(yasb, r"(?m)^\s+auto_hide:\s*false\s*$")
         self.assertRegex(yasb, r'(?m)^\s+border_color:\s*"None"\s*$')
         self.assertRegex(yasb, r'(?m)^\s+type:\s*"fade"\s*$')
+        self.assertIn("mouse_battery", yasb)
+        self.assertIn('type: "yasb.custom.CustomWidget"', yasb)
+        self.assertIn("vibe-mouse-battery.exe", yasb)
 
         css = YASB_CSS_PATH.read_text(encoding="utf-8")
         bar_match = re.search(r"\.yasb-bar\s*\{(?P<body>.*?)\}", css, flags=re.DOTALL)
         self.assertIsNotNone(bar_match, ".yasb-bar rule not found")
         self.assertIn("border: none;", bar_match.group("body"))
+        self.assertIn(".mouse-battery-widget", css)
         active_ws_match = re.search(r"\.ws-btn\.active\s*\{(?P<body>.*?)\}", css, flags=re.DOTALL)
         self.assertIsNotNone(active_ws_match, ".ws-btn.active rule not found")
         self.assertNotIn("background-color: #89b4fa;", active_ws_match.group("body"))

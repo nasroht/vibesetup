@@ -33,7 +33,7 @@ bars:
     widgets:
       left: ["komorebi_workspaces", "komorebi_layout"]
       center: ["active_window"]
-      right: ["gpu", "cpu", "memory", "volume", "clock"]
+      right: ["gpu", "cpu", "memory", "volume", "mouse_battery", "clock"]
 
 widgets:
   komorebi_workspaces:
@@ -92,6 +92,24 @@ widgets:
     options:
       label: "󰕾 {level}%"
       label_alt: "󰕾 {level}%"
+
+  mouse_battery:
+    type: "yasb.custom.CustomWidget"
+    options:
+      label: "{data[icon]} {data[text]}"
+      label_alt: "{data[icon]} {data[detail]}"
+      class_name: "mouse-battery-widget"
+      tooltip: true
+      tooltip_label: "{data[device]}\n{data[detail]}"
+      exec_options:
+        run_cmd: "C:/Scripts/vibe-mouse-battery.exe --hide-when-absent"
+        run_interval: 60000
+        return_format: "json"
+        hide_empty: true
+        use_shell: false
+      callbacks:
+        on_left: "toggle_label"
+        on_right: "do_nothing"
 
   clock:
     type: "yasb.clock.ClockWidget"

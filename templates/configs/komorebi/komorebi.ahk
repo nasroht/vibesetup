@@ -428,8 +428,110 @@ CycleWorkspace(direction) {
     SwitchWorkspace(CurrentWorkspaceIdx)
 }
 
+KomorebicWait(args) {
+    static exePath := FileExist("C:\Program Files\komorebi\bin\komorebic.exe")
+        ? '"C:\Program Files\komorebi\bin\komorebic.exe"'
+        : "komorebic.exe"
+    if (!ProcessExist("komorebi.exe"))
+        EnsureKomorebiRunning(false)
+    try {
+        return RunWait(exePath . " " . args,, "Hide")
+    } catch {
+        return -1
+    }
+}
+
+RunCommandCapture(cmdLine) {
+    sa := Buffer(24, 0)
+    NumPut("UInt", 24, sa, 0)
+    NumPut("Int", 1, sa, 16) ; bInheritHandle = TRUE
+    hRead := 0, hWrite := 0
+    if (!DllCall("kernel32\CreatePipe", "Ptr*", &hRead, "Ptr*", &hWrite, "Ptr", sa, "UInt", 0, "Int"))
+        return ""
+
+    hProc := 0, hThread := 0
+    output := ""
+    try {
+        DllCall("kernel32\SetHandleInformation", "Ptr", hRead, "UInt", 1, "UInt", 0)
+
+        si := Buffer(104, 0)
+        NumPut("UInt", 104, si, 0)
+        NumPut("UInt", 0x00000101, si, 60) ; STARTF_USESHOWWINDOW | STARTF_USESTDHANDLES
+        NumPut("UShort", 0, si, 64)        ; SW_HIDE
+        NumPut("Ptr", hWrite, si, 88)      ; hStdOutput
+        NumPut("Ptr", hWrite, si, 96)      ; hStdError
+
+        pi := Buffer(24, 0)
+        cmdBuf := Buffer((StrLen(cmdLine) + 1) * 2, 0)
+        StrPut(cmdLine, cmdBuf, "UTF-16")
+
+        ok := DllCall("kernel32\CreateProcessW",
+            "Ptr", 0,
+            "Ptr", cmdBuf,
+            "Ptr", 0,
+            "Ptr", 0,
+            "Int", 1,           ; bInheritHandles = TRUE
+            "UInt", 0x08000000, ; CREATE_NO_WINDOW
+            "Ptr", 0,
+            "Ptr", 0,
+            "Ptr", si,
+            "Ptr", pi,
+            "Int")
+
+        DllCall("kernel32\CloseHandle", "Ptr", hWrite)
+        hWrite := 0
+        if (!ok)
+            return ""
+
+        hProc := NumGet(pi, 0, "Ptr")
+        hThread := NumGet(pi, 8, "Ptr")
+
+        chunk := Buffer(65536, 0)
+        bytesRead := 0
+        while (DllCall("kernel32\ReadFile", "Ptr", hRead, "Ptr", chunk, "UInt", 65536, "UInt*", &bytesRead, "Ptr", 0, "Int") && bytesRead > 0) {
+            output .= StrGet(chunk, bytesRead, "UTF-8")
+        }
+        DllCall("kernel32\WaitForSingleObject", "Ptr", hProc, "UInt", 1000)
+    } finally {
+        if (hWrite)
+            DllCall("kernel32\CloseHandle", "Ptr", hWrite)
+        if (hRead)
+            DllCall("kernel32\CloseHandle", "Ptr", hRead)
+        if (hThread)
+            DllCall("kernel32\CloseHandle", "Ptr", hThread)
+        if (hProc)
+            DllCall("kernel32\CloseHandle", "Ptr", hProc)
+    }
+    return output
+}
+
+IsWindowFloatingInKomorebi(hwnd) {
+    static exePath := FileExist("C:\Program Files\komorebi\bin\komorebic.exe")
+        ? '"C:\Program Files\komorebi\bin\komorebic.exe"'
+        : "komorebic.exe"
+    if (!hwnd || !ProcessExist("komorebi.exe"))
+        return false
+    stateJson := RunCommandCapture(exePath . " state")
+    if (stateJson == "")
+        return false
+    pos := 1
+    while (found := RegExMatch(stateJson, 's)"floating_windows"\s*:\s*\{\s*"elements"\s*:\s*\[(.*?)\]\s*,\s*"focused"', &m, pos)) {
+        if (RegExMatch(m[1], '"hwnd"\s*:\s*' . hwnd . '(?!\d)'))
+            return true
+        pos := found + StrLen(m[0])
+    }
+    return false
+}
+
 MoveToWorkspace(idx) {
+    global CurrentWorkspaceIdx
+    fgHwnd := WinExist("A")
+    if (fgHwnd && IsWindowFloatingInKomorebi(fgHwnd)) {
+        KomorebicWait("toggle-float")
+        Sleep(40)
+    }
     Komorebic("move-to-workspace " . idx)
+    CurrentWorkspaceIdx := idx
     ShowWorkspaceOSD(idx + 1)
 }
 

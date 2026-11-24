@@ -190,26 +190,6 @@
     },
     {
       "kind": "Exe",
-      "id": "Battle.net.exe",
-      "matching_strategy": "Equals"
-    },
-    {
-      "kind": "Exe",
-      "id": "steam.exe",
-      "matching_strategy": "Equals"
-    },
-    {
-      "kind": "Exe",
-      "id": "steamwebhelper.exe",
-      "matching_strategy": "Equals"
-    },
-    {
-      "kind": "Class",
-      "id": "SDL_app",
-      "matching_strategy": "Equals"
-    },
-    {
-      "kind": "Exe",
       "id": "wow.exe",
       "matching_strategy": "Equals"
     },

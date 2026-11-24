@@ -44,6 +44,13 @@ If Err.Number <> 0 Or fgTimeout <> 0 Then
 End If
 On Error GoTo 0
 
+' 1b. Self-heal HKCU keyboard layout, hotkeys, and accessibility flags on logon.
+keyboardGuard = "C:\Scripts\fix-keyboard-and-accessibility.ps1"
+If fso.FileExists(keyboardGuard) Then
+    WshShell.Run "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File """ & keyboardGuard & """ -UserOnly -Quiet", 0, False
+    LogStartup "Requested HKCU keyboard layout self-heal"
+End If
+
 ' 2. Start AutoHotkey v2 keybinding daemon unconditionally first (also sets live Win32 SPI_SETFOREGROUNDLOCKTIMEOUT=0
 ' and keeps Win+Shift+O / Win+< shortcuts available even while Komorebi is still initializing).
 ahkLaunched = False

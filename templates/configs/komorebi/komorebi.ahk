@@ -749,7 +749,7 @@ ToggleHUD(*) {
     HUD_Gui.SetFont("s10 bold cfab387", "Cascadia Code")
     HUD_Gui.Add("Text", "w380 Section", "🚀 WORKSPACES & NAVIGATION")
     HUD_Gui.SetFont("s9 cCDD6F4", "Cascadia Code")
-    HUD_Gui.Add("Text", "w380", "Win + 1..4        1:web 2:code 3:gaming 4:media`nWin + Shift + 1..4 Move window freely (1-4)`nWin + Ctrl + Arr  Cycle Desktop Left/Right`nWin + Wheel       Cycle Desktop Left/Right`nWin + Arrows      Navigate window focus`nWin + Shift + Arr Move window direction`nWin + Shift + Ret Promote to Center (Master)")
+    HUD_Gui.Add("Text", "w380", "Win + 1..4        1:web 2:code 3:gaming 4:media`nWin + Shift + 1..4 Move window freely (1-4)`nWin + Ctrl + Arr  Cycle Desktop Left/Right`nWin + Wheel       Cycle Desktop Left/Right`nWin + Arrows      Navigate window focus`nWin + Shift + Arr Move window direction`nWin + Shift + Ret Swap with Center (Master)")
 
     HUD_Gui.SetFont("s10 bold ca6e3a1", "Cascadia Code")
     HUD_Gui.Add("Text", "ys w380", "🪟 WINDOWS & LAYOUT (49`" 32:9)")
@@ -968,7 +968,7 @@ $#+Left::Komorebic("move left")
 $#+Down::Komorebic("move down")
 $#+Up::Komorebic("move up")
 $#+Right::Komorebic("move right")
-$#+Enter::Komorebic("promote")
+$#+Enter::Komorebic("promote-swap")
 
 ; =====================================================================
 ; Container Resize & 32:9 Layout Presets

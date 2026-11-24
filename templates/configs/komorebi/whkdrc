@@ -54,7 +54,7 @@ win + shift + left      : komorebic move left
 win + shift + down      : komorebic move down
 win + shift + up        : komorebic move up
 win + shift + right     : komorebic move right
-win + shift + return    : komorebic promote
+win + shift + return    : komorebic promote-swap
 
 # Resize active container
 win + oem_plus          : komorebic resize-axis horizontal increase

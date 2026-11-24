@@ -45,6 +45,24 @@ class KomorebiAhkTests(unittest.TestCase):
         for ws in workspaces:
             self.assertNotIn("workspace_rules", ws)
             self.assertEqual(ws["layout"], "UltrawideVerticalStack")
+            if ws["name"] in ("web", "code"):
+                self.assertEqual(
+                    ws["work_area_offset_rules"],
+                    {
+                        "2": {"left": 0, "top": 0, "right": 1276, "bottom": 0},
+                        "3": {"left": 0, "top": 0, "right": 0, "bottom": 0},
+                    },
+                )
+                self.assertEqual(
+                    ws["layout_options_rules"],
+                    {
+                        "2": {"column_ratios": [0.6667, 0.25]},
+                        "3": {"column_ratios": [0.5, 0.25]},
+                    },
+                )
+            else:
+                self.assertNotIn("work_area_offset_rules", ws)
+                self.assertNotIn("layout_options_rules", ws)
             if ws["name"] == "gaming":
                 self.assertFalse(ws["tile"])
                 self.assertTrue(ws["float_override"])
@@ -64,6 +82,8 @@ class KomorebiAhkTests(unittest.TestCase):
         self.assertIn("$#+f::ToggleSoloWidth()", text)
         self.assertIn("$#+l::ToggleUltrawideScrolling()", text)
         self.assertIn("$#b::ToggleStatusBar()", text)
+        self.assertIn('$#+Enter::Komorebic("promote-swap")', text)
+        self.assertNotIn('$#+Enter::Komorebic("promote")', text)
         self.assertNotRegex(text, r"(?m)^\$#\+s::")
 
         toggle_bar_match = re.search(
@@ -138,6 +158,7 @@ class KomorebiAhkTests(unittest.TestCase):
         self.assertIn("Win + Shift + L", hud_body)
         self.assertIn("Win + B", hud_body)
         self.assertIn("Peek YASB Bar (5s)", hud_body)
+        self.assertIn("Swap with Center (Master)", hud_body)
 
     def test_vibe_deck_and_yasb_ultrawide_config(self):
         deck = VIBE_DECK_PATH.read_text(encoding="utf-8")

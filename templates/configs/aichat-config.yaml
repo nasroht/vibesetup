@@ -10,8 +10,13 @@ clients:
     name: litellm
     api_base: http://100.96.121.73:4000/v1
     models:
+      - name: vibe-local
+        max_input_tokens: 24576
       - name: vibe-fast
         max_input_tokens: 24576
+      - name: vibe-coding
+      - name: vibe-review
+      - name: vibe-reasoning
       - name: vibe-research
       - name: subs-gpt-developer
       - name: subs-gpt-architect

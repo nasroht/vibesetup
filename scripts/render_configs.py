@@ -119,7 +119,21 @@ def render_continue_config(nodes):
 version: 1.0.0
 schema: v1
 models:
-  - name: vibe-fast (RTX 5080 14B -> Sol Medium -> Gemini)
+  - name: vibe-local (RTX 5080 14B -> Gemini Flash -> Sol)
+    provider: openai
+    model: vibe-local
+    apiBase: http://{gateway_ip}:4000/v1
+    apiKey: ${{{{ secrets.LITELLM_API_KEY }}}}
+    roles:
+      - chat
+      - edit
+      - apply
+      - autocomplete
+      - summarize
+    defaultCompletionOptions:
+      contextLength: {fast_ctx}
+      temperature: 0.2
+  - name: vibe-fast (GPT-6 Luna via OpenRouter -> Gemini Flash -> Sol)
     provider: openai
     model: vibe-fast
     apiBase: http://{gateway_ip}:4000/v1
@@ -133,6 +147,32 @@ models:
     defaultCompletionOptions:
       contextLength: {fast_ctx}
       temperature: 0.2
+  - name: vibe-coding (GPT-6.2 Sol Medium via OpenRouter Credits)
+    provider: openai
+    model: vibe-coding
+    apiBase: http://{gateway_ip}:4000/v1
+    apiKey: ${{{{ secrets.LITELLM_API_KEY }}}}
+    roles:
+      - chat
+      - edit
+      - apply
+  - name: vibe-review (GPT-6.2 Sol High via OpenRouter Credits)
+    provider: openai
+    model: vibe-review
+    apiBase: http://{gateway_ip}:4000/v1
+    apiKey: ${{{{ secrets.LITELLM_API_KEY }}}}
+    roles:
+      - chat
+      - edit
+      - apply
+  - name: vibe-reasoning (GPT-6.2 Astra Medium via OpenRouter Credits)
+    provider: openai
+    model: vibe-reasoning
+    apiBase: http://{gateway_ip}:4000/v1
+    apiKey: ${{{{ secrets.LITELLM_API_KEY }}}}
+    roles:
+      - chat
+      - edit
   - name: vibe-research (Sonar web research)
     provider: openai
     model: vibe-research
@@ -140,7 +180,7 @@ models:
     apiKey: ${{{{ secrets.LITELLM_API_KEY }}}}
     roles:
       - chat
-  - name: subs-gpt-developer (GPT-6.1 Sol Medium via ChatGPT Sub)
+  - name: subs-gpt-developer (GPT-6.2 Sol Medium - OpenRouter Credits)
     provider: openai
     model: subs-gpt-developer
     apiBase: http://{gateway_ip}:4000/v1
@@ -149,7 +189,7 @@ models:
       - chat
       - edit
       - apply
-  - name: subs-gpt-architect (GPT-6.1 Sol High via ChatGPT Sub)
+  - name: subs-gpt-architect (GPT-6.2 Sol High - OpenRouter Credits)
     provider: openai
     model: subs-gpt-architect
     apiBase: http://{gateway_ip}:4000/v1
@@ -158,7 +198,7 @@ models:
       - chat
       - edit
       - apply
-  - name: subs-gpt-specialist (GPT-6 Astra Medium - Specialist)
+  - name: subs-gpt-specialist (GPT-6.2 Astra Medium - OpenRouter Credits)
     provider: openai
     model: subs-gpt-specialist
     apiBase: http://{gateway_ip}:4000/v1
@@ -188,7 +228,7 @@ models:
       - apply
     defaultCompletionOptions:
       contextLength: 1000000
-  - name: gpt-sol-developer (GPT-6.1 Sol Medium via ChatGPT Sub)
+  - name: gpt-sol-developer (GPT-6.2 Sol Medium - OpenRouter Credits)
     provider: openai
     model: gpt-sol-developer
     apiBase: http://{gateway_ip}:4000/v1
@@ -197,7 +237,7 @@ models:
       - chat
       - edit
       - apply
-  - name: gpt-sol-architect (GPT-6.1 Sol High via ChatGPT Sub)
+  - name: gpt-sol-architect (GPT-6.2 Sol High - OpenRouter Credits)
     provider: openai
     model: gpt-sol-architect
     apiBase: http://{gateway_ip}:4000/v1
@@ -206,7 +246,7 @@ models:
       - chat
       - edit
       - apply
-  - name: gpt-astra-specialist (GPT-6 Astra Medium - Specialist)
+  - name: gpt-astra-specialist (GPT-6.2 Astra Medium - OpenRouter Credits)
     provider: openai
     model: gpt-astra-specialist
     apiBase: http://{gateway_ip}:4000/v1
@@ -298,18 +338,34 @@ def render_opencode_config(nodes):
                     "timeout": 600000
                 },
                 "models": {
-                    "vibe-fast": {
-                        "name": "vibe-fast (Win 14B -> Sol Medium -> Gemini)",
+                    "vibe-local": {
+                        "name": "vibe-local (Win 14B -> Gemini Flash -> Sol)",
                         "limit": {"context": fast_ctx, "output": 4096}
                     },
+                    "vibe-fast": {
+                        "name": "vibe-fast (GPT-6 Luna via OpenRouter -> Gemini Flash -> Sol)",
+                        "limit": {"context": fast_ctx, "output": 4096}
+                    },
+                    "vibe-coding": {
+                        "name": "vibe-coding (GPT-6.2 Sol Medium - OpenRouter)",
+                        "limit": {"context": 1000000, "output": 16384}
+                    },
+                    "vibe-review": {
+                        "name": "vibe-review (GPT-6.2 Sol High - OpenRouter)",
+                        "limit": {"context": 1000000, "output": 16384}
+                    },
+                    "vibe-reasoning": {
+                        "name": "vibe-reasoning (GPT-6.2 Astra Medium - OpenRouter)",
+                        "limit": {"context": 1000000, "output": 16384}
+                    },
                     "subs-gpt-developer": {
-                        "name": "subs-gpt-developer (GPT-6.1 Sol Medium - ChatGPT Sub)"
+                        "name": "subs-gpt-developer (GPT-6.2 Sol Medium - OpenRouter)"
                     },
                     "subs-gpt-architect": {
-                        "name": "subs-gpt-architect (GPT-6.1 Sol High - ChatGPT Sub)"
+                        "name": "subs-gpt-architect (GPT-6.2 Sol High - OpenRouter)"
                     },
                     "subs-gpt-specialist": {
-                        "name": "subs-gpt-specialist (GPT-6 Astra Medium - Specialist)"
+                        "name": "subs-gpt-specialist (GPT-6.2 Astra Medium - OpenRouter)"
                     },
                     "cred-gemini-developer": {
                         "name": "cred-gemini-developer (Gemini 3.8 Flash - OpenRouter)"
@@ -392,8 +448,13 @@ clients:
     name: litellm
     api_base: http://{gateway_ip}:4000/v1
     models:
+      - name: vibe-local
+        max_input_tokens: {fast_ctx}
       - name: vibe-fast
         max_input_tokens: {fast_ctx}
+      - name: vibe-coding
+      - name: vibe-review
+      - name: vibe-reasoning
       - name: vibe-research
       - name: subs-gpt-developer
       - name: subs-gpt-architect
@@ -425,6 +486,7 @@ def render_mods_config(nodes):
     """Renders mods.yml configured for LiteLLM gateway with 1M character overflow safety net."""
     gateway_node = nodes["miniwin"]
     gateway_ip = gateway_node["tailscale_ip"]
+    fast_ctx = nodes.get("miniwin", {}).get("models", {}).get("primary", {}).get("context_length", 24576)
 
     content = f"""# ==============================================================================
 # Charm Mods Sovereign Mesh Configuration
@@ -439,9 +501,18 @@ apis:
     base-url: http://{gateway_ip}:4000/v1
     api-key-cmd: vibe-gateway-key
     models:
+      vibe-local:
+        aliases: ["local", "14b"]
+        max-input-chars: {fast_ctx * 4}
       vibe-fast:
         aliases: ["fast", "gpt-4o"]
         max-input-chars: 4000000
+      vibe-coding:
+        aliases: ["coding"]
+      vibe-review:
+        aliases: ["review"]
+      vibe-reasoning:
+        aliases: ["reasoning"]
       vibe-research:
         aliases: ["research"]
       subs-gpt-developer:

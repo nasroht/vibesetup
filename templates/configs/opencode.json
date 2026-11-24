@@ -18,21 +18,49 @@
         "timeout": 600000
       },
       "models": {
-        "vibe-fast": {
-          "name": "vibe-fast (Win 14B -> Sol Medium -> Gemini)",
+        "vibe-local": {
+          "name": "vibe-local (Win 14B -> Gemini Flash -> Sol)",
           "limit": {
             "context": 24576,
             "output": 4096
           }
         },
+        "vibe-fast": {
+          "name": "vibe-fast (GPT-6 Luna via OpenRouter -> Gemini Flash -> Sol)",
+          "limit": {
+            "context": 24576,
+            "output": 4096
+          }
+        },
+        "vibe-coding": {
+          "name": "vibe-coding (GPT-6.2 Sol Medium - OpenRouter)",
+          "limit": {
+            "context": 1000000,
+            "output": 16384
+          }
+        },
+        "vibe-review": {
+          "name": "vibe-review (GPT-6.2 Sol High - OpenRouter)",
+          "limit": {
+            "context": 1000000,
+            "output": 16384
+          }
+        },
+        "vibe-reasoning": {
+          "name": "vibe-reasoning (GPT-6.2 Astra Medium - OpenRouter)",
+          "limit": {
+            "context": 1000000,
+            "output": 16384
+          }
+        },
         "subs-gpt-developer": {
-          "name": "subs-gpt-developer (GPT-6.1 Sol Medium - ChatGPT Sub)"
+          "name": "subs-gpt-developer (GPT-6.2 Sol Medium - OpenRouter)"
         },
         "subs-gpt-architect": {
-          "name": "subs-gpt-architect (GPT-6.1 Sol High - ChatGPT Sub)"
+          "name": "subs-gpt-architect (GPT-6.2 Sol High - OpenRouter)"
         },
         "subs-gpt-specialist": {
-          "name": "subs-gpt-specialist (GPT-6 Astra Medium - Specialist)"
+          "name": "subs-gpt-specialist (GPT-6.2 Astra Medium - OpenRouter)"
         },
         "cred-gemini-developer": {
           "name": "cred-gemini-developer (Gemini 3.8 Flash - OpenRouter)"

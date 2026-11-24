@@ -16,6 +16,22 @@ if not API_KEY or API_KEY == "litellm-local":
         with open(_gateway_key_path, encoding="utf-8") as _gateway_key_file:
             API_KEY = _gateway_key_file.read().strip()
 
+SUPPORTED_MODELS = (
+    "vibe-local",
+    "vibe-fast",
+    "vibe-coding",
+    "vibe-review",
+    "vibe-reasoning",
+    "vibe-research",
+    "gpt-sol-developer",
+    "gpt-sol-architect",
+    "gpt-astra-specialist",
+    "gemini-developer",
+    "gemini-architect",
+    "cloud-gemini-flash",
+    "cloud-gemini-argon",
+)
+
 FUNCTION_CALL_SCHEMA = {
     "type": "object",
     "properties": {
@@ -29,7 +45,7 @@ HISTORY_SCHEMA = {
     "type": "object",
     "properties": {
         "model": {
-            "type": "string", "enum": ["vibe-fast", "vibe-research", "gpt-sol-developer", "gpt-sol-architect", "gpt-astra-specialist", "gemini-developer", "gemini-architect", "cloud-gemini-flash", "cloud-gemini-argon"],
+            "type": "string", "enum": list(SUPPORTED_MODELS),
             "default": "vibe-fast"
         },
         "messages": {
@@ -102,7 +118,7 @@ HISTORY_SCHEMA = {
 TOOLS = [
     {
         "name": "litellm_ask",
-        "description": "Stateless text delegation to LiteLLM with request-specific routing evidence. Supports the shared local, subscription and Gemini aliases. Does not forward native tool definitions, tool feedback or conversation history. Existing gateway/provider fallback policies apply.",
+        "description": "Stateless text delegation to LiteLLM with request-specific routing evidence. Supports local (vibe-local), specialist (vibe-fast, vibe-coding, vibe-review, vibe-reasoning, vibe-research), and compatibility aliases. Does not forward native tool definitions, tool feedback or conversation history. Existing gateway/provider fallback policies apply.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -112,7 +128,7 @@ TOOLS = [
                 },
                 "model": {
                     "type": "string",
-                    "enum": ["vibe-fast", "vibe-research", "gpt-sol-developer", "gpt-sol-architect", "gpt-astra-specialist", "gemini-developer", "gemini-architect", "cloud-gemini-flash", "cloud-gemini-argon"],
+                    "enum": list(SUPPORTED_MODELS),
                     "default": "vibe-fast",
                     "description": "Which virtual model tier on LiteLLM to route to."
                 },
@@ -278,9 +294,6 @@ def call_tavily_search(query: str, search_depth: str = "basic", max_results: int
             content = item.get("content", "").strip()
             lines.append(f"{idx}. [{title}]({url})\n   {content}")
         return "\n\n".join(lines)
-
-
-SUPPORTED_MODELS = ("vibe-fast", "vibe-research", "gpt-sol-developer", "gpt-sol-architect", "gpt-astra-specialist", "gemini-developer", "gemini-architect", "cloud-gemini-flash", "cloud-gemini-argon")
 
 
 # Temporary Python compatibility adapter: verification logic lives in the Go

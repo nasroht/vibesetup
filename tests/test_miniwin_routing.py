@@ -13,6 +13,7 @@ spec = importlib.util.spec_from_file_location("routing_renderer", ROOT / "script
 renderer = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(renderer)
 PRIMARY = {"vibe-fast", "vibe-research", "gpt-sol-developer", "gpt-sol-architect", "gemini-developer", "gemini-architect"}
+SPECIALISTS = {"vibe-local", "vibe-coding", "vibe-review", "vibe-reasoning"}
 PREFIXED = {"subs-gpt-developer", "subs-gpt-architect", "subs-gpt-specialist", "cred-gemini-developer", "cred-gemini-architect"}
 
 
@@ -21,8 +22,10 @@ class MiniwinMigration(unittest.TestCase):
         source = (ROOT / "config/gateway/litellm-config-miniwin.yaml").read_text()
         models = set(re.findall(r"model_name: ([\w-]+)", source))
         self.assertTrue(PRIMARY <= models)
+        self.assertTrue(SPECIALISTS <= models)
         self.assertTrue(PREFIXED <= models)
         self.assertNotIn("vibe-deep", models)
+        self.assertNotIn("chatgpt/", source)
         self.assertIn("model: openrouter/perplexity/sonar", source)
         self.assertIn("api_key: os.environ/OPENROUTER_API_KEY", source)
         for relative in ("templates/configs/litellm-config-miniwin.yaml", "templates/configs/litellm-config.yaml", "config/gateway/litellm-config.yaml", "adapters/apps/litellm/litellm-config.yaml"):
@@ -44,19 +47,23 @@ class MiniwinMigration(unittest.TestCase):
             self.assertEqual(oc["provider"]["litellm"]["options"]["baseURL"], endpoint)
             self.assertEqual(oc["model"], "litellm/vibe-fast")
             self.assertTrue((PRIMARY - {"vibe-research"}) <= oc["provider"]["litellm"]["models"].keys())
+            self.assertTrue(SPECIALISTS <= oc["provider"]["litellm"]["models"].keys())
             self.assertTrue(PREFIXED <= oc["provider"]["litellm"]["models"].keys())
             self.assertNotIn("vibe-research", oc["provider"]["litellm"]["models"])
             cont = (configs / "continue-config.yaml").read_text()
             self.assertTrue(PRIMARY <= set(re.findall(r"model: ([\w-]+)", cont)))
+            self.assertTrue(SPECIALISTS <= set(re.findall(r"model: ([\w-]+)", cont)))
             self.assertTrue(PREFIXED <= set(re.findall(r"model: ([\w-]+)", cont)))
             self.assertEqual(set(re.findall(r"apiBase: (\S+)", cont)), {endpoint})
             ai = (configs / "aichat-config.yaml").read_text()
             self.assertIn("api_base: " + endpoint, ai)
             self.assertTrue(PRIMARY <= set(re.findall(r"name: ([\w-]+)", ai)))
+            self.assertTrue(SPECIALISTS <= set(re.findall(r"name: ([\w-]+)", ai)))
             self.assertTrue(PREFIXED <= set(re.findall(r"name: ([\w-]+)", ai)))
             mods = (configs / "mods.yml").read_text()
             self.assertIn("base-url: " + endpoint, mods)
             self.assertTrue(PRIMARY <= set(re.findall(r"^      ([\w-]+):", mods, re.M)))
+            self.assertTrue(SPECIALISTS <= set(re.findall(r"^      ([\w-]+):", mods, re.M)))
             self.assertTrue(PREFIXED <= set(re.findall(r"^      ([\w-]+):", mods, re.M)))
 
     def test_drift_check_does_not_regenerate_files(self):

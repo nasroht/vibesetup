@@ -4,8 +4,8 @@
 # ==============================================================================
 
 model_list:
-  # Tier 1: Local Silicon (vibe-) - Ultra-fast 14B on local RTX 5080 ($0 metered)
-  - model_name: vibe-fast
+  # Tier 1: Local Silicon (vibe-local) - 14B on local RTX 5080 ($0 metered)
+  - model_name: vibe-local
     litellm_params:
       model: openai/qwen3-14b
       api_base: "http://127.0.0.1:1234/v1"
@@ -15,7 +15,50 @@ model_list:
       max_retries: 0
       max_input_tokens: 24576
       extra_body:
-        reasoning_effort: none  # Qwen3: disable thinking for low-latency vibe-fast
+        reasoning_effort: none  # Qwen3: disable thinking for low-latency local inference
+
+  # Tier 1: Local Embeddings (Nomic Embed Text v1.5 on miniwin)
+  - model_name: vibe-embed
+    litellm_params:
+      model: openai/text-embedding-nomic-embed-text-v1.5
+      api_base: "http://127.0.0.1:1234/v1"
+      api_key: lm-studio
+
+  # Tier 2: Specialist Pool & Failover (OpenRouter API Credits, $15/30d cap)
+  - model_name: vibe-fast
+    litellm_params:
+      model: openrouter/openai/gpt-6-luna
+      api_key: os.environ/OPENROUTER_API_KEY
+      stream_timeout: 30
+      timeout: 90
+      max_retries: 0
+
+  - model_name: vibe-coding
+    litellm_params:
+      model: openrouter/openai/gpt-6.2-sol
+      api_key: os.environ/OPENROUTER_API_KEY
+      stream_timeout: 90
+      timeout: 180
+      max_retries: 0
+      reasoning_effort: medium
+
+  - model_name: vibe-review
+    litellm_params:
+      model: openrouter/openai/gpt-6.2-sol
+      api_key: os.environ/OPENROUTER_API_KEY
+      stream_timeout: 120
+      timeout: 300
+      max_retries: 0
+      reasoning_effort: high
+
+  - model_name: vibe-reasoning
+    litellm_params:
+      model: openrouter/openai/gpt-6.2-astra
+      api_key: os.environ/OPENROUTER_API_KEY
+      stream_timeout: 180
+      timeout: 360
+      max_retries: 0
+      reasoning_effort: medium
 
   # Research: standard Sonar owns web search; Tavily + Sol High is workflow-level.
   - model_name: vibe-research
@@ -25,17 +68,11 @@ model_list:
       timeout: 90
       max_retries: 0
 
-  # Tier 1: Local Embeddings (Nomic Embed Text v1.5 on miniwin)
-  - model_name: vibe-embed
-    litellm_params:
-      model: openai/text-embedding-nomic-embed-text-v1.5
-      api_base: "http://127.0.0.1:1234/v1"
-      api_key: lm-studio
-
-  # Tier 2: Subscription Quotas (subs-) - ChatGPT Plus OAuth Bridge ($0 metered)
+  # Compatibility Aliases (OpenRouter API Credits)
   - model_name: subs-gpt-developer
     litellm_params:
-      model: chatgpt/gpt-6.1-sol
+      model: openrouter/openai/gpt-6.2-sol
+      api_key: os.environ/OPENROUTER_API_KEY
       stream_timeout: 90
       timeout: 180
       max_retries: 0
@@ -43,7 +80,8 @@ model_list:
 
   - model_name: subs-gpt-architect
     litellm_params:
-      model: chatgpt/gpt-6.1-sol
+      model: openrouter/openai/gpt-6.2-sol
+      api_key: os.environ/OPENROUTER_API_KEY
       stream_timeout: 120
       timeout: 300
       max_retries: 0
@@ -51,16 +89,17 @@ model_list:
 
   - model_name: subs-gpt-specialist
     litellm_params:
-      model: chatgpt/gpt-6-astra
+      model: openrouter/openai/gpt-6.2-astra
+      api_key: os.environ/OPENROUTER_API_KEY
       reasoning_effort: medium
       stream_timeout: 180
       timeout: 360
       max_retries: 0
 
-  # Tier 2 Compatibility Aliases
   - model_name: gpt-sol-developer
     litellm_params:
-      model: chatgpt/gpt-6.1-sol
+      model: openrouter/openai/gpt-6.2-sol
+      api_key: os.environ/OPENROUTER_API_KEY
       stream_timeout: 90
       timeout: 180
       max_retries: 0
@@ -68,7 +107,8 @@ model_list:
 
   - model_name: gpt-sol-architect
     litellm_params:
-      model: chatgpt/gpt-6.1-sol
+      model: openrouter/openai/gpt-6.2-sol
+      api_key: os.environ/OPENROUTER_API_KEY
       stream_timeout: 120
       timeout: 300
       max_retries: 0
@@ -76,13 +116,14 @@ model_list:
 
   - model_name: gpt-astra-specialist
     litellm_params:
-      model: chatgpt/gpt-6-astra
+      model: openrouter/openai/gpt-6.2-astra
+      api_key: os.environ/OPENROUTER_API_KEY
       reasoning_effort: medium
       stream_timeout: 180
       timeout: 360
       max_retries: 0
 
-  # Tier 3: Metered Cloud Credits (cred-) - OpenRouter API (Budget-Capped)
+  # Tier 2 Gemini Failover Routes - OpenRouter API (Budget-Capped)
   - model_name: cred-gemini-developer
     litellm_params:
       model: openrouter/google/gemini-3.8-flash
@@ -97,7 +138,7 @@ model_list:
       timeout: 180
       max_retries: 0
 
-  # Tier 3 Compatibility Aliases
+  # Gemini Compatibility Aliases
   - model_name: gemini-developer
     litellm_params:
       model: openrouter/google/gemini-3.8-flash
@@ -143,7 +184,7 @@ router_settings:
   allowed_fails: 1
   cooldown_time: 60
   model_group_alias:
-    gpt-4o: vibe-fast
+    gpt-4o: vibe-local
     gpt-4o-mini: vibe-fast
     cloud-openai-codex: subs-gpt-developer
     cloud-chatgpt-sol: subs-gpt-developer
@@ -154,11 +195,15 @@ router_settings:
     gpt-astra-specialist: subs-gpt-specialist
     gemini-developer: cred-gemini-developer
     gemini-architect: cred-gemini-architect
-  # Acyclic: local -> subscription -> Flash -> Argon. Research has no model fallback.
+  # Acyclic: local/fast -> Gemini Flash -> OpenRouter Sol -> Gemini Argon. Research has no model fallback.
   fallbacks:
-    - gpt-4o: ["subs-gpt-developer", "cred-gemini-developer", "cred-gemini-architect"]
-    - gpt-4o-mini: ["subs-gpt-developer", "cred-gemini-developer", "cred-gemini-architect"]
-    - vibe-fast: ["gpt-sol-developer", "gemini-developer", "gemini-architect"]
+    - vibe-local: ["gemini-developer", "vibe-coding", "gemini-architect"]
+    - vibe-fast: ["gemini-developer", "vibe-coding", "gemini-architect"]
+    - vibe-coding: ["gemini-developer", "gemini-architect"]
+    - vibe-review: ["vibe-coding", "gemini-developer", "gemini-architect"]
+    - vibe-reasoning: ["vibe-review", "vibe-coding", "gemini-developer", "gemini-architect"]
+    - gpt-4o: ["gemini-developer", "vibe-coding", "gemini-architect"]
+    - gpt-4o-mini: ["gemini-developer", "vibe-coding", "gemini-architect"]
     - subs-gpt-developer: ["cred-gemini-developer", "cred-gemini-architect"]
     - subs-gpt-architect: ["subs-gpt-developer", "cred-gemini-developer", "cred-gemini-architect"]
     - subs-gpt-specialist: ["subs-gpt-architect", "subs-gpt-developer", "cred-gemini-developer", "cred-gemini-architect"]
@@ -169,7 +214,9 @@ router_settings:
     - gemini-developer: ["gemini-architect"]
     - cloud-gemini-flash: ["gemini-architect"]
   context_window_fallbacks:
-    - vibe-fast: ["subs-gpt-developer", "cred-gemini-developer", "cred-gemini-architect"]
+    - vibe-local: ["gemini-developer", "vibe-coding", "gemini-architect"]
+    - vibe-fast: ["gemini-developer", "vibe-coding", "gemini-architect"]
+    - vibe-coding: ["gemini-developer", "gemini-architect"]
     - subs-gpt-developer: ["cred-gemini-developer", "cred-gemini-architect"]
     - cred-gemini-developer: ["cred-gemini-architect"]
     - gpt-sol-developer: ["gemini-developer", "gemini-architect"]

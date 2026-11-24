@@ -2,7 +2,21 @@ name: Sovereign AI Vibe Coding Setup
 version: 1.0.0
 schema: v1
 models:
-  - name: vibe-fast (RTX 5080 14B -> Sol Medium -> Gemini)
+  - name: vibe-local (RTX 5080 14B -> Gemini Flash -> Sol)
+    provider: openai
+    model: vibe-local
+    apiBase: http://100.96.121.73:4000/v1
+    apiKey: ${{ secrets.LITELLM_API_KEY }}
+    roles:
+      - chat
+      - edit
+      - apply
+      - autocomplete
+      - summarize
+    defaultCompletionOptions:
+      contextLength: 24576
+      temperature: 0.2
+  - name: vibe-fast (GPT-6 Luna via OpenRouter -> Gemini Flash -> Sol)
     provider: openai
     model: vibe-fast
     apiBase: http://100.96.121.73:4000/v1
@@ -16,6 +30,32 @@ models:
     defaultCompletionOptions:
       contextLength: 24576
       temperature: 0.2
+  - name: vibe-coding (GPT-6.2 Sol Medium via OpenRouter Credits)
+    provider: openai
+    model: vibe-coding
+    apiBase: http://100.96.121.73:4000/v1
+    apiKey: ${{ secrets.LITELLM_API_KEY }}
+    roles:
+      - chat
+      - edit
+      - apply
+  - name: vibe-review (GPT-6.2 Sol High via OpenRouter Credits)
+    provider: openai
+    model: vibe-review
+    apiBase: http://100.96.121.73:4000/v1
+    apiKey: ${{ secrets.LITELLM_API_KEY }}
+    roles:
+      - chat
+      - edit
+      - apply
+  - name: vibe-reasoning (GPT-6.2 Astra Medium via OpenRouter Credits)
+    provider: openai
+    model: vibe-reasoning
+    apiBase: http://100.96.121.73:4000/v1
+    apiKey: ${{ secrets.LITELLM_API_KEY }}
+    roles:
+      - chat
+      - edit
   - name: vibe-research (Sonar web research)
     provider: openai
     model: vibe-research
@@ -23,7 +63,7 @@ models:
     apiKey: ${{ secrets.LITELLM_API_KEY }}
     roles:
       - chat
-  - name: subs-gpt-developer (GPT-6.1 Sol Medium via ChatGPT Sub)
+  - name: subs-gpt-developer (GPT-6.2 Sol Medium - OpenRouter Credits)
     provider: openai
     model: subs-gpt-developer
     apiBase: http://100.96.121.73:4000/v1
@@ -32,7 +72,7 @@ models:
       - chat
       - edit
       - apply
-  - name: subs-gpt-architect (GPT-6.1 Sol High via ChatGPT Sub)
+  - name: subs-gpt-architect (GPT-6.2 Sol High - OpenRouter Credits)
     provider: openai
     model: subs-gpt-architect
     apiBase: http://100.96.121.73:4000/v1
@@ -41,7 +81,7 @@ models:
       - chat
       - edit
       - apply
-  - name: subs-gpt-specialist (GPT-6 Astra Medium - Specialist)
+  - name: subs-gpt-specialist (GPT-6.2 Astra Medium - OpenRouter Credits)
     provider: openai
     model: subs-gpt-specialist
     apiBase: http://100.96.121.73:4000/v1
@@ -71,7 +111,7 @@ models:
       - apply
     defaultCompletionOptions:
       contextLength: 1000000
-  - name: gpt-sol-developer (GPT-6.1 Sol Medium via ChatGPT Sub)
+  - name: gpt-sol-developer (GPT-6.2 Sol Medium - OpenRouter Credits)
     provider: openai
     model: gpt-sol-developer
     apiBase: http://100.96.121.73:4000/v1
@@ -80,7 +120,7 @@ models:
       - chat
       - edit
       - apply
-  - name: gpt-sol-architect (GPT-6.1 Sol High via ChatGPT Sub)
+  - name: gpt-sol-architect (GPT-6.2 Sol High - OpenRouter Credits)
     provider: openai
     model: gpt-sol-architect
     apiBase: http://100.96.121.73:4000/v1
@@ -89,7 +129,7 @@ models:
       - chat
       - edit
       - apply
-  - name: gpt-astra-specialist (GPT-6 Astra Medium - Specialist)
+  - name: gpt-astra-specialist (GPT-6.2 Astra Medium - OpenRouter Credits)
     provider: openai
     model: gpt-astra-specialist
     apiBase: http://100.96.121.73:4000/v1

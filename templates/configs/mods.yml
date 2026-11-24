@@ -11,9 +11,18 @@ apis:
     base-url: http://100.96.121.73:4000/v1
     api-key-cmd: vibe-gateway-key
     models:
+      vibe-local:
+        aliases: ["local", "14b"]
+        max-input-chars: 98304
       vibe-fast:
         aliases: ["fast", "gpt-4o"]
         max-input-chars: 4000000
+      vibe-coding:
+        aliases: ["coding"]
+      vibe-review:
+        aliases: ["review"]
+      vibe-reasoning:
+        aliases: ["reasoning"]
       vibe-research:
         aliases: ["research"]
       subs-gpt-developer:

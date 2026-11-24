@@ -46,8 +46,13 @@ class BridgeContract(unittest.TestCase):
     def test_schema_advertises_supported_models(self):
         tool=next(t for t in m.TOOLS if t['name']=='litellm_ask')
         self.assertIn('stateless',tool['description'].lower())
-        self.assertIn('cloud-gemini-flash',tool['inputSchema']['properties']['model']['enum'])
-        self.assertIn('cloud-gemini-argon',tool['inputSchema']['properties']['model']['enum'])
+        ask_enum = tool['inputSchema']['properties']['model']['enum']
+        chat_tool = next(t for t in m.TOOLS if t['name']=='litellm_chat')
+        chat_enum = chat_tool['inputSchema']['properties']['model']['enum']
+        for alias in ('vibe-local', 'vibe-fast', 'vibe-coding', 'vibe-review', 'vibe-reasoning', 'vibe-research', 'cloud-gemini-flash', 'cloud-gemini-argon'):
+            self.assertIn(alias, ask_enum)
+            self.assertIn(alias, chat_enum)
+            self.assertIn(alias, m.SUPPORTED_MODELS)
         self.assertFalse(tool['inputSchema']['additionalProperties'])
 
 

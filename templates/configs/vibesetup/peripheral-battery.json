@@ -1,0 +1,14 @@
+{
+  "warn_percent": 25,
+  "low_percent": 15,
+  "critical_percent": 8,
+  "reset_hysteresis": 5,
+  "stage1_cooldown_minutes": 15,
+  "stage2_cooldown_minutes": 10,
+  "stage3_cooldown_minutes": 5,
+  "escalate_to_stage2_minutes": 20,
+  "escalate_to_stage3_minutes": 45,
+  "sound_on_critical": true,
+  "confirm_plug_in": true,
+  "devices": {}
+}

@@ -43,17 +43,18 @@ type Transport interface {
 
 // Reading is the JSON payload emitted for YASB CustomWidget consumption.
 type Reading struct {
-	Device    string         `json:"device"`
-	Status    string         `json:"status"`
-	Mode      ConnectionMode `json:"mode"`
-	Percent   int            `json:"percent"`
-	VoltageMV uint16         `json:"voltage_mv"`
-	Charging  bool           `json:"charging"`
-	Stale     bool           `json:"stale"`
-	Icon      string         `json:"icon"`
-	Text      string         `json:"text"`
-	Detail    string         `json:"detail"`
-	UpdatedAt string         `json:"updated_at"`
+	Device     string         `json:"device"`
+	Status     string         `json:"status"`
+	Mode       ConnectionMode `json:"mode"`
+	Percent    int            `json:"percent"`
+	VoltageMV  uint16         `json:"voltage_mv"`
+	Charging   bool           `json:"charging"`
+	Stale      bool           `json:"stale"`
+	AlertStage int            `json:"alert_stage,omitempty"`
+	Icon       string         `json:"icon"`
+	Text       string         `json:"text"`
+	Detail     string         `json:"detail"`
+	UpdatedAt  string         `json:"updated_at"`
 }
 
 // Reader probes Keychron Raw HID endpoints, filters ADC spikes, and manages sleep caching.

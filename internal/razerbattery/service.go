@@ -42,6 +42,7 @@ type Reading struct {
 	RawBattery int            `json:"raw_battery"`
 	Charging   bool           `json:"charging"`
 	Stale      bool           `json:"stale"`
+	AlertStage int            `json:"alert_stage,omitempty"`
 	Icon       string         `json:"icon"`
 	Text       string         `json:"text"`
 	Detail     string         `json:"detail"`

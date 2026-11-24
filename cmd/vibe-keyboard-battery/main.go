@@ -9,6 +9,7 @@ import (
 	"os"
 	"time"
 
+	"vibesetup/internal/batteryalert"
 	"vibesetup/internal/keychronbattery"
 )
 
@@ -17,7 +18,17 @@ func main() {
 	noCache := flag.Bool("no-cache", false, "Disable reading or writing the last-known battery sleep cache")
 	wait := flag.Duration("wait", 15*time.Second, "Maximum time to wait for a 2.4 GHz dongle battery push")
 	debug := flag.Bool("debug", false, "Write HID enumeration and protocol diagnostics to stderr")
+	alertFlags := batteryalert.RegisterCLIFlags(flag.CommandLine)
 	flag.Parse()
+
+	handled, err := batteryalert.MaybeRunInternalOrTest(alertFlags, "Keychron K2 HE", "\U000F030C")
+	if handled {
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "vibe-keyboard-battery: %v\n", err)
+			os.Exit(1)
+		}
+		return
+	}
 
 	transport, err := keychronbattery.NewPlatformTransport()
 	if err != nil {
@@ -47,6 +58,24 @@ func main() {
 
 	if *hideWhenAbsent && !present {
 		return
+	}
+
+	if present {
+		snap := batteryalert.DeviceSnapshot{
+			Key:      "keyboard",
+			Name:     reading.Device,
+			Kind:     "keyboard",
+			Icon:     reading.Icon,
+			Percent:  reading.Percent,
+			Charging: reading.Charging,
+			Stale:    reading.Stale,
+		}
+		_, alertState, policy, alertErr := batteryalert.Process(alertFlags, snap, debugFn)
+		if alertErr != nil {
+			fmt.Fprintf(os.Stderr, "vibe-keyboard-battery: alert dispatch warning: %v\n", alertErr)
+		}
+		reading.AlertStage = alertState.LastStage
+		reading.Text = batteryalert.FormatWarningText(reading.Percent, alertState, policy, reading.Charging, reading.Stale, reading.Text)
 	}
 
 	enc := json.NewEncoder(os.Stdout)

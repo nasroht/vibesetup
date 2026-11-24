@@ -90,8 +90,8 @@ widgets:
   volume:
     type: "yasb.volume.VolumeWidget"
     options:
-      label: "󰕾 {level}%"
-      label_alt: "󰕾 {level}%"
+      label: "󰕾 {level}"
+      label_alt: "󰕾 {level}"
 
   keyboard_battery:
     type: "yasb.custom.CustomWidget"

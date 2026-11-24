@@ -179,6 +179,9 @@ class KomorebiAhkTests(unittest.TestCase):
         self.assertIn('type: "yasb.custom.CustomWidget"', yasb)
         self.assertIn("vibe-mouse-battery.exe", yasb)
         self.assertIn("vibe-keyboard-battery.exe", yasb)
+        self.assertIn('label: "󰕾 {level}"', yasb)
+        self.assertIn('label_alt: "󰕾 {level}"', yasb)
+        self.assertNotIn("{level}%", yasb)
 
         css = YASB_CSS_PATH.read_text(encoding="utf-8")
         bar_match = re.search(r"\.yasb-bar\s*\{(?P<body>.*?)\}", css, flags=re.DOTALL)

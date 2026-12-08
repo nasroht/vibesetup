@@ -65,14 +65,12 @@ def print_terminal_cheatsheet():
     print(f"{PEACH}└───{bar}┘{RESET}\n")
 
     # Section 3: Sovereign Models
-    print(f"{BOLD}{SAPPHIRE}┌── ⚡ Sovereign AI Models & Inference Grid (vibe-, subs-, cred-) {bar[:19]}┐{RESET}")
-    print(f"{SAPPHIRE}│{RESET}  {LAVENDER}vibe-fast{RESET}              {BOLD}Qwen3 14B{RESET} (RTX 5080, $0.00, 24,576 ctx, low latency)")
-    print(f"{SAPPHIRE}│{RESET}  {LAVENDER}subs-gpt-developer{RESET}     {BOLD}GPT-6.1 Sol Med{RESET} (ChatGPT Plus Sub, $0 metered, 128k ctx)")
-    print(f"{SAPPHIRE}│{RESET}  {LAVENDER}subs-gpt-architect{RESET}     {BOLD}GPT-6.1 Sol High{RESET} (ChatGPT Plus Sub, deep refactoring)")
-    print(f"{SAPPHIRE}│{RESET}  {LAVENDER}cred-gemini-developer{RESET}  {BOLD}Gemini 3.8 Flash{RESET} (OpenRouter credits, 1M context)")
-    print(f"{SAPPHIRE}│{RESET}  {LAVENDER}cred-gemini-architect{RESET}  {BOLD}Gemini 4 Argon{RESET} (OpenRouter credits, terminal 1M audit)")
-    print(f"{SAPPHIRE}│{RESET}  {LAVENDER}vibe-research{RESET}          {BOLD}Sonar + Tavily{RESET} (Internet citations & live search)")
-    print(f"{SAPPHIRE}│{RESET}     {SUBTEXT}aichat -m litellm:subs-gpt-developer \"Implementation task\"{RESET}")
+    print(f"{BOLD}{SAPPHIRE}┌── ⚡ Sovereign AI Models & Inference Grid (100% Local + Google AI Pro) {bar[:11]}┐{RESET}")
+    print(f"{SAPPHIRE}│{RESET}  {LAVENDER}vibe-local / vibe-fast{RESET} {BOLD}Qwen3 14B{RESET} (RTX 5080, $0.00, 24,576 ctx, low latency)")
+    print(f"{SAPPHIRE}│{RESET}  {LAVENDER}vibe-research{RESET}          {BOLD}Tavily + Gemma 4 26B-A4B{RESET} (Local synthesis, 16,384 ctx)")
+    print(f"{SAPPHIRE}│{RESET}  {LAVENDER}vibe-embed{RESET}             {BOLD}Nomic Embed v1.5{RESET} (Local 768-dim embeddings, $0.00)")
+    print(f"{SAPPHIRE}│{RESET}  {LAVENDER}Antigravity{RESET}            {BOLD}Google AI Pro{RESET} (Native cloud coding, review & search)")
+    print(f"{SAPPHIRE}│{RESET}     {SUBTEXT}aichat -m litellm:vibe-fast \"Implementation task\"{RESET}")
     print(f"{SAPPHIRE}│{RESET}     {SUBTEXT}vibe-research \"Literature review of eBPF networking\"{RESET}")
     print(f"{SAPPHIRE}└───{bar}┘{RESET}\n")
 

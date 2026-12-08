@@ -1,4 +1,4 @@
-> **2026-11-04 routing deployment:** miniwin serves the six primary aliases; coding fallback is local Qwen -> subscription Sol Medium -> Gemini Flash -> Gemini Argon. Mac hosts are clients. Sonar and live Tavily -> Sol High research fallback passed acceptance. Gateway authentication was strengthened and its listener restricted to Tailscale. See [deployment evidence, client limitations and rollback](docs/migrations/2026-11-04-miniwin-routing-deployment.md). Earlier two-host serving descriptions below are historical.
+> **2026-11-27 local-only + Google AI Pro standardization:** `miniwin` serves a 100% local LiteLLM gateway (`vibe-local` / `vibe-fast` Qwen3-14B, `vibe-research` Tavily + Gemma 4 26B-A4B, `vibe-embed` Nomic Embed v1.5). OpenRouter and ChatGPT Plus OAuth are retired; cloud coding and complex reasoning run natively via Google AI Pro inside Antigravity. Mac hosts are clients. Historical [2026-11-04 deployment evidence](docs/migrations/2026-11-04-miniwin-routing-deployment.md) and earlier two-host serving descriptions below are historical.
 
 # VibeSetup architecture
 

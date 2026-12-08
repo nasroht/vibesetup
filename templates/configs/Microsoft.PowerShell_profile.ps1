@@ -73,7 +73,7 @@ if (Test-Path function:prompt) {
     }
 }
 
-# 3. Modern ls alias (eza) & Catppuccin Mocha TUI Suite (bat, fzf, fastfetch, yazi)
+# 3. Modern ls alias (eza) & Catppuccin Mocha TUI Suite (bat, fzf, fastfetch, yazi, bottom)
 if (Get-Command eza -ErrorAction SilentlyContinue) {
     Remove-Item Alias:ls -Force -ErrorAction SilentlyContinue
     function ll { eza --long --header --group --git --icons @args }
@@ -84,6 +84,10 @@ $env:BAT_THEME = "Catppuccin Mocha"
 $env:FZF_DEFAULT_OPTS = "--color=bg+:#313244,bg:#1e1e2e,spinner:#f5e0dc,hl:#f38ba8 --color=fg:#cdd6f4,header:#f38ba8,info:#cba6f7,pointer:#f5e0dc --color=marker:#b4befe,fg+:#cdd6f4,prompt:#cba6f7,hl+:#f38ba8 --color=selected-bg:#45475a --color=border:#6c7086,label:#cdd6f4"
 
 function ff { fastfetch @args }
+
+if (Get-Command btm -ErrorAction SilentlyContinue) {
+    Set-Alias -Name top -Value btm
+}
 
 function y {
     $tmp = [System.IO.Path]::GetTempFileName()

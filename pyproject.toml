@@ -19,7 +19,6 @@ vibe-notify = "vibesetup.tools.notify:main"
 vibe-ask = "vibesetup.inference.ask:main"
 vibe-drift = "vibesetup.node_agent.drift:main"
 vibe-paseo-merge = "vibesetup.paseo.merge_gate:main"
-vibe-openrouter-rotate = "vibesetup.tools.openrouter_rotator:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

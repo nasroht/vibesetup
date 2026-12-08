@@ -138,28 +138,20 @@
                     "action": "FLUX.2 Klein image-to-image editing: vibe-img edit -Input photo.png -Prompt \"add neon visor\""
                 },
                 {
-                    "keys": "vibe-fast",
+                    "keys": "vibe-fast / vibe-local",
                     "action": "Qwen3 14B: mods -m vibe-fast \"review\" (RTX 5080 local silicon, $0.00 metered, 24,576-token context)"
                 },
                 {
                     "keys": "vibe-research",
-                    "action": "OpenRouter Sonar + Tavily / Sol High research workflow: vibe-research \"topic\""
+                    "action": "Tavily web search + local Gemma 4 26B-A4B synthesis (16,384 ctx, Q4/Q8 KV-cache): vibe-research \"topic\""
                 },
                 {
-                    "keys": "subs-gpt-developer",
-                    "action": "GPT-6.1 Sol Medium: codex -p developer or aichat -m litellm:subs-gpt-developer (Flat ChatGPT Plus subscription quota, $0 metered)"
+                    "keys": "vibe-embed",
+                    "action": "Nomic Embed Text v1.5: local 768-dim semantic embeddings ($0.00 metered)"
                 },
                 {
-                    "keys": "subs-gpt-architect",
-                    "action": "GPT-6.1 Sol High: codex -p architect or aichat -m litellm:subs-gpt-architect (Flat ChatGPT Plus subscription quota, deep refactoring)"
-                },
-                {
-                    "keys": "cred-gemini-developer",
-                    "action": "Gemini 3.8 Flash: aichat -m litellm:cred-gemini-developer (OpenRouter metered credits, 1M context fallback)"
-                },
-                {
-                    "keys": "cred-gemini-architect",
-                    "action": "Gemini 4 Argon: aichat -m litellm:cred-gemini-architect (OpenRouter metered credits, 1M context terminal audit)"
+                    "keys": "Antigravity (Google AI Pro)",
+                    "action": "Native cloud coding, architecture, code review, and built-in Google Search (OpenRouter retired)"
                 },
                 {
                     "keys": "vibe-video / comfyui",

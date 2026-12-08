@@ -1,7 +1,7 @@
 """Coordinated admission and GPU lease manager for local RTX 5080 image workloads.
 
 Coordinates with gpu-guard.ps1 via C:/Scripts/vibe-image.active.json and targeted
-qwen3-14b eviction (never stopping the shared LM Studio HTTP server).
+owned-LLM eviction (never stopping the shared LM Studio HTTP server).
 Can be closed on demand via C:/Scripts/vibe-image.maintenance or VIBE_IMAGE_ADMISSION=closed.
 """
 from __future__ import annotations
@@ -20,6 +20,12 @@ import time
 MAINTENANCE_FILE = Path(__file__).with_name("vibe-image.maintenance")
 LEASE_FILE = Path(__file__).with_name("vibe-image.active.json")
 CLOSED_VALUES = {"closed", "disabled", "0", "false", "no"}
+DEFAULT_PREEMPT_MODELS: tuple[str, ...] = (
+    "qwen3-14b",
+    "qwen/qwen3-14b",
+    "google/gemma-4-26b-a4b",
+    "gemma-4-26b-a4b",
+)
 
 
 class ImageAdmissionClosed(RuntimeError):
@@ -71,25 +77,70 @@ def _resolve_lms_binary() -> str | None:
     return shutil.which("lms")
 
 
-def preempt_qwen_if_needed(required_free_vram_mb: int = 10000, model_identifier: str = "qwen3-14b") -> None:
-    """Unload only qwen3-14b if free VRAM is below threshold; never stop LM Studio HTTP server."""
-    free_mb = _get_free_vram_mb()
-    if free_mb is not None and free_mb >= required_free_vram_mb:
-        return
-    lms_bin = _resolve_lms_binary()
-    if not lms_bin:
-        return
+def _get_loaded_lms_models(lms_bin: str) -> list[dict] | None:
     try:
-        subprocess.run(
-            [lms_bin, "unload", model_identifier],
+        res = subprocess.run(
+            [lms_bin, "ps", "--json"],
             capture_output=True,
             text=True,
-            timeout=30,
+            timeout=15,
             check=False,
         )
-        time.sleep(1.5)
+        if res.returncode != 0 or not res.stdout.strip():
+            return None
+        parsed = json.loads(res.stdout)
+        if isinstance(parsed, list):
+            return [item for item in parsed if isinstance(item, dict)]
     except Exception:
         pass
+    return None
+
+
+def preempt_qwen_if_needed(
+    required_free_vram_mb: int = 10000,
+    model_identifier: str | None = None,
+    model_identifiers: tuple[str, ...] = DEFAULT_PREEMPT_MODELS,
+) -> list[str]:
+    """Unload owned local LLMs if free VRAM is below threshold; never stop LM Studio HTTP server."""
+    free_mb = _get_free_vram_mb()
+    if free_mb is not None and free_mb >= required_free_vram_mb:
+        return []
+    lms_bin = _resolve_lms_binary()
+    if not lms_bin:
+        return []
+
+    allowlist = (model_identifier,) if model_identifier else model_identifiers
+    loaded = _get_loaded_lms_models(lms_bin)
+    targets: list[str] = []
+    if loaded is not None:
+        seen: set[str] = set()
+        for entry in loaded:
+            ident = str(entry.get("identifier") or "")
+            key = str(entry.get("modelKey") or "")
+            if (ident and ident in allowlist) or (key and key in allowlist):
+                target = ident or key
+                if target not in seen:
+                    seen.add(target)
+                    targets.append(target)
+    else:
+        targets = [model_identifier] if model_identifier else ["qwen3-14b", "google/gemma-4-26b-a4b"]
+
+    unloaded: list[str] = []
+    for target in targets:
+        try:
+            subprocess.run(
+                [lms_bin, "unload", target],
+                capture_output=True,
+                text=True,
+                timeout=30,
+                check=False,
+            )
+            unloaded.append(target)
+        except Exception:
+            pass
+    if unloaded:
+        time.sleep(1.5)
+    return unloaded
 
 
 @contextlib.contextmanager
@@ -133,12 +184,20 @@ def gpu_image_lease(entrypoint: str, required_free_vram_mb: int = 10000):
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Coordinated VibeSetup image admission check")
     parser.add_argument("--entrypoint", default="direct image launcher")
+    parser.add_argument(
+        "--preempt-llms",
+        action="store_true",
+        help="Unload owned local LLMs if free VRAM is below threshold after admission passes",
+    )
+    parser.add_argument("--required-free-vram-mb", type=int, default=10000)
     args = parser.parse_args(argv)
     try:
         require_live_image_admission(args.entrypoint)
     except ImageAdmissionClosed as exc:
         print(str(exc), file=sys.stderr)
         return 2
+    if args.preempt_llms:
+        preempt_qwen_if_needed(required_free_vram_mb=args.required_free_vram_mb)
     return 0
 
 

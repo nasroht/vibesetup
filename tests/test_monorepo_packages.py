@@ -24,15 +24,14 @@ from vibesetup.work_executor import WorktreeSandbox
 
 class TestMonorepoPackages(unittest.TestCase):
     def test_inference_aliases_cover_all_shorthands(self):
+        self.assertEqual(resolve_target("local"), "vibe-local")
+        self.assertEqual(resolve_target("vibe-local"), "vibe-local")
         self.assertEqual(resolve_target("fast"), "vibe-fast")
         self.assertEqual(resolve_target("14b"), "vibe-fast")
         self.assertEqual(resolve_target("miniwin"), "vibe-fast")
         self.assertEqual(resolve_target("gpt-4o"), "vibe-fast")
         self.assertEqual(resolve_target("research"), "vibe-research")
-        self.assertEqual(resolve_target("flash"), "cloud-gemini-flash")
-        self.assertEqual(resolve_target("cloud"), "cloud-gemini-flash")
-        self.assertEqual(resolve_target("argon"), "cloud-gemini-argon")
-        self.assertEqual(resolve_target("gemini-argon"), "cloud-gemini-argon")
+        self.assertEqual(resolve_target("gemma4"), "vibe-research")
 
     def test_node_agent_loads_profiles(self):
         nodes = load_inventory()
@@ -72,26 +71,17 @@ class TestMonorepoPackages(unittest.TestCase):
         self.assertEqual(
             models,
             [
-                "litellm/gpt-sol-developer",
-                "litellm/gpt-sol-architect",
-                "litellm/gpt-astra-specialist",
-                "litellm/gpt-sol-developer",
-                "litellm/gemini-developer",
-                "litellm/gemini-architect",
                 "litellm/vibe-fast",
-                "litellm/cloud-gemini-flash",
-                "litellm/cloud-gemini-argon",
+                "litellm/vibe-local",
+                "litellm/vibe-fast",
             ],
         )
         self.assertEqual([p["model"] for p in CANONICAL_PASEO_PROFILES if p["default"]], ["litellm/vibe-fast"])
         research = next(p for p in CANONICAL_PASEO_PROFILES if p["id"] == "research")
         self.assertEqual(research["modeId"], "research")
-        for profile_id, mode in (("sol-architect", "architect"), ("astra-specialist", "specialist"), ("gemini-developer", "gemini-developer"), ("gemini-architect", "gemini-architect")):
-            self.assertEqual(next(p for p in CANONICAL_PASEO_PROFILES if p["id"] == profile_id)["modeId"], mode)
         self.assertNotIn("litellm/vibe-research", models)
         agents_dir = REPO_ROOT / ".opencode" / "agents"
-        for expected in ("vibe-fast.md", "research.md", "architect.md", "specialist.md", "gemini-developer.md", "gemini-architect.md", "cloud-flash.md", "cloud-argon.md"):
-            self.assertTrue((agents_dir / expected).is_file(), f"Missing {expected}")
+        self.assertEqual(sorted(p.name for p in agents_dir.glob("*.md")), ["research.md", "vibe-fast.md"])
 
         oc_cfg = json.loads((REPO_ROOT / "templates" / "configs" / "opencode.json").read_text(encoding="utf-8"))
         self.assertEqual(oc_cfg["model"], "litellm/vibe-fast")

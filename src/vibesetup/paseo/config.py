@@ -7,31 +7,27 @@ from pathlib import Path
 from typing import Any
 
 CANONICAL_PASEO_PROFILES: list[dict[str, Any]] = [
-    {"id": "sol-developer", "name": "Sol Medium", "provider": "opencode", "model": "litellm/gpt-sol-developer", "default": False},
-    {"id": "sol-architect", "name": "Sol High", "provider": "opencode", "model": "litellm/gpt-sol-architect", "modeId": "architect", "default": False},
-    {"id": "astra-specialist", "name": "Astra Medium (Specialist)", "provider": "opencode", "model": "litellm/gpt-astra-specialist", "modeId": "specialist", "default": False},
-    {"id": "research", "name": "Research (Sonar workflow)", "provider": "opencode", "model": "litellm/gpt-sol-developer", "modeId": "research", "notes": "Use the research agent to invoke vibe-research: Sonar, then Tavily basic and Sol High when needed.", "default": False},
-    {"id": "gemini-developer", "name": "Gemini Flash", "provider": "opencode", "model": "litellm/gemini-developer", "modeId": "gemini-developer", "default": False},
-    {"id": "gemini-architect", "name": "Gemini Argon", "provider": "opencode", "model": "litellm/gemini-architect", "modeId": "gemini-architect", "default": False},
     {
         "id": "vibe-fast",
-        "name": "Vibe-Fast (MiniWin RTX 5080 14B)",
+        "name": "Vibe-Fast (MiniWin RTX 5080 Qwen3-14B)",
         "provider": "opencode",
         "model": "litellm/vibe-fast",
         "default": True,
     },
     {
-        "id": "cloud-flash",
-        "name": "Cloud-Flash (Gemini 3.8 Flash)",
+        "id": "vibe-local",
+        "name": "Vibe-Local (MiniWin RTX 5080 Qwen3-14B)",
         "provider": "opencode",
-        "model": "litellm/cloud-gemini-flash",
+        "model": "litellm/vibe-local",
         "default": False,
     },
     {
-        "id": "cloud-argon",
-        "name": "Cloud-Argon (Gemini 4 Argon)",
+        "id": "research",
+        "name": "Research (Tavily + Gemma 4 26B-A4B)",
         "provider": "opencode",
-        "model": "litellm/cloud-gemini-argon",
+        "model": "litellm/vibe-fast",
+        "modeId": "research",
+        "notes": "Use the research agent to invoke vibe-research: Tavily web search synthesized locally by Gemma 4 26B-A4B.",
         "default": False,
     },
 ]

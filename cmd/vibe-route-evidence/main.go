@@ -26,7 +26,7 @@ func main() {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	collector := routeevidence.Collector{GatewayURL: base, GatewayKey: gatewayauth.Key(), OpenRouterKey: routeevidence.ProviderKey()}
+	collector := routeevidence.Collector{GatewayURL: base, GatewayKey: gatewayauth.Key()}
 	if json.NewEncoder(os.Stdout).Encode(collector.Collect(ctx, in)) != nil {
 		os.Exit(1)
 	}

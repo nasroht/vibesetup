@@ -3,6 +3,7 @@ package research
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"gopkg.in/yaml.v3"
@@ -23,10 +24,16 @@ func TestGatewayAndClientYAMLParse(t *testing.T) {
 	}
 }
 
-func TestSubscriptionReasoningIsCompatibleWithBothAPIs(t *testing.T) {
-	data, err := os.ReadFile(filepath.Join("..", "..", "config", "gateway", "litellm-config-miniwin.yaml"))
+func TestMiniwinGatewayIsLocalOnlyWithGemma4Research(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "config", "gateway", "litellm-config-miniwin.yaml"))
 	if err != nil {
 		t.Fatal(err)
+	}
+	text := string(raw)
+	for _, forbidden := range []string{"openrouter/", "OPENROUTER_API_KEY", "chatgpt/"} {
+		if strings.Contains(text, forbidden) {
+			t.Fatalf("gateway config must not contain retired provider %q", forbidden)
+		}
 	}
 	var config struct {
 		Models []struct {
@@ -34,25 +41,23 @@ func TestSubscriptionReasoningIsCompatibleWithBothAPIs(t *testing.T) {
 			Params map[string]any `yaml:"litellm_params"`
 		} `yaml:"model_list"`
 	}
-	if err = yaml.Unmarshal(data, &config); err != nil {
+	if err = yaml.Unmarshal(raw, &config); err != nil {
 		t.Fatal(err)
 	}
-	for alias, effort := range map[string]string{"gpt-sol-developer": "medium", "gpt-sol-architect": "high", "gpt-astra-specialist": "medium"} {
-		found := false
-		for _, model := range config.Models {
-			if model.Name != alias {
-				continue
-			}
-			found = true
-			if model.Params["reasoning_effort"] != effort {
-				t.Fatalf("%s reasoning must use the supported top-level parameter", alias)
-			}
-			if extra, ok := model.Params["extra_body"].(map[string]any); ok && extra["reasoning_effort"] != nil {
-				t.Fatalf("%s leaks an unsupported Responses parameter", alias)
-			}
-		}
-		if !found {
-			t.Fatal("missing alias", alias)
+	want := map[string]string{
+		"vibe-local":    "openai/qwen3-14b",
+		"vibe-fast":     "openai/qwen3-14b",
+		"vibe-research": "openai/google/gemma-4-26b-a4b",
+		"vibe-embed":    "openai/text-embedding-nomic-embed-text-v1.5",
+	}
+	got := map[string]string{}
+	for _, model := range config.Models {
+		m, _ := model.Params["model"].(string)
+		got[model.Name] = m
+	}
+	for alias, target := range want {
+		if got[alias] != target {
+			t.Fatalf("%s: got %q, want %q", alias, got[alias], target)
 		}
 	}
 }

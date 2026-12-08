@@ -49,7 +49,7 @@ if ($Status) {
 
 # This gate runs before the legacy start path can stop an existing process or
 # start a new GPU loader. Status/Stop remain available for safe administration.
-& $py (Join-Path $PSScriptRoot 'image_admission.py') --entrypoint 'ComfyUI start-comfyui.ps1'
+& $py (Join-Path $PSScriptRoot 'image_admission.py') --entrypoint 'ComfyUI start-comfyui.ps1' --preempt-llms
 if ($LASTEXITCODE -ne 0) {
     throw 'ComfyUI start blocked: coordinated image/guard admission is not accepted.'
 }

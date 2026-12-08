@@ -63,6 +63,11 @@ EnsureCompanionDaemons() {
             if (FileExist(flowExe))
                 Run('"' . flowExe . '"',, "Hide")
         }
+        if (!ProcessExist("nitshift.exe")) {
+            nitshiftExe := "C:\Scripts\nitshift.exe"
+            if (FileExist(nitshiftExe))
+                Run('"' . nitshiftExe . '" watch',, "Hide")
+        }
     }
 }
 
@@ -81,6 +86,12 @@ RestoreManagedWindows() {
     restoreScript := EnvGet("USERPROFILE") . "\.config\komorebi\restore_all.ps1"
     if (FileExist(restoreScript))
         RunHidden('powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "' . restoreScript . '"')
+}
+
+ApplySavedAnimationPreset() {
+    animExe := "C:\Scripts\vibe-komorebi-anim.exe"
+    if (FileExist(animExe))
+        RunHidden('"' . animExe . '" apply')
 }
 
 EnsureKomorebiRunning(isManual := false) {
@@ -152,6 +163,8 @@ EnsureKomorebiRunning(isManual := false) {
             LogDesktopStartup("Komorebi control API ready via AHK foreground handoff")
             EnsureCompanionDaemons()
             RestoreManagedWindows()
+            ApplySavedAnimationPreset()
+            SetTimer(SyncStartupWorkspaceOffsets, -400)
             if (isManual)
                 ShowOSD("  [Komorebi: Started]  ", -1200)
             return true
@@ -179,6 +192,8 @@ LaunchOrRecoverWM() {
         return
     }
     RestoreManagedWindows()
+    ApplySavedAnimationPreset()
+    SetTimer(SyncStartupWorkspaceOffsets, -400)
     ShowOSD("  [WM Stack: Healthy & Retiled]  ", -1200)
 }
 
@@ -195,7 +210,33 @@ BootstrapKomorebiOnStartup() {
     }
 }
 SetTimer(BootstrapKomorebiOnStartup, -800)
+SetTimer(EnsureCompanionDaemons, -1000)
+
+HandleAnimationPresetOSD(wParam, lParam, msg, hwnd) {
+    if (wParam == 0) {
+        ShowOSD("  [Animation: None (Instant)]  ", -1400)
+    } else if (wParam == 1) {
+        ShowOSD("  [Animation: 1. Snappy Hyprland / Niri (EaseOutExpo · 200ms)]  ", -1400)
+    } else if (wParam == 2) {
+        ShowOSD("  [Animation: 2. Official LGUG2Z (EaseOutSine · 250ms)]  ", -1400)
+    } else if (wParam == 3) {
+        ShowOSD("  [Animation: 3. Fun Springy (EaseOutBack · 220ms)]  ", -1400)
+    }
+}
+HandleNitshiftOSD(wParam, lParam, msg, hwnd) {
+    if (wParam == 1) {
+        ShowOSD("  [Display: HDR -> SDR (Game Mode)]  ", -1400)
+    } else if (wParam == 2) {
+        ShowOSD("  [Display: SDR -> HDR (Restored)]  ", -1400)
+    } else if (wParam == 3) {
+        ShowOSD("  [Display: HDR Enabled]  ", -1400)
+    } else if (wParam == 4) {
+        ShowOSD("  [Display: SDR Mode]  ", -1400)
+    }
+}
 OnMessage(0x8002, (*) => EnsureKomorebiRunning(false))
+OnMessage(0x8003, HandleAnimationPresetOSD)
+OnMessage(0x8004, HandleNitshiftOSD)
 
 ; =====================================================================
 ; OSD Feedback (Transient Waybar-style indicator)
@@ -217,7 +258,7 @@ HandleOSDClick(wParam, lParam, msg, hwnd) {
 OnMessage(0x0201, HandleOSDClick) ; WM_LBUTTONDOWN
 
 ShowOSD(displayText, duration := -1200) {
-    global OSD_Gui
+    global OSD_Gui, StatusBarVisible
     try {
         if (OSD_Gui != "")
             OSD_Gui.Destroy()
@@ -243,7 +284,8 @@ ShowOSD(displayText, duration := -1200) {
     OSD_Gui.GetPos(&gx, &gy, &gw, &gh)
     MonitorGetWorkArea(, &monL, &monT, &monR, &monB)
     targetX := monL + ((monR - monL - gw) // 2)
-    OSD_Gui.Show("x" . targetX . " y16 NoActivate")
+    targetY := StatusBarVisible ? 44 : 16
+    OSD_Gui.Show("x" . targetX . " y" . targetY . " NoActivate")
 
     SetTimer(HideOSD, duration)
 }
@@ -311,7 +353,7 @@ Old_ShowWorkspaceOSD(activeIdx) {
 WorkspaceAppMap := [
     ["chrome.exe", "msedge.exe", "firefox.exe"],
     ["Antigravity.exe", "Code.exe", "codex.exe", "opencode.exe", "Paseo.exe", "WindowsTerminal.exe"],
-    ["Battle.net.exe", "steam.exe", "wow.exe", "WowClassic.exe"],
+    ["Playnite.DesktopApp.exe", "Battle.net.exe", "steam.exe", "XboxPcApp.exe", "XboxPcAppFT.exe", "EpicGamesLauncher.exe", "upc.exe", "EADesktop.exe", "CurseForge.exe", "wow.exe", "WowClassic.exe", "exefile.exe"],
     ["Discord.exe", "Spotify.exe", "WindowsTerminal.exe", "cava.exe"]
 ]
 
@@ -415,6 +457,7 @@ SwitchWorkspace(idx) {
     Komorebic("focus-workspace " . idx)
     ShowWorkspaceOSD(idx + 1)
     SetTimer(() => ActivateWorkspaceWindows(idx), -60)
+    ScheduleLayoutSync(120)
 }
 
 LastActiveHwnd := 0
@@ -505,6 +548,237 @@ RunCommandCapture(cmdLine) {
     return output
 }
 
+JsonParse(str) {
+    if (str == "")
+        return ""
+    if (SubStr(str, 1, 1) == Chr(0xFEFF))
+        str := SubStr(str, 2)
+    pos := 1
+    len := StrLen(str)
+    pos := JsonSkipWs(str, pos, len)
+    if (pos > len)
+        return ""
+    try {
+        return JsonParseValue(str, &pos, len)
+    } catch {
+        return ""
+    }
+}
+
+JsonSkipWs(str, pos, len) {
+    if (pos <= len && RegExMatch(str, "A)[ \t\r\n]+", &m, pos))
+        return pos + m.Len
+    return pos
+}
+
+JsonParseString(str, &pos, len) {
+    if (!RegExMatch(str, 'As)"([^"\\]*(?:\\.[^"\\]*)*)"', &m, pos))
+        throw Error("Invalid JSON string at " . pos)
+    pos += m.Len
+    raw := m[1]
+    if (!InStr(raw, "\"))
+        return raw
+    out := ""
+    i := 1
+    rlen := StrLen(raw)
+    while (i <= rlen) {
+        ch := SubStr(raw, i, 1)
+        if (ch != "\") {
+            nextSlash := InStr(raw, "\",, i)
+            if (!nextSlash) {
+                out .= SubStr(raw, i)
+                break
+            }
+            out .= SubStr(raw, i, nextSlash - i)
+            i := nextSlash
+            continue
+        }
+        i += 1
+        if (i > rlen)
+            break
+        esc := SubStr(raw, i, 1)
+        i += 1
+        switch esc {
+            case '"': out .= '"'
+            case "\": out .= "\"
+            case "/": out .= "/"
+            case "b": out .= Chr(8)
+            case "f": out .= Chr(12)
+            case "n": out .= "`n"
+            case "r": out .= "`r"
+            case "t": out .= "`t"
+            case "u":
+                hex := SubStr(raw, i, 4)
+                i += 4
+                code := Integer("0x" . hex)
+                if (code >= 0xD800 && code <= 0xDBFF && SubStr(raw, i, 2) == "\u") {
+                    loHex := SubStr(raw, i + 2, 4)
+                    loCode := Integer("0x" . loHex)
+                    if (loCode >= 0xDC00 && loCode <= 0xDFFF) {
+                        code := 0x10000 + ((code - 0xD800) << 10) + (loCode - 0xDC00)
+                        i += 6
+                    }
+                }
+                out .= Chr(code)
+            default: out .= esc
+        }
+    }
+    return out
+}
+
+JsonParseValue(str, &pos, len) {
+    pos := JsonSkipWs(str, pos, len)
+    if (pos > len)
+        throw Error("Unexpected end of JSON")
+    ch := SubStr(str, pos, 1)
+    if (ch == "{") {
+        obj := Map()
+        pos := JsonSkipWs(str, pos + 1, len)
+        if (pos <= len && SubStr(str, pos, 1) == "}") {
+            pos += 1
+            return obj
+        }
+        while (pos <= len) {
+            pos := JsonSkipWs(str, pos, len)
+            key := JsonParseString(str, &pos, len)
+            pos := JsonSkipWs(str, pos, len)
+            if (SubStr(str, pos, 1) != ":")
+                throw Error("Expected ':' at " . pos)
+            pos += 1
+            obj[key] := JsonParseValue(str, &pos, len)
+            pos := JsonSkipWs(str, pos, len)
+            sep := SubStr(str, pos, 1)
+            if (sep == ",") {
+                pos += 1
+                continue
+            }
+            if (sep == "}") {
+                pos += 1
+                return obj
+            }
+            throw Error("Expected ',' or '}' at " . pos)
+        }
+        throw Error("Unterminated JSON object")
+    }
+    if (ch == "[") {
+        arr := []
+        pos := JsonSkipWs(str, pos + 1, len)
+        if (pos <= len && SubStr(str, pos, 1) == "]") {
+            pos += 1
+            return arr
+        }
+        while (pos <= len) {
+            arr.Push(JsonParseValue(str, &pos, len))
+            pos := JsonSkipWs(str, pos, len)
+            sep := SubStr(str, pos, 1)
+            if (sep == ",") {
+                pos += 1
+                continue
+            }
+            if (sep == "]") {
+                pos += 1
+                return arr
+            }
+            throw Error("Expected ',' or ']' at " . pos)
+        }
+        throw Error("Unterminated JSON array")
+    }
+    if (ch == '"')
+        return JsonParseString(str, &pos, len)
+    if (SubStr(str, pos, 4) == "true") {
+        pos += 4
+        return true
+    }
+    if (SubStr(str, pos, 5) == "false") {
+        pos += 5
+        return false
+    }
+    if (SubStr(str, pos, 4) == "null") {
+        pos += 4
+        return ""
+    }
+    if (RegExMatch(str, "A)-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?", &m, pos)) {
+        pos += m.Len
+        numStr := m[0]
+        return (InStr(numStr, ".") || InStr(numStr, "e") || InStr(numStr, "E")) ? Float(numStr) : Integer(numStr)
+    }
+    throw Error("Unexpected JSON token at " . pos)
+}
+
+GetKomorebiState() {
+    static exePath := FileExist("C:\Program Files\komorebi\bin\komorebic.exe")
+        ? '"C:\Program Files\komorebi\bin\komorebic.exe"'
+        : "komorebic.exe"
+    if (!ProcessExist("komorebi.exe"))
+        return ""
+    stateJson := RunCommandCapture(exePath . " state")
+    if (stateJson == "")
+        return ""
+    parsed := JsonParse(stateJson)
+    return (parsed is Map) ? parsed : ""
+}
+
+GetFocusedWorkspaceInfo(state) {
+    if (!(state is Map) || !state.Has("monitors"))
+        return ""
+    monitors := state["monitors"]
+    if (!(monitors is Map) || !monitors.Has("elements") || !(monitors["elements"] is Array))
+        return ""
+    monElems := monitors["elements"]
+    monIdx := monitors.Has("focused") ? Integer(monitors["focused"]) : 0
+    if (monIdx < 0 || monIdx >= monElems.Length)
+        return ""
+    mon := monElems[monIdx + 1]
+    if (!(mon is Map) || !mon.Has("workspaces") || !(mon["workspaces"] is Map))
+        return ""
+    workspaces := mon["workspaces"]
+    wsElems := workspaces.Has("elements") ? workspaces["elements"] : []
+    if (!(wsElems is Array))
+        return ""
+    wsIdx := workspaces.Has("focused") ? Integer(workspaces["focused"]) : 0
+    if (wsIdx < 0 || wsIdx >= wsElems.Length)
+        return ""
+    ws := wsElems[wsIdx + 1]
+    if (!(ws is Map))
+        return ""
+
+    containerCount := 0
+    if (ws.Has("containers") && (ws["containers"] is Map) && ws["containers"].Has("elements") && (ws["containers"]["elements"] is Array))
+        containerCount := ws["containers"]["elements"].Length
+
+    isMonocle := (ws.Has("monocle_container") && (ws["monocle_container"] is Map))
+
+    offsetRight := 0
+    if (ws.Has("work_area_offset") && (ws["work_area_offset"] is Map) && ws["work_area_offset"].Has("right"))
+        offsetRight := Integer(ws["work_area_offset"]["right"])
+
+    layout := ""
+    if (ws.Has("layout") && (ws["layout"] is Map) && ws["layout"].Has("Default"))
+        layout := String(ws["layout"]["Default"])
+
+    ratios := []
+    scrollingCols := 0
+    if (ws.Has("layout_options") && (ws["layout_options"] is Map)) {
+        opts := ws["layout_options"]
+        if (opts.Has("column_ratios") && (opts["column_ratios"] is Array))
+            ratios := opts["column_ratios"]
+        if (opts.Has("scrolling") && (opts["scrolling"] is Map) && opts["scrolling"].Has("columns"))
+            scrollingCols := Integer(opts["scrolling"]["columns"])
+    }
+
+    return {
+        monIdx: monIdx,
+        wsIdx: wsIdx,
+        tile: ws.Has("tile") ? !!ws["tile"] : true,
+        containerCount: containerCount,
+        isMonocle: isMonocle,
+        offsetRight: offsetRight,
+        layout: layout,
+        ratios: ratios,
+        scrollingCols: scrollingCols
+    }
+}
+
 IsWindowFloatingInKomorebi(hwnd) {
     static exePath := FileExist("C:\Program Files\komorebi\bin\komorebic.exe")
         ? '"C:\Program Files\komorebi\bin\komorebic.exe"'
@@ -523,6 +797,197 @@ IsWindowFloatingInKomorebi(hwnd) {
     return false
 }
 
+WorkspacePresets := Map(0, "balanced", 1, "balanced", 2, "balanced", 3, "balanced")
+LayoutWinEventCb := 0
+LayoutWinEventHooks := []
+
+GetUltrawidePresetSpec(wsIdx, presetName, containerCount, isMonocle := false) {
+    MonitorGet(, &monL, &monT, &monR, &monB)
+    monW := monR - monL
+    usableW := monW - 16
+    useCenteredTwo := (wsIdx == 0 || wsIdx == 1) && (containerCount == 2) && !isMonocle && (monW >= 3840)
+
+    switch presetName {
+        case "wide":
+            if (useCenteredTwo)
+                return { layout: "ultrawide-vertical-stack", komoLayout: "UltrawideVerticalStack", offsetRight: Round(usableW * 0.20), ratioArgs: "-c 0.75", r0: 0.75, r1: 0, scrollingCols: 0 }
+            return { layout: "ultrawide-vertical-stack", komoLayout: "UltrawideVerticalStack", offsetRight: 0, ratioArgs: "-c 0.6 0.2", r0: 0.6, r1: 0.2, scrollingCols: 0 }
+        case "thirds":
+            if (useCenteredTwo)
+                return { layout: "ultrawide-vertical-stack", komoLayout: "UltrawideVerticalStack", offsetRight: Round(usableW * 0.33), ratioArgs: "-c 0.5076 0.33", r0: 0.5076, r1: 0.33, scrollingCols: 0 }
+            return { layout: "ultrawide-vertical-stack", komoLayout: "UltrawideVerticalStack", offsetRight: 0, ratioArgs: "-c 0.34 0.33", r0: 0.34, r1: 0.33, scrollingCols: 0 }
+        case "dual":
+            return { layout: "columns", komoLayout: "Columns", offsetRight: 0, ratioArgs: "-c 0.5", r0: 0.5, r1: 0, scrollingCols: 0 }
+        case "scrolling":
+            return { layout: "scrolling", komoLayout: "Scrolling", offsetRight: 0, ratioArgs: "", r0: 0, r1: 0, scrollingCols: 3 }
+        default:
+            if (useCenteredTwo)
+                return { layout: "ultrawide-vertical-stack", komoLayout: "UltrawideVerticalStack", offsetRight: Round(usableW * 0.25), ratioArgs: "-c 0.6667 0.25", r0: 0.6667, r1: 0.25, scrollingCols: 0 }
+            return { layout: "ultrawide-vertical-stack", komoLayout: "UltrawideVerticalStack", offsetRight: 0, ratioArgs: "-c 0.5 0.25", r0: 0.5, r1: 0.25, scrollingCols: 0 }
+    }
+}
+
+PresetRatiosMatch(ratios, spec) {
+    if (!(ratios is Array))
+        return false
+    if (spec.r1 == 0) {
+        return ratios.Length == 1 && (ratios[1] is Number) && Abs(Number(ratios[1]) - spec.r0) <= 0.005
+    }
+    return ratios.Length >= 2
+        && (ratios[1] is Number) && (ratios[2] is Number)
+        && Abs(Number(ratios[1]) - spec.r0) <= 0.005
+        && Abs(Number(ratios[2]) - spec.r1) <= 0.005
+}
+
+ApplyWorkspacePreset(presetName, desc := "", showFeedback := true) {
+    global WorkspacePresets, CurrentWorkspaceIdx
+    state := GetKomorebiState()
+    if (!IsObject(state)) {
+        if (showFeedback && !ProcessExist("komorebi.exe"))
+            EnsureKomorebiRunning(false)
+        return
+    }
+    info := GetFocusedWorkspaceInfo(state)
+    if (!IsObject(info))
+        return
+
+    WorkspacePresets[info.wsIdx] := presetName
+    CurrentWorkspaceIdx := info.wsIdx
+    spec := GetUltrawidePresetSpec(info.wsIdx, presetName, info.containerCount, info.isMonocle)
+
+    if (info.offsetRight != spec.offsetRight)
+        KomorebicWait("workspace-work-area-offset " . info.monIdx . " " . info.wsIdx . " 0 0 " . spec.offsetRight . " 0")
+
+    if (showFeedback || (presetName != "dual" && presetName != "scrolling")) {
+        layoutChanged := (info.layout != spec.komoLayout)
+        if (layoutChanged)
+            KomorebicWait("change-layout " . spec.layout)
+
+        if (presetName == "scrolling") {
+            if (layoutChanged || info.scrollingCols != spec.scrollingCols)
+                KomorebicWait("scrolling-layout-columns " . spec.scrollingCols)
+        } else if (layoutChanged || !PresetRatiosMatch(info.ratios, spec)) {
+            KomorebicWait("layout-ratios " . spec.ratioArgs)
+        }
+    }
+
+    if (showFeedback) {
+        if (info.containerCount < 2)
+            ShowOSD("  [Layout: " . desc . " (" . info.containerCount . " tiled)]  ", -1300)
+        else
+            ShowOSD("  [Layout: " . desc . "]  ", -1000)
+    }
+}
+
+ScheduleLayoutSync(delayMs := 140) {
+    SetTimer(SyncFocusedWorkspaceLayout, -Abs(delayMs))
+}
+
+SyncFocusedWorkspaceLayout() {
+    global CurrentWorkspaceIdx, WorkspacePresets
+    static syncInProgress := false
+    if (syncInProgress || !ProcessExist("komorebi.exe"))
+        return
+    syncInProgress := true
+    try {
+        state := GetKomorebiState()
+        info := GetFocusedWorkspaceInfo(state)
+        if (!IsObject(info))
+            return
+        CurrentWorkspaceIdx := info.wsIdx
+        if ((info.wsIdx != 0 && info.wsIdx != 1) || !info.tile)
+            return
+
+        presetName := WorkspacePresets.Get(info.wsIdx, "balanced")
+        spec := GetUltrawidePresetSpec(info.wsIdx, presetName, info.containerCount, info.isMonocle)
+
+        if (info.offsetRight != spec.offsetRight)
+            KomorebicWait("workspace-work-area-offset " . info.monIdx . " " . info.wsIdx . " 0 0 " . spec.offsetRight . " 0")
+
+        if (presetName != "dual" && presetName != "scrolling") {
+            layoutChanged := (info.layout != spec.komoLayout)
+            if (layoutChanged)
+                KomorebicWait("change-layout " . spec.layout)
+            if (layoutChanged || !PresetRatiosMatch(info.ratios, spec))
+                KomorebicWait("layout-ratios " . spec.ratioArgs)
+        }
+    } finally {
+        syncInProgress := false
+    }
+}
+
+SyncStartupWorkspaceOffsets() {
+    global WorkspacePresets
+    if (!ProcessExist("komorebi.exe"))
+        return
+    state := GetKomorebiState()
+    info := GetFocusedWorkspaceInfo(state)
+    if (!IsObject(info))
+        return
+    if (info.wsIdx != 0) {
+        try {
+            mon := state["monitors"]["elements"][info.monIdx + 1]
+            ws0 := mon["workspaces"]["elements"][1]
+            ws0Containers := ws0["containers"]["elements"].Length
+            ws0Monocle := (ws0["monocle_container"] is Map)
+            ws0OffsetRight := (ws0["work_area_offset"] is Map) ? Integer(ws0["work_area_offset"]["right"]) : 0
+            ws0Preset := WorkspacePresets.Get(0, "balanced")
+            ws0Spec := GetUltrawidePresetSpec(0, ws0Preset, ws0Containers, ws0Monocle)
+            if (ws0Containers == 2 && ws0OffsetRight != ws0Spec.offsetRight)
+                KomorebicWait("workspace-work-area-offset " . info.monIdx . " 0 0 0 " . ws0Spec.offsetRight . " 0")
+        }
+    }
+    SyncFocusedWorkspaceLayout()
+}
+
+OnLayoutWinEvent(hHook, event, hwnd, idObject, idChild, threadId, eventTime) {
+    global OSD_Gui, HUD_Gui
+    if ((idObject & 0xFFFFFFFF) != 0 || (idChild & 0xFFFFFFFF) != 0 || !hwnd)
+        return
+    if (OSD_Gui != "" && hwnd == OSD_Gui.Hwnd)
+        return
+    if (HUD_Gui != "" && hwnd == HUD_Gui.Hwnd)
+        return
+    try {
+        cls := WinGetClass("ahk_id " . hwnd)
+        if (cls == "AutoHotkeyGUI" || cls == "tooltips_class32" || InStr(cls, "komoborder"))
+            return
+    }
+    ScheduleLayoutSync(140)
+}
+
+RegisterLayoutWinEventHooks() {
+    global LayoutWinEventCb, LayoutWinEventHooks
+    if (LayoutWinEventCb)
+        return
+    LayoutWinEventCb := CallbackCreate(OnLayoutWinEvent, "", 7)
+    ranges := [
+        [0x0003, 0x0003],
+        [0x0016, 0x0017],
+        [0x8001, 0x8003]
+    ]
+    for r in ranges {
+        h := DllCall("user32\SetWinEventHook", "UInt", r[1], "UInt", r[2], "Ptr", 0, "Ptr", LayoutWinEventCb, "UInt", 0, "UInt", 0, "UInt", 2, "Ptr")
+        if (h)
+            LayoutWinEventHooks.Push(h)
+    }
+}
+
+CleanupLayoutWinEventHooks(*) {
+    global LayoutWinEventCb, LayoutWinEventHooks
+    for h in LayoutWinEventHooks
+        DllCall("user32\UnhookWinEvent", "Ptr", h)
+    LayoutWinEventHooks := []
+    if (LayoutWinEventCb) {
+        CallbackFree(LayoutWinEventCb)
+        LayoutWinEventCb := 0
+    }
+}
+
+RegisterLayoutWinEventHooks()
+OnExit(CleanupLayoutWinEventHooks)
+SetTimer(SyncStartupWorkspaceOffsets, -600)
+
 MoveToWorkspace(idx) {
     global CurrentWorkspaceIdx
     fgHwnd := WinExist("A")
@@ -533,6 +998,22 @@ MoveToWorkspace(idx) {
     Komorebic("move-to-workspace " . idx)
     CurrentWorkspaceIdx := idx
     ShowWorkspaceOSD(idx + 1)
+    ScheduleLayoutSync(120)
+}
+
+CloseFocusedWindow() {
+    Komorebic("close")
+    ScheduleLayoutSync(120)
+}
+
+ToggleFloatFocusedWindow() {
+    Komorebic("toggle-float")
+    ScheduleLayoutSync(120)
+}
+
+FocusLastWorkspace() {
+    Komorebic("focus-last-workspace")
+    ScheduleLayoutSync(120)
 }
 
 ToggleMaximize() {
@@ -543,6 +1024,7 @@ ToggleMaximize() {
 ToggleMonocle() {
     Komorebic("toggle-monocle")
     ShowOSD("  [Window: Monocle Toggled]  ", -900)
+    ScheduleLayoutSync(120)
 }
 
 ToggleSoloWidth() {
@@ -551,19 +1033,15 @@ ToggleSoloWidth() {
 }
 
 ToggleUltrawideScrolling() {
-    global CurrentWorkspaceIdx
-    static scrollingWorkspaces := Map()
-    isScrolling := scrollingWorkspaces.Get(CurrentWorkspaceIdx, false)
+    global CurrentWorkspaceIdx, WorkspacePresets
+    state := GetKomorebiState()
+    info := IsObject(state) ? GetFocusedWorkspaceInfo(state) : ""
+    wsIdx := IsObject(info) ? info.wsIdx : CurrentWorkspaceIdx
+    isScrolling := (WorkspacePresets.Get(wsIdx, "balanced") == "scrolling") || (IsObject(info) && info.layout == "Scrolling")
     if (!isScrolling) {
-        Komorebic("change-layout scrolling")
-        Komorebic("scrolling-layout-columns 3")
-        scrollingWorkspaces[CurrentWorkspaceIdx] := true
-        ShowOSD("  [Layout: Niri Scrolling (3 Centered)]  ", -1200)
+        SetUltrawidePreset("scrolling", "Niri Scrolling (3 Centered)")
     } else {
-        Komorebic("change-layout ultrawide-vertical-stack")
-        Komorebic("layout-ratios -c 0.5 0.25")
-        scrollingWorkspaces[CurrentWorkspaceIdx] := false
-        ShowOSD("  [Layout: Ultrawide Stack (25/50/25)]  ", -1200)
+        SetUltrawidePreset("balanced", "25% / 50% / 25% (Balanced)")
     }
 }
 
@@ -578,6 +1056,7 @@ RetileWorkspace() {
         }
     }
     Komorebic("retile")
+    ScheduleLayoutSync(120)
 }
 
 ; =====================================================================
@@ -698,8 +1177,17 @@ PollStatusBarHover() {
         if (fgHwnd := WinExist("A"))
             yasbFocused := (WinGetProcessName("ahk_id " . fgHwnd) == "yasb.exe")
     }
+    yasbUnderCursor := false
+    try {
+        pt64 := (mx & 0xFFFFFFFF) | ((my & 0xFFFFFFFF) << 32)
+        if (hoverHwnd := DllCall("user32\WindowFromPoint", "Int64", pt64, "Ptr")) {
+            rootHwnd := DllCall("user32\GetAncestor", "Ptr", hoverHwnd, "UInt", 2, "Ptr")
+            targetHwnd := rootHwnd ? rootHwnd : hoverHwnd
+            yasbUnderCursor := (WinGetProcessName("ahk_id " . targetHwnd) == "yasb.exe")
+        }
+    }
 
-    if (inSafeZone || yasbFocused) {
+    if (inSafeZone || yasbFocused || yasbUnderCursor) {
         StatusBarLeaveTick := 0
         if (StatusBarHoldUntil > 0 && A_TickCount >= StatusBarHoldUntil)
             StatusBarHoldUntil := 0
@@ -775,17 +1263,17 @@ ToggleHUD(*) {
 
     ; One model guide, in the same HUD as the desktop shortcuts.
     HUD_Gui.SetFont("s10 bold c89b4fa", "Cascadia Code")
-    HUD_Gui.Add("Text", "xs Section w380", "`n⚡ LOCAL & SUBSCRIPTION MODELS")
+    HUD_Gui.Add("Text", "xs Section w380", "`n⚡ LOCAL SILICON MODELS (miniwin)")
     HUD_Gui.SetFont("s9 cCDD6F4", "Cascadia Code")
-    HUD_Gui.Add("Text", "w380", "vibe-fast          Qwen3 14B (local)`ngpt-sol-developer  Sol Medium (subscription)`ngpt-sol-architect  Sol High (subscription)`nLocal Qwen: 24,576-token context")
+    HUD_Gui.Add("Text", "w380", "vibe-local         Qwen3 14B (local LM Studio)`nvibe-fast          Qwen3 14B (default client alias)`nvibe-embed         Nomic Embed v1.5 (768-dim)`nLocal Qwen: 24,576-token context")
 
     HUD_Gui.SetFont("s10 bold ccba6f7", "Cascadia Code")
-    HUD_Gui.Add("Text", "ys w380", "`n🌐 CLOUD & RESEARCH MODELS")
+    HUD_Gui.Add("Text", "ys w380", "`n🌐 RESEARCH & CLOUD SUBSCRIPTION")
     HUD_Gui.SetFont("s9 cCDD6F4", "Cascadia Code")
-    HUD_Gui.Add("Text", "w380", "gemini-developer   Gemini Flash (OpenRouter)`ngemini-architect   Gemini Argon (OpenRouter)`nvibe-research      Sonar native web search`nResearch fallback: Tavily basic → Sol High")
+    HUD_Gui.Add("Text", "w380", "vibe-research      Tavily → Gemma 4 26B-A4B (local)`nResearch context:  16,384 tokens (Q4/Q8 KV-cache)`nCloud:             Google AI Pro (native Antigravity)`nOpenRouter:        Retired ($0 metered gateway)")
 
     HUD_Gui.SetFont("s9 cA6ADC8", "Cascadia Code")
-    HUD_Gui.Add("Text", "xs w780 Center", "`nDefault: Qwen → Sol Medium → Gemini Flash → Gemini Argon`nminiwin gateway: 100.96.121.73:4000 • Mac is a client • OpenRouter cap: $15/month`nCoding: codex -p developer / codex -p architect • Research: vibe-research <topic>")
+    HUD_Gui.Add("Text", "xs w780 Center", "`nGateway: 100% local LM Studio (no cloud failover) • Cloud runs natively in Antigravity`nminiwin gateway: 100.96.121.73:4000 • Mac is a client • $0.00 metered credits`nCLI: vibe-ask -m fast <prompt> • Research: vibe-research <topic>")
 
     HUD_Gui.OnEvent("Escape", (*) => ToggleHUD())
     HUD_Gui.Show("Center AutoSize")
@@ -794,8 +1282,8 @@ ToggleHUD(*) {
 ; =====================================================================
 ; Application & Window Operations (Hyprland Defaults)
 ; =====================================================================
-$#c::Komorebic("close")
-$#v::Komorebic("toggle-float")
+$#c::CloseFocusedWindow()
+$#v::ToggleFloatFocusedWindow()
 $#m::ToggleMaximize()
 $#f::ToggleMaximize()
 $#+f::ToggleSoloWidth()
@@ -823,44 +1311,58 @@ GetQuakeHwnd() {
         return hwnd
     if (hwnd := WinExist("_quake ahk_class CASCADIA_HOSTING_WINDOW_CLASS"))
         return hwnd
-
-    ; Fallback: find by Cascadia window geometry (excluding Cyberdeck Cava)
-    for candidateHwnd in WinGetList("ahk_class CASCADIA_HOSTING_WINDOW_CLASS") {
-        try {
-            candTitle := WinGetTitle("ahk_id " . candidateHwnd)
-            if (InStr(candTitle, "Cyberdeck Cava") || InStr(candTitle, "cava"))
-                continue
-            WinGetPos(&winX, &winY, &winW, &winH, "ahk_id " . candidateHwnd)
-            if ((winY >= -10 && winY <= 20) || (winY == -32000 && winW > 200))
-                return candidateHwnd
-        }
-    }
     return 0
 }
 
+QuakeSuppressGuardUntil := 0
+
+PositionQuakeWindow(hwnd, respectMinimizeGuard := false) {
+    global QuakeSuppressGuardUntil
+    if (!hwnd || !WinExist("ahk_id " . hwnd))
+        return
+    if (respectMinimizeGuard && A_TickCount < QuakeSuppressGuardUntil)
+        return
+    try {
+        MonitorGetWorkArea(, &monL, &monT, &monR, &monB)
+        monW := monR - monL
+        monH := monB - monT
+        quakeW := (monW >= 3440) ? 2560 : Round(monW * 0.85)
+        quakeH := Round(monH * 0.48)
+        quakeX := monL + ((monW - quakeW) // 2)
+        quakeY := monT
+        if (WinGetMinMax("ahk_id " . hwnd) != 0)
+            WinRestore("ahk_id " . hwnd)
+        WinSetAlwaysOnTop(1, "ahk_id " . hwnd)
+        WinMove(quakeX, quakeY, quakeW, quakeH, "ahk_id " . hwnd)
+        WinActivate("ahk_id " . hwnd)
+    }
+}
+
 ToggleQuake() {
+    global QuakeSuppressGuardUntil
     quakeHwnd := GetQuakeHwnd()
     if (!quakeHwnd || !WinExist("ahk_id " . quakeHwnd)) {
+        QuakeSuppressGuardUntil := 0
         Run('wt.exe -w _quake --title "Quake Terminal" --suppressApplicationTitle')
-        if WinWait("ahk_class CASCADIA_HOSTING_WINDOW_CLASS",, 2) {
-            try {
-                spawnedHwnd := WinExist("ahk_class CASCADIA_HOSTING_WINDOW_CLASS")
-                WinSetAlwaysOnTop(1, "ahk_id " . spawnedHwnd)
-                WinActivate("ahk_id " . spawnedHwnd)
-            }
+        if WinWait("Quake Terminal ahk_class CASCADIA_HOSTING_WINDOW_CLASS",, 3) {
+            spawnedHwnd := WinExist("Quake Terminal ahk_class CASCADIA_HOSTING_WINDOW_CLASS")
+            PositionQuakeWindow(spawnedHwnd)
+            SetTimer(() => PositionQuakeWindow(spawnedHwnd, true), -300)
+            SetTimer(() => PositionQuakeWindow(spawnedHwnd, true), -750)
         }
         return
     }
 
     try {
         if (WinActive("ahk_id " . quakeHwnd)) {
+            QuakeSuppressGuardUntil := A_TickCount + 1200
             WinMinimize("ahk_id " . quakeHwnd)
         } else {
-            WinSetAlwaysOnTop(1, "ahk_id " . quakeHwnd)
-            WinRestore("ahk_id " . quakeHwnd)
-            WinActivate("ahk_id " . quakeHwnd)
+            QuakeSuppressGuardUntil := 0
+            PositionQuakeWindow(quakeHwnd)
         }
     } catch {
+        QuakeSuppressGuardUntil := 0
         Run('wt.exe -w _quake --title "Quake Terminal" --suppressApplicationTitle')
     }
 }
@@ -973,17 +1475,15 @@ $#+Enter::Komorebic("promote-swap")
 ; =====================================================================
 ; Container Resize & 32:9 Layout Presets
 ; =====================================================================
-SetUltrawidePreset(layoutName, ratioArgs, desc) {
-    Komorebic("change-layout " . layoutName)
-    Komorebic("layout-ratios " . ratioArgs)
-    ShowOSD("  [Layout: " . desc . "]  ", -1000)
+SetUltrawidePreset(presetName, desc) {
+    ApplyWorkspacePreset(presetName, desc, true)
 }
 
 ; Quick 32:9 presets (Win + Alt + Arrows)
-$#!Up::SetUltrawidePreset("ultrawide-vertical-stack", "-c 0.5 0.25", "25% / 50% / 25% (Balanced)")
-$#!Down::SetUltrawidePreset("ultrawide-vertical-stack", "-c 0.6 0.2", "20% / 60% / 20% (Wide Center)")
-$#!Left::SetUltrawidePreset("ultrawide-vertical-stack", "-c 0.34 0.33", "33% / 34% / 33% (Thirds)")
-$#!Right::SetUltrawidePreset("columns", "-c 0.5 0.5", "50% / 50% (Dual 1440p)")
+$#!Up::SetUltrawidePreset("balanced", "25% / 50% / 25% (Balanced)")
+$#!Down::SetUltrawidePreset("wide", "20% / 60% / 20% (Wide Center)")
+$#!Left::SetUltrawidePreset("thirds", "33% / 34% / 33% (Thirds)")
+$#!Right::SetUltrawidePreset("dual", "50% / 50% (Dual 1440p)")
 
 ; Smooth axis resizing (Win + = / -)
 $#=::Komorebic("resize-axis horizontal increase")
@@ -1015,7 +1515,7 @@ $#^Right::CycleWorkspace(1)
 $#^Left::CycleWorkspace(-1)
 
 ; PageDown / PageUp
-$#Tab::Komorebic("focus-last-workspace")
+$#Tab::FocusLastWorkspace()
 $#PgDn::CycleWorkspace(1)
 $#PgUp::CycleWorkspace(-1)
 

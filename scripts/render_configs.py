@@ -119,7 +119,7 @@ def render_continue_config(nodes):
 version: 1.0.0
 schema: v1
 models:
-  - name: vibe-local (RTX 5080 14B -> Gemini Flash -> Sol)
+  - name: vibe-local (RTX 5080 Qwen3-14B local)
     provider: openai
     model: vibe-local
     apiBase: http://{gateway_ip}:4000/v1
@@ -133,7 +133,7 @@ models:
     defaultCompletionOptions:
       contextLength: {fast_ctx}
       temperature: 0.2
-  - name: vibe-fast (GPT-6 Luna via OpenRouter -> Gemini Flash -> Sol)
+  - name: vibe-fast (RTX 5080 Qwen3-14B local)
     provider: openai
     model: vibe-fast
     apiBase: http://{gateway_ip}:4000/v1
@@ -147,146 +147,16 @@ models:
     defaultCompletionOptions:
       contextLength: {fast_ctx}
       temperature: 0.2
-  - name: vibe-coding (GPT-6.2 Sol Medium via OpenRouter Credits)
-    provider: openai
-    model: vibe-coding
-    apiBase: http://{gateway_ip}:4000/v1
-    apiKey: ${{{{ secrets.LITELLM_API_KEY }}}}
-    roles:
-      - chat
-      - edit
-      - apply
-  - name: vibe-review (GPT-6.2 Sol High via OpenRouter Credits)
-    provider: openai
-    model: vibe-review
-    apiBase: http://{gateway_ip}:4000/v1
-    apiKey: ${{{{ secrets.LITELLM_API_KEY }}}}
-    roles:
-      - chat
-      - edit
-      - apply
-  - name: vibe-reasoning (GPT-6.2 Astra Medium via OpenRouter Credits)
-    provider: openai
-    model: vibe-reasoning
-    apiBase: http://{gateway_ip}:4000/v1
-    apiKey: ${{{{ secrets.LITELLM_API_KEY }}}}
-    roles:
-      - chat
-      - edit
-  - name: vibe-research (Sonar web research)
+  - name: vibe-research (Gemma 4 26B-A4B local research synthesis)
     provider: openai
     model: vibe-research
     apiBase: http://{gateway_ip}:4000/v1
     apiKey: ${{{{ secrets.LITELLM_API_KEY }}}}
     roles:
       - chat
-  - name: subs-gpt-developer (GPT-6.2 Sol Medium - OpenRouter Credits)
-    provider: openai
-    model: subs-gpt-developer
-    apiBase: http://{gateway_ip}:4000/v1
-    apiKey: ${{{{ secrets.LITELLM_API_KEY }}}}
-    roles:
-      - chat
-      - edit
-      - apply
-  - name: subs-gpt-architect (GPT-6.2 Sol High - OpenRouter Credits)
-    provider: openai
-    model: subs-gpt-architect
-    apiBase: http://{gateway_ip}:4000/v1
-    apiKey: ${{{{ secrets.LITELLM_API_KEY }}}}
-    roles:
-      - chat
-      - edit
-      - apply
-  - name: subs-gpt-specialist (GPT-6.2 Astra Medium - OpenRouter Credits)
-    provider: openai
-    model: subs-gpt-specialist
-    apiBase: http://{gateway_ip}:4000/v1
-    apiKey: ${{{{ secrets.LITELLM_API_KEY }}}}
-    roles:
-      - chat
-      - edit
-  - name: cred-gemini-developer (Gemini 3.8 Flash - OpenRouter Credits)
-    provider: openai
-    model: cred-gemini-developer
-    apiBase: http://{gateway_ip}:4000/v1
-    apiKey: ${{{{ secrets.LITELLM_API_KEY }}}}
-    roles:
-      - chat
-      - edit
-      - apply
     defaultCompletionOptions:
-      contextLength: 1000000
-  - name: cred-gemini-architect (Gemini 4 Argon - OpenRouter Credits)
-    provider: openai
-    model: cred-gemini-architect
-    apiBase: http://{gateway_ip}:4000/v1
-    apiKey: ${{{{ secrets.LITELLM_API_KEY }}}}
-    roles:
-      - chat
-      - edit
-      - apply
-    defaultCompletionOptions:
-      contextLength: 1000000
-  - name: gpt-sol-developer (GPT-6.2 Sol Medium - OpenRouter Credits)
-    provider: openai
-    model: gpt-sol-developer
-    apiBase: http://{gateway_ip}:4000/v1
-    apiKey: ${{{{ secrets.LITELLM_API_KEY }}}}
-    roles:
-      - chat
-      - edit
-      - apply
-  - name: gpt-sol-architect (GPT-6.2 Sol High - OpenRouter Credits)
-    provider: openai
-    model: gpt-sol-architect
-    apiBase: http://{gateway_ip}:4000/v1
-    apiKey: ${{{{ secrets.LITELLM_API_KEY }}}}
-    roles:
-      - chat
-      - edit
-      - apply
-  - name: gpt-astra-specialist (GPT-6.2 Astra Medium - OpenRouter Credits)
-    provider: openai
-    model: gpt-astra-specialist
-    apiBase: http://{gateway_ip}:4000/v1
-    apiKey: ${{{{ secrets.LITELLM_API_KEY }}}}
-    roles:
-      - chat
-      - edit
-  - name: gemini-developer (Gemini 3.8 Flash Failover)
-    provider: openai
-    model: gemini-developer
-    apiBase: http://{gateway_ip}:4000/v1
-    apiKey: ${{{{ secrets.LITELLM_API_KEY }}}}
-    roles:
-      - chat
-      - edit
-      - apply
-    defaultCompletionOptions:
-      contextLength: 1000000
-  - name: gemini-architect (Gemini 4 Argon Paid Tier)
-    provider: openai
-    model: gemini-architect
-    apiBase: http://{gateway_ip}:4000/v1
-    apiKey: ${{{{ secrets.LITELLM_API_KEY }}}}
-    roles:
-      - chat
-      - edit
-      - apply
-    defaultCompletionOptions:
-      contextLength: 1000000
-  - name: cloud-gemini-flash (Legacy Alias)
-    provider: openai
-    model: cloud-gemini-flash
-    apiBase: http://{gateway_ip}:4000/v1
-    apiKey: ${{{{ secrets.LITELLM_API_KEY }}}}
-    roles:
-      - chat
-      - edit
-      - apply
-    defaultCompletionOptions:
-      contextLength: 1000000
+      contextLength: 16384
+      temperature: 0.2
   - name: vibe-embed (Local Nomic Embeddings)
     provider: openai
     model: vibe-embed
@@ -339,60 +209,12 @@ def render_opencode_config(nodes):
                 },
                 "models": {
                     "vibe-local": {
-                        "name": "vibe-local (Win 14B -> Gemini Flash -> Sol)",
+                        "name": "vibe-local (Win RTX 5080 Qwen3-14B)",
                         "limit": {"context": fast_ctx, "output": 4096}
                     },
                     "vibe-fast": {
-                        "name": "vibe-fast (GPT-6 Luna via OpenRouter -> Gemini Flash -> Sol)",
+                        "name": "vibe-fast (Win RTX 5080 Qwen3-14B)",
                         "limit": {"context": fast_ctx, "output": 4096}
-                    },
-                    "vibe-coding": {
-                        "name": "vibe-coding (GPT-6.2 Sol Medium - OpenRouter)",
-                        "limit": {"context": 1000000, "output": 16384}
-                    },
-                    "vibe-review": {
-                        "name": "vibe-review (GPT-6.2 Sol High - OpenRouter)",
-                        "limit": {"context": 1000000, "output": 16384}
-                    },
-                    "vibe-reasoning": {
-                        "name": "vibe-reasoning (GPT-6.2 Astra Medium - OpenRouter)",
-                        "limit": {"context": 1000000, "output": 16384}
-                    },
-                    "subs-gpt-developer": {
-                        "name": "subs-gpt-developer (GPT-6.2 Sol Medium - OpenRouter)"
-                    },
-                    "subs-gpt-architect": {
-                        "name": "subs-gpt-architect (GPT-6.2 Sol High - OpenRouter)"
-                    },
-                    "subs-gpt-specialist": {
-                        "name": "subs-gpt-specialist (GPT-6.2 Astra Medium - OpenRouter)"
-                    },
-                    "cred-gemini-developer": {
-                        "name": "cred-gemini-developer (Gemini 3.8 Flash - OpenRouter)"
-                    },
-                    "cred-gemini-architect": {
-                        "name": "cred-gemini-architect (Gemini 4 Argon - OpenRouter)"
-                    },
-                    "gpt-sol-developer": {
-                        "name": "gpt-sol-developer (Legacy Alias)"
-                    },
-                    "gpt-sol-architect": {
-                        "name": "gpt-sol-architect (Legacy Alias)"
-                    },
-                    "gpt-astra-specialist": {
-                        "name": "gpt-astra-specialist (Legacy Alias)"
-                    },
-                    "gemini-developer": {
-                        "name": "gemini-developer (Legacy Alias)"
-                    },
-                    "gemini-architect": {
-                        "name": "gemini-architect (Legacy Alias)"
-                    },
-                    "cloud-gemini-flash": {
-                        "name": "cloud-gemini-flash (Legacy Alias)"
-                    },
-                    "cloud-gemini-argon": {
-                        "name": "cloud-gemini-argon (Legacy Alias)"
                     }
                 }
             }
@@ -452,23 +274,8 @@ clients:
         max_input_tokens: {fast_ctx}
       - name: vibe-fast
         max_input_tokens: {fast_ctx}
-      - name: vibe-coding
-      - name: vibe-review
-      - name: vibe-reasoning
       - name: vibe-research
-      - name: subs-gpt-developer
-      - name: subs-gpt-architect
-      - name: subs-gpt-specialist
-      - name: cred-gemini-developer
-      - name: cred-gemini-architect
-      - name: gpt-sol-developer
-      - name: gpt-sol-architect
-      - name: gpt-astra-specialist
-      - name: gemini-developer
-      - name: gemini-architect
-      - name: cloud-gemini-argon
-      - name: cloud-gemini-flash
-        max_input_tokens: 1000000
+        max_input_tokens: 16384
 
 # ---- Session Management & Context Window Pruning ----
 # Automatically saves sessions and compresses/summarizes when approaching ceilings
@@ -506,35 +313,10 @@ apis:
         max-input-chars: {fast_ctx * 4}
       vibe-fast:
         aliases: ["fast", "gpt-4o"]
-        max-input-chars: 4000000
-      vibe-coding:
-        aliases: ["coding"]
-      vibe-review:
-        aliases: ["review"]
-      vibe-reasoning:
-        aliases: ["reasoning"]
+        max-input-chars: {fast_ctx * 4}
       vibe-research:
-        aliases: ["research"]
-      subs-gpt-developer:
-        aliases: ["developer", "subs-sol"]
-      subs-gpt-architect:
-        aliases: ["architect"]
-      subs-gpt-specialist:
-        aliases: ["specialist"]
-      cred-gemini-developer:
-        aliases: ["flash", "cred-flash"]
-      cred-gemini-architect:
-        aliases: ["argon", "cred-argon"]
-      gpt-sol-developer: {{}}
-      gpt-sol-architect: {{}}
-      gpt-astra-specialist: {{}}
-      gemini-developer: {{}}
-      gemini-architect: {{}}
-      cloud-gemini-argon:
-        aliases: ["legacy-argon"]
-      cloud-gemini-flash:
-        aliases: ["cloud", "gemini"]
-        max-input-chars: 4000000
+        aliases: ["research", "gemma4"]
+        max-input-chars: 65536
 """
     out_path = os.path.join(TEMPLATES_DIR, "configs", "mods.yml")
     with open(out_path, "w", encoding="utf-8") as f:
@@ -815,6 +597,13 @@ def deploy_configs():
             shutil.copy2(btop_src, os.path.join(btop_dir, "catppuccin_mocha.theme"))
             print(f"Deployed -> {os.path.join(btop_dir, 'catppuccin_mocha.theme')}")
 
+        bottom_src = find_template("configs/bottom/bottom.toml")
+        if os.path.exists(bottom_src):
+            bottom_dir = os.path.join(app_data, "bottom")
+            os.makedirs(bottom_dir, exist_ok=True)
+            shutil.copy2(bottom_src, os.path.join(bottom_dir, "bottom.toml"))
+            print(f"Deployed -> {os.path.join(bottom_dir, 'bottom.toml')}")
+
     # Mac is a client; do not install model-serving services or LaunchAgents.
     if sys.platform == "darwin":
         local_bin = os.path.join(home, ".local", "bin")
@@ -847,7 +636,7 @@ def deploy_configs():
             shutil.copy2(find_template("apps/ask_model.py"), d_ask)
             os.chmod(d_ask, 0o755)
             print(f"Deployed -> {d_ask}")
-            for alias, tier in [("ask-fast", "fast"), ("ask-research", "research"), ("ask-flash", "flash"), ("ask-argon", "argon")]:
+            for alias, tier in [("ask-fast", "fast"), ("ask-local", "local"), ("ask-research", "research")]:
                 alias_path = os.path.join(local_bin, alias)
                 with open(alias_path, "w", encoding="utf-8", newline="\n") as af:
                     af.write(f"#!/bin/sh\nexec python3 \"{d_ask}\" -m {tier} \"$@\"\n")

@@ -19,17 +19,7 @@ if not API_KEY or API_KEY == "litellm-local":
 SUPPORTED_MODELS = (
     "vibe-local",
     "vibe-fast",
-    "vibe-coding",
-    "vibe-review",
-    "vibe-reasoning",
     "vibe-research",
-    "gpt-sol-developer",
-    "gpt-sol-architect",
-    "gpt-astra-specialist",
-    "gemini-developer",
-    "gemini-architect",
-    "cloud-gemini-flash",
-    "cloud-gemini-argon",
 )
 
 FUNCTION_CALL_SCHEMA = {
@@ -118,7 +108,7 @@ HISTORY_SCHEMA = {
 TOOLS = [
     {
         "name": "litellm_ask",
-        "description": "Stateless text delegation to LiteLLM with request-specific routing evidence. Supports local (vibe-local), specialist (vibe-fast, vibe-coding, vibe-review, vibe-reasoning, vibe-research), and compatibility aliases. Does not forward native tool definitions, tool feedback or conversation history. Existing gateway/provider fallback policies apply.",
+        "description": "Stateless text delegation to local LiteLLM routes with request-specific routing evidence. Supports local Qwen3-14B (vibe-local, vibe-fast) and Gemma 4 26B-A4B synthesis (vibe-research). Does not forward native tool definitions, tool feedback or conversation history.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -130,7 +120,7 @@ TOOLS = [
                     "type": "string",
                     "enum": list(SUPPORTED_MODELS),
                     "default": "vibe-fast",
-                    "description": "Which virtual model tier on LiteLLM to route to."
+                    "description": "Which virtual local model tier on LiteLLM to route to."
                 },
                 "system": {
                     "type": "string",
@@ -143,7 +133,7 @@ TOOLS = [
     },
     {
         "name": "litellm_chat",
-        "description": "Explicit text history/function-tool forwarding. Supply the complete ordered messages each call; no server session, compaction, streaming, bridge retries or tool execution. Returns JSON text with the assistant message (including tool_calls), finish_reason, usage and request-specific routing evidence (unverified, gateway-confirmed or provider-confirmed). Gateway/provider fallbacks may still occur. Caller executes tools and appends tool results. Supports text content only.",
+        "description": "Explicit text history/function-tool forwarding to local LiteLLM routes. Supply the complete ordered messages each call; no server session, compaction, streaming, bridge retries or tool execution. Returns JSON text with the assistant message (including tool_calls), finish_reason, usage and request-specific routing evidence (unverified or gateway-confirmed). Caller executes tools and appends tool results. Supports text content only.",
         "inputSchema": HISTORY_SCHEMA
     },
     {

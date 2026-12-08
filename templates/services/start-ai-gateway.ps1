@@ -2,8 +2,8 @@
 .SYNOPSIS
     Starts the primary LiteLLM Gateway on miniwin (RTX 5080 Windows node).
 .DESCRIPTION
-    Serves miniwin and Mac clients; Mac model-serving is retired.
-    Loads GEMINI_API_KEY securely from Windows Credential Manager (matching macOS Keychain).
+    Serves miniwin and Mac clients (100% local LM Studio inference); Mac model-serving is retired.
+    Loads LITELLM_MASTER_KEY from the owner-only environment file.
 #>
 
 $ErrorActionPreference = "Stop"
@@ -139,39 +139,6 @@ if (Test-Path -LiteralPath $gatewayEnvFile) {
 }
 if (-not $env:LITELLM_MASTER_KEY -or $env:LITELLM_MASTER_KEY.Length -lt 32) {
     throw 'A strong LITELLM_MASTER_KEY is required in the owner secret store.'
-}
-
-# Load OPENROUTER_API_KEY securely into ephemeral process environment
-$secureOpenRouter = Get-VibeGatewaySecret -TargetName "OPENROUTER_API_KEY"
-if ($secureOpenRouter) {
-    $env:OPENROUTER_API_KEY = $secureOpenRouter
-    Write-Host "OPENROUTER_API_KEY loaded securely (in-memory only)." -ForegroundColor Green
-} else {
-    # Check secrets.env fallback if exists
-    $secretsEnvPath = "$HOME\.config\vibesetup\secrets.env"
-    if (Test-Path $secretsEnvPath) {
-        $envLines = Get-Content $secretsEnvPath
-        foreach ($line in $envLines) {
-            if ($line -match "^\s*(?:export\s+)?OPENROUTER_API_KEY\s*=\s*(.+)$") {
-                $env:OPENROUTER_API_KEY = $matches[1].Trim().Trim('"').Trim("'")
-                Write-Host "OPENROUTER_API_KEY loaded from ~/.config/vibesetup/secrets.env." -ForegroundColor Green
-                break
-            }
-        }
-    }
-}
-if (-not $env:OPENROUTER_API_KEY) {
-    Write-Warning "OPENROUTER_API_KEY not found in Windows Credential Manager or secrets.env."
-}
-
-# Load GEMINI_API_KEY securely into ephemeral process environment
-$secureKey = Get-VibeGatewaySecret -TargetName "GEMINI_API_KEY"
-if ($secureKey) {
-    $env:GEMINI_API_KEY = $secureKey
-    Write-Host "GEMINI_API_KEY loaded securely from Windows Credential Manager (in-memory only)." -ForegroundColor Green
-} else {
-    Write-Warning "GEMINI_API_KEY not found in Windows Credential Manager. Cloud safety net failover will be disabled."
-    Write-Warning "Add it via: cmdkey /generic:GEMINI_API_KEY /user:`$env:USERNAME /pass:<key> (or .\templates\manage-secrets.ps1 -Set GEMINI_API_KEY)"
 }
 
 # Resolve Tailscale IPv4 for miniwin (or bind 0.0.0.0 / Tailscale interface)

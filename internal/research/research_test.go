@@ -12,69 +12,89 @@ import (
 	"testing"
 )
 
-func TestSuccessfulSonarDoesNotSearch(t *testing.T) {
-	w := Workflow{Chat: func(_ context.Context, model string, _ []Message) (Answer, error) {
-		if model != "vibe-research" {
-			t.Fatal(model)
-		}
-		return Answer{Text: "Sourced answer", Sources: []string{"https://example.org/release"}}, nil
-	}, Search: func(context.Context, string) (string, error) { t.Fatal("redundant Tavily call"); return "", nil }}
+func TestTavilySearchPrecedesLocalGemmaAndPreservesSources(t *testing.T) {
+	var calls []string
+	w := Workflow{
+		Search: func(context.Context, string) (string, error) {
+			calls = append(calls, "tavily")
+			return "Source: https://example.org/release", nil
+		},
+		Chat: func(_ context.Context, model string, m []Message) (Answer, error) {
+			calls = append(calls, model)
+			if model != "vibe-research" {
+				t.Fatalf("unexpected model %q", model)
+			}
+			if !strings.Contains(m[1].Content, "https://example.org/release") {
+				t.Fatal("evidence lost")
+			}
+			return Answer{Text: "Summary", Model: "gemma-4-26b-a4b"}, nil
+		},
+	}
 	r, err := w.Run(context.Background(), "release?", "")
-	if err != nil || r.FallbackReason != "" {
-		t.Fatalf("%+v %v", r, err)
+	if err != nil || !reflect.DeepEqual(calls, []string{"tavily", "vibe-research"}) || len(r.Sources) != 1 || r.FallbackReason != "" {
+		t.Fatalf("%+v %v %v", r, err, calls)
 	}
 }
 
-func TestFallbackSearchPrecedesSolAndPreservesSources(t *testing.T) {
-	for _, mode := range []string{"failure", "missing_sources", "quality"} {
-		t.Run(mode, func(t *testing.T) {
-			var calls []string
-			w := Workflow{Chat: func(_ context.Context, model string, m []Message) (Answer, error) {
-				calls = append(calls, model)
-				if model == "vibe-research" {
-					if mode == "failure" {
-						return Answer{}, errors.New("unavailable")
-					}
-					return Answer{Text: "Unsourced"}, nil
-				}
-				if !strings.Contains(m[1].Content, "https://example.org/release") {
-					t.Fatal("evidence lost")
-				}
-				return Answer{Text: "Summary", Model: "sol-backend"}, nil
-			}, Search: func(context.Context, string) (string, error) {
-				calls = append(calls, "tavily")
-				return "Source: https://example.org/release", nil
-			}}
-			quality := ""
-			want := []string{"vibe-research", "tavily", "gpt-sol-architect"}
-			if mode == "quality" {
-				quality = "previous result inadequate"
-				want = want[1:]
+func TestQualityConcernIsForwardedToSynthesis(t *testing.T) {
+	w := Workflow{
+		Search: func(context.Context, string) (string, error) {
+			return "Source: https://example.org/release", nil
+		},
+		Chat: func(_ context.Context, model string, m []Message) (Answer, error) {
+			if model != "vibe-research" {
+				t.Fatal(model)
 			}
-			r, err := w.Run(context.Background(), "release?", quality)
-			if err != nil || !reflect.DeepEqual(calls, want) || len(r.Sources) != 1 || r.FallbackReason == "" {
-				t.Fatalf("%+v %v %v", r, err, calls)
+			if !strings.Contains(m[1].Content, "Focus / retry guidance: focus on primary changelog") {
+				t.Fatalf("expected focus guidance in prompt, got %q", m[1].Content)
 			}
-		})
+			return Answer{Text: "Refined summary", Model: "gemma-4-26b-a4b"}, nil
+		},
+	}
+	r, err := w.Run(context.Background(), "release?", "focus on primary changelog")
+	if err != nil || r.FallbackReason != "focus on primary changelog" || len(r.Sources) != 1 {
+		t.Fatalf("%+v %v", r, err)
 	}
 }
 
 func TestSearchFailureDoesNotSynthesize(t *testing.T) {
 	for _, text := range []string{"", "No evidence", "https://user:pass@example.org/secret"} {
-		w := Workflow{Chat: func(context.Context, string, []Message) (Answer, error) {
-			t.Fatal("synthesis without sources")
-			return Answer{}, nil
-		}, Search: func(context.Context, string) (string, error) { return text, nil }}
-		if _, err := w.Run(context.Background(), "question", "inadequate"); err == nil {
+		w := Workflow{
+			Chat: func(context.Context, string, []Message) (Answer, error) {
+				t.Fatal("synthesis without sources")
+				return Answer{}, nil
+			},
+			Search: func(context.Context, string) (string, error) { return text, nil },
+		}
+		if _, err := w.Run(context.Background(), "question", ""); err == nil {
 			t.Fatal("expected failure")
 		}
 	}
+	wErr := Workflow{
+		Chat: func(context.Context, string, []Message) (Answer, error) {
+			t.Fatal("synthesis after search error")
+			return Answer{}, nil
+		},
+		Search: func(context.Context, string) (string, error) { return "", errors.New("tavily down") },
+	}
+	if _, err := wErr.Run(context.Background(), "question", ""); err == nil {
+		t.Fatal("expected failure")
+	}
 }
 
-func TestCancelledRequestDoesNotEscalate(t *testing.T) {
+func TestCancelledRequestDoesNotSearchOrSynthesize(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	w := Workflow{Chat: func(context.Context, string, []Message) (Answer, error) { return Answer{}, ctx.Err() }, Search: func(context.Context, string) (string, error) { t.Fatal("cancelled escalation"); return "", nil }}
+	w := Workflow{
+		Chat: func(context.Context, string, []Message) (Answer, error) {
+			t.Fatal("cancelled synthesis")
+			return Answer{}, nil
+		},
+		Search: func(context.Context, string) (string, error) {
+			t.Fatal("cancelled search")
+			return "", nil
+		},
+	}
 	if _, err := w.Run(ctx, "question", ""); err == nil {
 		t.Fatal("expected cancellation")
 	}
@@ -98,7 +118,7 @@ func TestSourceCitationSuffixIsRemoved(t *testing.T) {
 
 func (f roundTrip) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
 
-func TestGatewayUsesStrictRouteAndRetainsProviderCitations(t *testing.T) {
+func TestGatewayUsesStrictLocalRouteAndRejectsOtherModels(t *testing.T) {
 	g := Gateway{BaseURL: "http://miniwin:4000/v1/", Key: "fixture", Client: &http.Client{Transport: roundTrip(func(r *http.Request) (*http.Response, error) {
 		var payload map[string]any
 		if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
@@ -110,11 +130,14 @@ func TestGatewayUsesStrictRouteAndRetainsProviderCitations(t *testing.T) {
 		if r.URL.Path != "/v1/chat/completions" || r.Header.Get("Authorization") != "Bearer fixture" {
 			t.Fatal("request contract")
 		}
-		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"model":"sonar","choices":[{"message":{"content":"Answer [1]"}}],"citations":["https://example.org/release"],"usage":{"total_tokens":12}}`))}, nil
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"model":"google/gemma-4-26b-a4b","choices":[{"message":{"content":"Answer [1]"}}],"citations":["https://example.org/release"],"usage":{"total_tokens":12}}`))}, nil
 	})}}
 	a, err := g.Chat(context.Background(), "vibe-research", []Message{{"user", "query"}})
-	if err != nil || a.Model != "sonar" || len(a.Sources) != 1 || len(a.Usage) == 0 {
+	if err != nil || a.Model != "google/gemma-4-26b-a4b" || len(a.Sources) != 1 || len(a.Usage) == 0 {
 		t.Fatalf("%+v %v", a, err)
+	}
+	if _, err := g.Chat(context.Background(), "gpt-sol-architect", []Message{{"user", "query"}}); err == nil {
+		t.Fatal("expected unsupported model error")
 	}
 }
 
@@ -128,9 +151,9 @@ func TestGatewayDoesNotEchoUpstreamSecrets(t *testing.T) {
 	}
 }
 
-func TestGatewayRetainsOpenRouterCitationAnnotations(t *testing.T) {
+func TestGatewayRetainsCitationAnnotations(t *testing.T) {
 	g := Gateway{BaseURL: "http://miniwin:4000/v1", Client: &http.Client{Transport: roundTrip(func(*http.Request) (*http.Response, error) {
-		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"model":"sonar","choices":[{"message":{"content":"Answer [1]","annotations":[{"type":"url_citation","url_citation":{"url":"https://go.dev/blog/release"}}]}}]}`))}, nil
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"model":"google/gemma-4-26b-a4b","choices":[{"message":{"content":"Answer [1]","annotations":[{"type":"url_citation","url_citation":{"url":"https://go.dev/blog/release"}}]}}]}`))}, nil
 	})}}
 	a, err := g.Chat(context.Background(), "vibe-research", nil)
 	if err != nil || !reflect.DeepEqual(a.Sources, []string{"https://go.dev/blog/release"}) {
@@ -154,7 +177,7 @@ func TestResearchRoutingEvidenceDoesNotGenerateAnotherAnswer(t *testing.T) {
 				if r.URL.Path != "/v1/model/info" || r.Method != http.MethodGet {
 					t.Fatal("unexpected request", r.Method, r.URL)
 				}
-				return &http.Response{StatusCode: lookupStatus, Body: io.NopCloser(strings.NewReader(`{"data":[{"model_info":{"id":"deployment-fixture"},"litellm_params":{"model":"openrouter/perplexity/sonar"}}]}`))}, nil
+				return &http.Response{StatusCode: lookupStatus, Body: io.NopCloser(strings.NewReader(`{"data":[{"model_info":{"id":"deployment-fixture"},"litellm_params":{"model":"openai/google/gemma-4-26b-a4b"}}]}`))}, nil
 			})}}
 			answer, err := g.Chat(context.Background(), "vibe-research", nil)
 			if err != nil || posts != 1 || gets != 1 || !strings.HasPrefix(answer.Text, "Original answer") {
@@ -165,6 +188,9 @@ func TestResearchRoutingEvidenceDoesNotGenerateAnotherAnswer(t *testing.T) {
 				want = "unverified"
 			}
 			if answer.Routing.Verification != want {
+				t.Fatal(answer.Routing)
+			}
+			if lookupStatus == 200 && answer.Routing.Backend != "openai/google/gemma-4-26b-a4b" {
 				t.Fatal(answer.Routing)
 			}
 		})

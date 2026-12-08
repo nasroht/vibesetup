@@ -72,6 +72,12 @@ If fso.FileExists(flowExe) Then
     WshShell.Run "cmd /c tasklist /fi ""imagename eq Flow.Launcher.exe"" | find /i ""Flow.Launcher.exe"" >nul || start """" """ & flowExe & """", 0, False
 End If
 
+' 4b. Ensure nitshift per-app HDR/SDR daemon is running.
+nitshiftExe = "C:\Scripts\nitshift.exe"
+If fso.FileExists(nitshiftExe) Then
+    WshShell.Run "cmd /c tasklist /fi ""imagename eq nitshift.exe"" | find /i ""nitshift.exe"" >nul || start """" """ & nitshiftExe & """ watch", 0, False
+End If
+
 ' 5. Start Komorebi with a 20-attempt (~40s) readiness window to survive slow post-Windows-Update shell initialization.
 komoReady = False
 For startupAttempt = 1 To 20
@@ -124,6 +130,10 @@ LogStartup "Komorebi control API ready"
 ' 7. Automatically restore all minimized windows and retile once Komorebi is ready
 WScript.Sleep 600
 WshShell.Run "powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File """ & configDir & "\restore_all.ps1""", 0, False
+animCli = "C:\Scripts\vibe-komorebi-anim.exe"
+If fso.FileExists(animCli) Then
+    WshShell.Run """" & animCli & """ apply", 0, False
+End If
 
 ' TranslucentTB is retired pending Windows compatibility; its config remains in Git.
 

@@ -1,4 +1,8 @@
-## Routing migration ? 2026-11-04
+## Routing update — 2026-11-27 (Local-only gateway + Google AI Pro)
+
+OpenRouter and ChatGPT Plus OAuth routes have been retired from LiteLLM. `miniwin` serves 100% local LM Studio aliases (`vibe-local` / `vibe-fast` via Qwen3-14B, `vibe-research` via Tavily + Gemma 4 26B-A4B, `vibe-embed` via Nomic Embed v1.5), while Antigravity runs natively on Google AI Pro. Earlier 2026-11-04 and prior runtime snapshots below are historical.
+
+## Routing migration — 2026-11-04 (Historical)
 
 Deployed on miniwin and the Mac client. Six primary aliases, Sol Medium before Gemini Flash, strong gateway authentication, Tailscale-only binding and real Sonar/Tavily -> Sol High research acceptance passed. Go tests pass; Python tests pass 155/155; the host checker reports 0 drift. CLI client checks passed with GUI/native integration limits and supplemental rollback caveats recorded in [deployment evidence](migrations/2026-11-04-miniwin-routing-deployment.md). No commit or merge was made. Earlier runtime descriptions below are historical.
 

@@ -75,14 +75,10 @@ Models use explicit billing prefixes to make cost transparent:
 
 | Tier / Prefix | Model Identifier | Backend Target | Cost / Billing | CLI Invocation Example |
 | :--- | :--- | :--- | :--- | :--- |
+| **Tier 1 (`vibe-`)** | `vibe-local` | LM Studio Qwen3 14B | **$0.00** (Local Silicon) | `vibe-ask -m local "question"` |
 | **Tier 1 (`vibe-`)** | `vibe-fast` | LM Studio Qwen3 14B | **$0.00** (Local Silicon) | `mods -m vibe-fast "quick question"`<br>`aichat -m litellm:vibe-fast` |
-| **Tier 1 (`vibe-`)** | `vibe-research` | OpenRouter Sonar + Tavily | Free/Low (Web Search) | `vibe-research "topic"` |
+| **Tier 1 (`vibe-`)** | `vibe-research` | Tavily + LM Studio Gemma 4 26B-A4B | **$0.00** Gateway (Tavily search) | `vibe-research "topic"` |
 | **Tier 1 (`vibe-`)** | `vibe-embed` | Nomic Embed Text v1.5 | **$0.00** (Local Embeddings) | Used by RAG & Vector Stores |
-| **Tier 2 (`subs-`)** | `subs-gpt-developer` | ChatGPT Plus `gpt-6.1-sol` (Medium) | **$0.00** (Flat Sub Quota) | `codex -p developer`<br>`aichat -m litellm:subs-gpt-developer` |
-| **Tier 2 (`subs-`)** | `subs-gpt-architect` | ChatGPT Plus `gpt-6.1-sol` (High) | **$0.00** (Flat Sub Quota) | `codex -p architect`<br>`aichat -m litellm:subs-gpt-architect` |
-| **Tier 2 (`subs-`)** | `subs-gpt-specialist` | ChatGPT Plus `gpt-6-astra` (Medium) | **$0.00** (Flat Sub Quota) | `codex -p specialist`<br>`aichat -m litellm:subs-gpt-specialist` |
-| **Tier 3 (`cred-`)** | `cred-gemini-developer` | OpenRouter Gemini 3.8 Flash | **Metered** ($15/mo cap, 1M ctx) | `aichat -m litellm:cred-gemini-developer` |
-| **Tier 3 (`cred-`)** | `cred-gemini-architect` | OpenRouter Gemini 4 Argon | **Metered** ($15/mo cap, 1M ctx) | `aichat -m litellm:cred-gemini-architect` |
+| **Native Cloud** | Google AI Pro | Antigravity (Native) | Included (Subscription) | Interactive Antigravity sessions & `search_web` |
 
-*Default coding fallback: `vibe-fast` → `subs-gpt-developer` → `cred-gemini-developer` → `cred-gemini-architect` (terminal).*  
-*Legacy aliases (`gpt-sol-developer`, `gpt-sol-architect`, `gemini-developer`, etc.) remain fully functional.*
+*Gateway routing is 100% local LM Studio (OpenRouter and ChatGPT Plus OAuth are retired).*

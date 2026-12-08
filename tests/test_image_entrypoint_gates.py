@@ -100,8 +100,55 @@ class ImageEntrypointGateTests(unittest.TestCase):
         self.assertLess(start_gate, start.index("# Stop any older instance"))
         self.assertLess(start_gate, start.index("Start-Process"))
         self.assertLess(run.index("image_admission.py"), run.index("& $py main.py"))
+        self.assertIn("--preempt-llms", start)
+        self.assertIn("--preempt-llms", run)
         self.assertIn("if ($Status)", start)
         self.assertIn("if ($Stop)", start)
+
+    def test_preempt_unloads_owned_llms_and_spares_embeddings(self):
+        import json
+        from unittest.mock import Mock
+
+        loaded_payload = json.dumps([
+            {"identifier": "qwen3-14b", "modelKey": "qwen/qwen3-14b"},
+            {"identifier": "google/gemma-4-26b-a4b", "modelKey": "google/gemma-4-26b-a4b"},
+            {"identifier": "text-embedding-nomic-embed-text-v1.5", "modelKey": "nomic-embed-text-v1.5"},
+        ])
+        calls = []
+
+        def fake_run(cmd, **kwargs):
+            calls.append(cmd)
+            if cmd[1:] == ["ps", "--json"]:
+                return Mock(returncode=0, stdout=loaded_payload)
+            return Mock(returncode=0, stdout="")
+
+        with patch.object(image_admission, "_get_free_vram_mb", return_value=2000), \
+             patch.object(image_admission, "_resolve_lms_binary", return_value="lms"), \
+             patch.object(image_admission.subprocess, "run", side_effect=fake_run), \
+             patch.object(image_admission.time, "sleep"):
+            unloaded = image_admission.preempt_qwen_if_needed(required_free_vram_mb=10000)
+
+        self.assertEqual(unloaded, ["qwen3-14b", "google/gemma-4-26b-a4b"])
+        self.assertEqual(
+            calls,
+            [
+                ["lms", "ps", "--json"],
+                ["lms", "unload", "qwen3-14b"],
+                ["lms", "unload", "google/gemma-4-26b-a4b"],
+            ],
+        )
+
+    def test_preempt_skips_when_vram_sufficient_or_admission_closed(self):
+        with patch.object(image_admission, "_get_free_vram_mb", return_value=12000), \
+             patch.object(image_admission.subprocess, "run") as mock_run:
+            self.assertEqual(image_admission.preempt_qwen_if_needed(required_free_vram_mb=10000), [])
+            mock_run.assert_not_called()
+
+        with patch.dict(os.environ, {"VIBE_IMAGE_ADMISSION": "closed"}), \
+             patch.object(image_admission, "preempt_qwen_if_needed") as mock_preempt:
+            rc = image_admission.main(["--entrypoint", "test", "--preempt-llms"])
+            self.assertEqual(rc, 2)
+            mock_preempt.assert_not_called()
 
     def test_all_repository_provisioning_bundles_include_shared_guard(self):
         for filename in (

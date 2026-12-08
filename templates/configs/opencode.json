@@ -19,75 +19,18 @@
       },
       "models": {
         "vibe-local": {
-          "name": "vibe-local (Win 14B -> Gemini Flash -> Sol)",
+          "name": "vibe-local (Win RTX 5080 Qwen3-14B)",
           "limit": {
             "context": 24576,
             "output": 4096
           }
         },
         "vibe-fast": {
-          "name": "vibe-fast (GPT-6 Luna via OpenRouter -> Gemini Flash -> Sol)",
+          "name": "vibe-fast (Win RTX 5080 Qwen3-14B)",
           "limit": {
             "context": 24576,
             "output": 4096
           }
-        },
-        "vibe-coding": {
-          "name": "vibe-coding (GPT-6.2 Sol Medium - OpenRouter)",
-          "limit": {
-            "context": 1000000,
-            "output": 16384
-          }
-        },
-        "vibe-review": {
-          "name": "vibe-review (GPT-6.2 Sol High - OpenRouter)",
-          "limit": {
-            "context": 1000000,
-            "output": 16384
-          }
-        },
-        "vibe-reasoning": {
-          "name": "vibe-reasoning (GPT-6.2 Astra Medium - OpenRouter)",
-          "limit": {
-            "context": 1000000,
-            "output": 16384
-          }
-        },
-        "subs-gpt-developer": {
-          "name": "subs-gpt-developer (GPT-6.2 Sol Medium - OpenRouter)"
-        },
-        "subs-gpt-architect": {
-          "name": "subs-gpt-architect (GPT-6.2 Sol High - OpenRouter)"
-        },
-        "subs-gpt-specialist": {
-          "name": "subs-gpt-specialist (GPT-6.2 Astra Medium - OpenRouter)"
-        },
-        "cred-gemini-developer": {
-          "name": "cred-gemini-developer (Gemini 3.8 Flash - OpenRouter)"
-        },
-        "cred-gemini-architect": {
-          "name": "cred-gemini-architect (Gemini 4 Argon - OpenRouter)"
-        },
-        "gpt-sol-developer": {
-          "name": "gpt-sol-developer (Legacy Alias)"
-        },
-        "gpt-sol-architect": {
-          "name": "gpt-sol-architect (Legacy Alias)"
-        },
-        "gpt-astra-specialist": {
-          "name": "gpt-astra-specialist (Legacy Alias)"
-        },
-        "gemini-developer": {
-          "name": "gemini-developer (Legacy Alias)"
-        },
-        "gemini-architect": {
-          "name": "gemini-architect (Legacy Alias)"
-        },
-        "cloud-gemini-flash": {
-          "name": "cloud-gemini-flash (Legacy Alias)"
-        },
-        "cloud-gemini-argon": {
-          "name": "cloud-gemini-argon (Legacy Alias)"
         }
       }
     }

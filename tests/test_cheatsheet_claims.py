@@ -9,12 +9,11 @@ ROOT = Path(__file__).resolve().parents[1]
 class VerifiedClaims(unittest.TestCase):
     def test_native_hud_exposes_the_approved_routing(self):
         hud = (ROOT / 'templates/configs/komorebi/komorebi.ahk').read_text(encoding='utf-8')
-        for alias in ('vibe-fast', 'gpt-sol-developer', 'gpt-sol-architect',
-                      'gemini-developer', 'gemini-architect', 'vibe-research'):
+        for alias in ('vibe-local', 'vibe-fast', 'vibe-embed', 'vibe-research'):
             self.assertIn(alias, hud)
         self.assertIn('24,576-token context', hud)
-        self.assertIn('Qwen → Sol Medium → Gemini Flash → Gemini Argon', hud)
-        self.assertIn('Tavily basic → Sol High', hud)
+        self.assertIn('Tavily → Gemma 4 26B-A4B (local)', hud)
+        self.assertIn('Google AI Pro (native Antigravity)', hud)
         self.assertIn('$#SC056::ToggleHUD()', hud)
         self.assertIn('HUD_Gui.OnEvent("Escape", (*) => ToggleHUD())', hud)
 

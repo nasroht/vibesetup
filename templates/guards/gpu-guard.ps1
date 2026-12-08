@@ -121,6 +121,23 @@ function Ensure-VibeServer {
     }
 }
 
+function Test-GuardTargetPathProcess {
+    param([string]$ProcessName, [string]$ProcessPath, [string[]]$TargetPaths)
+    if (-not $ProcessPath -or -not $TargetPaths) { return $false }
+    $matched = $false
+    foreach ($tp in $TargetPaths) {
+        if ($ProcessPath.StartsWith($tp, [System.StringComparison]::OrdinalIgnoreCase) -or $ProcessPath -like "*$tp*") {
+            $matched = $true
+            break
+        }
+    }
+    if (-not $matched) { return $false }
+    if ($ProcessPath -match '(?i)[\\/]Epic Games[\\/](?:Launcher|Epic Online Services)[\\/]') {
+        return $false
+    }
+    return ($ProcessName -notmatch 'Steam|EpicGamesLauncher|EpicWebHelper|EpicOnlineServices|EOSOverlayRenderer|UnrealCEFSubProcess|Battle\.net|CrashReport|WowVoiceProxy|Explorer')
+}
+
 function Test-GameOrExclusiveWorkload {
     # 0. Check coordinated image generation lease (vibe-image.active.json) and active diffusion runners
     $leaseFile = Join-Path $PSScriptRoot "vibe-image.active.json"
@@ -163,16 +180,7 @@ function Test-GameOrExclusiveWorkload {
     # 3. Check processes originating from known game / workload directories
     if ($cfg.target_paths) {
         $gamePathProc = Get-Process | Where-Object {
-            if (-not $_.Path) { return $false }
-            $p = $_.Path
-            $matched = $false
-            foreach ($tp in $cfg.target_paths) {
-                if ($p.StartsWith($tp, [System.StringComparison]::OrdinalIgnoreCase) -or $p -like "*$tp*") {
-                    $matched = $true
-                    break
-                }
-            }
-            $matched -and ($_.Name -notmatch "Steam|EpicGamesLauncher|Battle\.net|CrashReport|WowVoiceProxy|Explorer")
+            Test-GuardTargetPathProcess -ProcessName $_.Name -ProcessPath $_.Path -TargetPaths $cfg.target_paths
         }
         if ($gamePathProc) {
             return "Game Path Detected: $($gamePathProc[0].Path)"
@@ -180,6 +188,36 @@ function Test-GameOrExclusiveWorkload {
     }
 
     return $null
+}
+
+function Invoke-GuardBusyPreemption {
+    param($Config, [string]$BusyReason)
+    if (-not $BusyReason) { return @() }
+    if (-not ($Config.PSObject.Properties['evict_on_busy'] -and $Config.evict_on_busy)) { return @() }
+    $allowlist = @()
+    if ($Config.PSObject.Properties['evict_models'] -and $Config.evict_models) {
+        $allowlist = @($Config.evict_models)
+    } elseif ($Config.model_identifier) {
+        $allowlist = @($Config.model_identifier)
+    }
+    if (-not $allowlist.Count) { return @() }
+    if (-not (Test-GuardApi)) { return @() }
+    $unloaded = @()
+    try {
+        $models = @(Get-GuardModels)
+        foreach ($m in $models) {
+            $id = [string]$m.identifier
+            $key = [string]$m.modelKey
+            if (($id -and ($allowlist -contains $id)) -or ($key -and ($allowlist -contains $key))) {
+                Invoke-GuardLms -Arguments @('unload', $id) -TimeoutSeconds 30 | Out-Null
+                $unloaded += $id
+                Log-Msg "Preempted owned LLM '$id' for workload ($BusyReason); LM Studio server preserved."
+            }
+        }
+    } catch {
+        Log-Msg "Busy preemption skipped/failed ($BusyReason): $($_.Exception.Message)"
+    }
+    return $unloaded
 }
 
 $GuardState = @{ Ready = $false; Halted = $false; LoadAttempted = $false; Error = $null }
@@ -190,6 +228,12 @@ try {
         $busyReason = Test-GameOrExclusiveWorkload
         $freeVram = Get-FreeVRAM
         if ($busyReason -or $freeVram -lt 100) {
+            if ($busyReason -and (-not $Once) -and $cfg.PSObject.Properties['evict_on_busy'] -and $cfg.evict_on_busy) {
+                $evicted = @(Invoke-GuardBusyPreemption $cfg $busyReason)
+                if ($evicted.Count -gt 0) {
+                    $freeVram = Get-FreeVRAM
+                }
+            }
             $LastBusyTime = Get-Date
             $GuardState.Ready = $false
             Log-Msg "Recovery deferred for workload/pressure ($busyReason, $freeVram MB free); no model or server changed."

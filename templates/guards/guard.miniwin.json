@@ -7,6 +7,13 @@
   "context_length": 24576,
   "resume_after_seconds": 60,
   "poll_interval_seconds": 5,
+  "evict_on_busy": true,
+  "evict_models": [
+    "qwen3-14b",
+    "qwen/qwen3-14b",
+    "google/gemma-4-26b-a4b",
+    "gemma-4-26b-a4b"
+  ],
   "target_games": [
     "Wow",
     "WowClassic",

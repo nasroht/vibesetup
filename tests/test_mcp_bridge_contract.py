@@ -49,10 +49,11 @@ class BridgeContract(unittest.TestCase):
         ask_enum = tool['inputSchema']['properties']['model']['enum']
         chat_tool = next(t for t in m.TOOLS if t['name']=='litellm_chat')
         chat_enum = chat_tool['inputSchema']['properties']['model']['enum']
-        for alias in ('vibe-local', 'vibe-fast', 'vibe-coding', 'vibe-review', 'vibe-reasoning', 'vibe-research', 'cloud-gemini-flash', 'cloud-gemini-argon'):
+        for alias in ('vibe-local', 'vibe-fast', 'vibe-research'):
             self.assertIn(alias, ask_enum)
             self.assertIn(alias, chat_enum)
             self.assertIn(alias, m.SUPPORTED_MODELS)
+        self.assertEqual(m.SUPPORTED_MODELS, ('vibe-local', 'vibe-fast', 'vibe-research'))
         self.assertFalse(tool['inputSchema']['additionalProperties'])
 
 
@@ -180,7 +181,7 @@ class HistoryContract(unittest.TestCase):
     def test_defaults_optional_fields_and_no_cross_call_session(self):
         self.reply_with(self.response)
         self.call({'messages': self.history, 'tools': self.tools})
-        for model in ('vibe-fast', 'vibe-research', 'cloud-gemini-flash', 'cloud-gemini-argon'):
+        for model in ('vibe-local', 'vibe-fast', 'vibe-research'):
             with self.subTest(model=model):
                 self.call({'messages': [{'role': 'user', 'content': 'fresh'}], 'model': model})
                 self.assertEqual(json.loads(self.request.call_args.args[0].data), {

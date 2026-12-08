@@ -180,4 +180,60 @@ Run-Case 'once acceptance cannot load an absent model' {
     catch {Assert-Guard ($_.Exception.Message -like 'Once acceptance requires*') 'Once mutated missing model'}
     Assert-Guard (-not $script:State.LoadAttempted) 'Acceptance loaded a model'
 }
+$busyFn = $tree.Find({param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Invoke-GuardBusyPreemption'}, $true)
+Assert-Guard ($null -ne $busyFn) 'Missing Invoke-GuardBusyPreemption in gpu-guard.ps1'
+Invoke-Expression $busyFn.Extent.Text
+$script:AllowBusyUnload = $false
+function Invoke-GuardLms {
+    param([string[]]$Arguments, [int]$TimeoutSeconds = 30)
+    $script:Commands += ,$Arguments
+    if ($Arguments[0] -eq 'ps') {
+        if ($script:FailRead) { return '{malformed' }
+        return ConvertTo-Json -InputObject @($script:Models) -Depth 8 -Compress
+    }
+    if ($script:AllowBusyUnload -and $Arguments[0] -eq 'unload') {
+        $target = $Arguments[1]
+        Assert-Guard ($target -ne '--all') 'unload --all is forbidden'
+        $script:Models = @($script:Models | Where-Object { $_.identifier -cne $target })
+        return ''
+    }
+    Assert-Guard ($Arguments[0] -eq 'load') 'Unexpected mutation (unload/server operation)'
+    if ($script:Timeout) { $script:Models=@(New-Model);throw 'Guard CLI timeout' }
+    if ($script:FailLoad) { throw 'Guard CLI failed with exit 1' }
+    $script:Models=@(New-Model)
+    if ($script:WrongLoad) { $script:Models[0].modelKey='unrelated/model' }
+    if ($script:PartialLoad) { $script:Models[0].status='loading' }
+    if ($script:BusyOnLoad) {$script:Busy=$true}
+    return ''
+}
+$busyCfg = [pscustomobject]@{
+    model_identifier='qwen3-14b'; evict_on_busy=$true
+    evict_models=@('qwen3-14b','qwen/qwen3-14b','google/gemma-4-26b-a4b','gemma-4-26b-a4b')
+}
+Reset-Fixture
+$script:AllowBusyUnload = $true
+$gemma = [pscustomobject]@{identifier='google/gemma-4-26b-a4b';modelKey='google/gemma-4-26b-a4b';quantization=[pscustomobject]@{name='Q4_K_M'};contextLength=16384;parallel=1;status='idle';queued=0}
+$embed = [pscustomobject]@{identifier='text-embedding-nomic-embed-text-v1.5';modelKey='nomic-embed-text-v1.5';quantization=[pscustomobject]@{name='F16'};contextLength=8192;parallel=1;status='idle';queued=0}
+$script:Models = @((New-Model), $gemma, $embed)
+$evicted = @(Invoke-GuardBusyPreemption $busyCfg 'Active Process: Wow')
+Assert-Guard (($evicted -join ',') -eq 'qwen3-14b,google/gemma-4-26b-a4b') "Expected only owned LLMs evicted, got: $($evicted -join ',')"
+Assert-Guard ($script:Models.Count -eq 1 -and $script:Models[0].identifier -eq 'text-embedding-nomic-embed-text-v1.5') 'Embeddings were not preserved'
+$script:Passed += 'busy preemption evicts owned LLMs only and preserves embeddings'
+$disabledCfg = [pscustomobject]@{ model_identifier='qwen3-14b'; evict_on_busy=$false; evict_models=@('qwen3-14b') }
+Reset-Fixture
+$script:Models = @((New-Model))
+$evictedOff = @(Invoke-GuardBusyPreemption $disabledCfg 'Active Process: Wow')
+Assert-Guard ($evictedOff.Count -eq 0 -and $script:Commands.Count -eq 0) 'Disabled evict_on_busy mutated models'
+$script:Passed += 'busy preemption does nothing when evict_on_busy is false'
+$pathFn = $tree.Find({param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Test-GuardTargetPathProcess'}, $true)
+Assert-Guard ($null -ne $pathFn) 'Missing Test-GuardTargetPathProcess in gpu-guard.ps1'
+Invoke-Expression $pathFn.Extent.Text
+$targetPaths = @('D:\World of Warcraft\', 'steamapps\common', 'Epic Games', 'Roblox')
+Assert-Guard (-not (Test-GuardTargetPathProcess 'EOSOverlayRenderer-Win64-Shipping' 'C:\Program Files (x86)\Epic Games\Epic Online Services\managedArtifacts\98bc\EOSOverlayRenderer-Win64-Shipping.exe' $targetPaths)) 'EOS overlay triggered false-positive busy detection'
+Assert-Guard (-not (Test-GuardTargetPathProcess 'EpicOnlineServicesUserHelper' 'C:\Program Files (x86)\Epic Games\Epic Online Services\EpicOnlineServicesUserHelper.exe' $targetPaths)) 'EpicOnlineServicesUserHelper triggered false-positive busy detection'
+Assert-Guard (-not (Test-GuardTargetPathProcess 'EpicWebHelper' 'C:\Program Files\Epic Games\Launcher\Engine\Binaries\Win64\EpicWebHelper.exe' $targetPaths)) 'EpicWebHelper triggered false-positive busy detection'
+Assert-Guard (-not (Test-GuardTargetPathProcess 'EpicGamesLauncher' 'C:\Program Files\Epic Games\Launcher\Portal\Binaries\Win64\EpicGamesLauncher.exe' $targetPaths)) 'EpicGamesLauncher triggered false-positive busy detection'
+Assert-Guard (Test-GuardTargetPathProcess 'FortniteClient-Win64-Shipping' 'C:\Program Files\Epic Games\Fortnite\FortniteGame\Binaries\Win64\FortniteClient-Win64-Shipping.exe' $targetPaths) 'Real Epic game was not detected'
+Assert-Guard (Test-GuardTargetPathProcess 'Wow' 'D:\World of Warcraft\_retail_\Wow.exe' $targetPaths) 'Real WoW game was not detected'
+$script:Passed += 'target_paths excludes Epic launcher and EOS helpers while keeping real games'
 [pscustomobject]@{status='PASS';count=$script:Passed.Count;cases=$script:Passed;runtime_effects='ALL MOCKED'} | ConvertTo-Json -Depth 5

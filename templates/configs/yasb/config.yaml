@@ -31,7 +31,7 @@ bars:
       width: 3440
       height: 32
     widgets:
-      left: ["komorebi_workspaces", "komorebi_layout"]
+      left: ["komorebi_workspaces", "komorebi_layout", "komorebi_animation"]
       center: ["active_window"]
       right: ["gpu", "cpu", "memory", "volume", "keyboard_battery", "mouse_battery", "clock"]
 
@@ -53,6 +53,43 @@ widgets:
     options:
       hide_if_offline: true
       label: "⊞ {layout_name}"
+
+  komorebi_animation:
+    type: "yasb.home.HomeWidget"
+    options:
+      label: "✦ Anim ▾"
+      system_menu: false
+      power_menu: false
+      blur: true
+      round_corners: true
+      round_corners_type: "normal"
+      border_color: "None"
+      alignment: "left"
+      direction: "down"
+      offset_top: 6
+      offset_left: 0
+      menu_list:
+        - title: "None  (Instant)"
+          command: "C:/Scripts/vibe-komorebi-anim.exe"
+          args: ["set", "none"]
+          shell: false
+          show_window: false
+        - separator: true
+        - title: "1. Snappy Hyprland / Niri  (32:9)"
+          command: "C:/Scripts/vibe-komorebi-anim.exe"
+          args: ["set", "snappy"]
+          shell: false
+          show_window: false
+        - title: "2. Official LGUG2Z  (Smooth)"
+          command: "C:/Scripts/vibe-komorebi-anim.exe"
+          args: ["set", "lgug2z"]
+          shell: false
+          show_window: false
+        - title: "3. Fun Springy  (Overshoot)"
+          command: "C:/Scripts/vibe-komorebi-anim.exe"
+          args: ["set", "springy"]
+          shell: false
+          show_window: false
 
   active_window:
     type: "yasb.active_window.ActiveWindowWidget"

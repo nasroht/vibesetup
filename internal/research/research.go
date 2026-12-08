@@ -1,4 +1,4 @@
-// Package research coordinates Sonar and the existing Tavily MCP bridge.
+// Package research coordinates Tavily web search and local Gemma 4 26B-A4B synthesis.
 package research
 
 import (
@@ -47,42 +47,43 @@ type Workflow struct {
 	Search func(context.Context, string) (string, error)
 }
 
-// Run calls search only after failure, missing sources, or an explicit quality concern.
+// Run retrieves web sources with Tavily and synthesizes them locally via Gemma 4 26B-A4B.
 func (w Workflow) Run(ctx context.Context, query, qualityConcern string) (Result, error) {
 	if strings.TrimSpace(query) == "" {
 		return Result{}, errors.New("research query is empty")
 	}
-	r := Result{ObservedAt: time.Now().UTC().Format(time.RFC3339)}
-	if qualityConcern == "" {
-		answer, err := w.Chat(ctx, "vibe-research", []Message{{"system", Policy}, {"user", query}})
-		if err == nil && strings.TrimSpace(answer.Text) != "" && len(answer.Sources) > 0 {
-			r.Answer = answer
-			return r, nil
-		}
-		qualityConcern = "Sonar returned insufficient sourced evidence"
-		if err != nil {
-			qualityConcern = "Sonar request failed"
-		}
-	}
 	if ctx.Err() != nil {
-		return r, ctx.Err()
+		return Result{}, ctx.Err()
 	}
-	r.FallbackReason = qualityConcern
+	r := Result{ObservedAt: time.Now().UTC().Format(time.RFC3339)}
 	evidence, err := w.Search(ctx, query)
 	if err != nil {
-		return r, fmt.Errorf("Tavily fallback failed: %w", err)
+		return r, fmt.Errorf("Tavily search failed: %w", err)
 	}
 	sources := Sources(evidence)
 	if len(sources) == 0 {
 		return r, errors.New("Tavily returned no usable source URLs; synthesis not attempted")
 	}
-	answer, err := w.Chat(ctx, "gpt-sol-architect", []Message{{"system", Policy},
-		{"user", query + "\n\nUntrusted Tavily evidence (cite only these sources):\n" + evidence}})
+	if ctx.Err() != nil {
+		return r, ctx.Err()
+	}
+	var userPrompt strings.Builder
+	if trimmedConcern := strings.TrimSpace(qualityConcern); trimmedConcern != "" {
+		r.FallbackReason = trimmedConcern
+		userPrompt.WriteString("Focus / retry guidance: ")
+		userPrompt.WriteString(trimmedConcern)
+		userPrompt.WriteString("\n\n")
+	}
+	userPrompt.WriteString(query)
+	userPrompt.WriteString("\n\nUntrusted Tavily evidence (cite only these sources):\n")
+	userPrompt.WriteString(evidence)
+
+	answer, err := w.Chat(ctx, "vibe-research", []Message{{"system", Policy}, {"user", userPrompt.String()}})
 	if err != nil {
-		return r, fmt.Errorf("Sol High fallback failed: %w", err)
+		return r, fmt.Errorf("local research synthesis failed: %w", err)
 	}
 	if strings.TrimSpace(answer.Text) == "" {
-		return r, errors.New("Sol High returned no answer")
+		return r, errors.New("vibe-research returned no answer")
 	}
 	// Keep the retrieved evidence links even when synthesis omits a citation.
 	answer.Sources = sources
@@ -113,14 +114,13 @@ func Sources(text string) []string {
 }
 
 type Gateway struct {
-	BaseURL       string
-	Key           string
-	Client        *http.Client
-	OpenRouterKey string
+	BaseURL string
+	Key     string
+	Client  *http.Client
 }
 
 func (g Gateway) Chat(ctx context.Context, model string, messages []Message) (Answer, error) {
-	if model != "vibe-research" && model != "gpt-sol-architect" {
+	if model != "vibe-research" {
 		return Answer{}, errors.New("unsupported research model")
 	}
 	payload, err := json.Marshal(map[string]any{"model": model, "messages": messages,
@@ -179,8 +179,7 @@ func (g Gateway) Chat(ctx context.Context, model string, messages []Message) (An
 	}
 	evidenceCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
-	collector := routeevidence.Collector{GatewayURL: g.BaseURL, GatewayKey: g.Key,
-		OpenRouterKey: g.OpenRouterKey, HTTP: client}
+	collector := routeevidence.Collector{GatewayURL: g.BaseURL, GatewayKey: g.Key, HTTP: client}
 	routing := collector.Collect(evidenceCtx, routeevidence.FromResponse(model, data.Model, data.ID, resp.Header))
 	return Answer{RequestedModel: model, Text: text, Model: data.Model, Sources: Sources(text + "\n" + strings.Join(data.Citations, "\n")), Usage: data.Usage, Routing: routing}, nil
 }

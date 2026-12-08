@@ -15,12 +15,11 @@ import (
 
 	"vibesetup/internal/gatewayauth"
 	"vibesetup/internal/research"
-	"vibesetup/internal/routeevidence"
 )
 
 func main() {
 	jsonOutput := flag.Bool("json", false, "Return answer and routing evidence as JSON")
-	quality := flag.String("fallback-reason", "", "Retry a previous inadequate Sonar result through Tavily + Sol High")
+	quality := flag.String("fallback-reason", "", "Focus guidance for retrying synthesis with Tavily + local Gemma 4 26B-A4B")
 	flag.Parse()
 	query := strings.Join(flag.Args(), " ")
 	if query == "" {
@@ -61,7 +60,7 @@ func main() {
 	defer stop()
 	ctx, cancel := context.WithTimeout(ctx, 540*time.Second)
 	defer cancel()
-	g := research.Gateway{BaseURL: base, Key: key, OpenRouterKey: routeevidence.ProviderKey()}
+	g := research.Gateway{BaseURL: base, Key: key}
 	w := research.Workflow{Chat: g.Chat, Search: func(ctx context.Context, q string) (string, error) {
 		searchCtx, done := context.WithTimeout(ctx, 45*time.Second)
 		defer done()
@@ -85,7 +84,7 @@ func main() {
 	fmt.Fprintf(os.Stderr, "research: response_model=%s observed_at=%s\n", r.Model, r.ObservedAt)
 	fmt.Fprintf(os.Stderr, "research: verification=%s backend=%s\n", r.Routing.Verification, r.Routing.Backend)
 	if r.FallbackReason != "" {
-		fmt.Fprintln(os.Stderr, "research: Tavily + Sol High fallback:", r.FallbackReason)
+		fmt.Fprintln(os.Stderr, "research: Tavily + Gemma 4 26B-A4B focus:", r.FallbackReason)
 	}
 }
 

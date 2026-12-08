@@ -1,31 +1,26 @@
 # Advisory model escalation
 
-Use this workflow when a task is stuck and a focused review may help. It is an instruction-based pilot, not an automatic confidence detector, enforced retry counter, or model-switching service.
+Use this workflow when a local task is stuck and a focused review may help. It is an instruction-based workflow, not an automatic confidence detector, enforced retry counter, or model-switching service.
 
 ## Profiles
 
-| Role | Gateway alias | Model and requested reasoning |
+| Role | Environment | Model |
 | --- | --- | --- |
-| Developer | `gpt-sol-developer` | GPT-6.1 Sol Medium |
-| Architect | `gpt-sol-architect` | GPT-6.1 Sol High |
-| Specialist | `gpt-astra-specialist` | GPT-6 Astra Medium |
+| Local Worker | LiteLLM (`vibe-local` / `vibe-fast`) | Qwen3-14B (LM Studio on `miniwin`, $0 metered) |
+| Local Research | `vibe-research` CLI / `research` agent | Tavily web search → Gemma 4 26B-A4B (LM Studio on `miniwin`, $0 metered) |
+| Escalation / Review | Antigravity (native) | Google AI Pro subscription |
 
-Reasoning labels apply within a model family: Astra Medium is a different model review, not a numerically higher effort than Sol High. No universal superiority is promised. Keep the local-default route and existing availability/context fallback chains. Explicit review calls should disable fallbacks where supported; otherwise record the actual route as unknown or downgraded instead of claiming verified Architect/Specialist review.
-
-
-Google quality escalation follows **Gemini Flash (`gemini-developer`) -> Gemini Argon (`gemini-architect`) -> optional Astra Medium Specialist**. Legacy `cloud-gemini-flash` / `cloud-gemini-argon` selections use the same path. The final Specialist is the existing OpenAI subscription route; no third Google model or new provider is added. Google reviews stay within existing spending limits and await owner approval. OpenCode/Paseo provide `gemini-developer` and `gemini-architect` agent modes. Google reasoning settings and LiteLLM fallback chains are unchanged. Native Codex Google/Responses compatibility is not established by this pilot; use a supported client and transfer the handoff manually.
+OpenRouter and ChatGPT Plus OAuth routes are retired from LiteLLM. Keep the local-only LiteLLM routing intact; never silently enable paid third-party API providers.
 
 ## When to recommend review
 
-From the first failed repair, maintain a compact attempt record against an owner-approved acceptance criterion. Count a repair only when a distinct hypothesis led to a scoped change and a completed check. After two failed counted attempts, recommend the next role. Stop earlier if you are repeating a disproven approach or identify a concrete architectural question you cannot resolve from available evidence.
+From the first failed repair, maintain a compact attempt record against an owner-approved acceptance criterion. Count a repair only when a distinct hypothesis led to a scoped change and a completed check. After two failed counted attempts, recommend escalating to Antigravity (Google AI Pro) or human review. Stop earlier if you are repeating a disproven approach or identify a concrete architectural question you cannot resolve from available evidence.
 
-An unchanged rerun, HTTP/rate-limit failure, absent dependency, resource wait, or missing requirement is not an intelligence failure. Investigate, ask, or report `WAITING_RESOURCES` with bounded backoff as appropriate. Do not reset counters after compaction/restart. Link a new criterion revision explicitly when the owner changes the target; preserve earlier attempts. After Specialist remains stuck, report the unresolved issue and ask the owner for direction; do not loop or silently increase effort.
+An unchanged rerun, absent dependency, resource wait, or missing requirement is not an intelligence failure. Investigate, ask, or report `WAITING_RESOURCES` with bounded backoff as appropriate. Do not reset counters after compaction/restart. Link a new criterion revision explicitly when the owner changes the target; preserve earlier attempts.
 
 Recommendations have this form:
 
-> **Escalation suggested: Architect (`gpt-sol-architect`, Sol High).** Two distinct repairs failed the same restart-persistence check. The unresolved question is whether startup depends on shell foreground permissions. Handoff: `<path>`. Proposed budget: one focused review, then verification. Awaiting your selection/approval.
-
-At Architect, use the same form to recommend Specialist (`gpt-astra-specialist`, Astra Medium). The owner may explicitly approve a bounded automatic continuation, but a recommendation by itself grants no such authorization.
+> **Escalation suggested: Antigravity (Google AI Pro).** Two distinct local repairs failed the same restart-persistence check. The unresolved question is whether startup depends on shell foreground permissions. Handoff: `<path>`. Proposed budget: one focused review, then verification. Awaiting your selection/approval.
 
 ## Handoff
 
@@ -37,12 +32,11 @@ Copy only necessary sanitized evidence. Refer to sensitive logs by path and safe
 
 ## Client use and limitations
 
-| Client | Pilot path | Acceptance boundary |
+| Client | Workflow path | Acceptance boundary |
 | --- | --- | --- |
-| OpenCode | Select the gateway model in the picker and provide the handoff | Global policy/catalog can be installed; in-session behavior must be tested. |
-| Paseo | Use its underlying agent's gateway model selector; provide the handoff | Paseo is an adapter; no guaranteed generic session-switch command. |
-| Codex CLI | Start `codex -p architect` or `codex -p specialist` in the approved workspace and give the handoff path | Profiles select gateway aliases; a new session does not inherit unsaved conversation state. |
-| Codex desktop | Select an available model/reasoning level manually and provide the handoff | Native model picker is not proof of using a LiteLLM alias; record the actual selection. |
-| Antigravity/other clients | Load the shared policy and transfer the handoff manually | Discover support rather than inventing model-switch or approval APIs. |
+| OpenCode | Uses `litellm/vibe-fast` (`vibe-local`) and `research` agent | Global policy/catalog can be installed; in-session behavior must be tested. |
+| Paseo | Uses `vibe-fast`, `vibe-local`, and `research` profiles | Paseo is an adapter; pass the handoff path manually when escalating to Antigravity. |
+| Antigravity | Native Google AI Pro session; receives handoff path from local workers | Load the shared policy and transfer the handoff manually. |
+| Codex CLI | Bare `codex` or manual handoff transfer | Does not inherit unsaved OpenCode/Paseo conversation state. |
 
-Existing sessions may need to restart/reload instructions. Installed files and synthetic trials establish only their stated checks, not every client's interactive behavior. No additional model is called merely to grade ordinary answers. Future Go/MCP orchestration is deferred until this pilot proves useful.
+Existing sessions may need to restart/reload instructions. No additional model is called merely to grade ordinary answers.

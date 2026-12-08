@@ -18,6 +18,17 @@ models:
     stream_timeout: 45
     timeout: 120
     vram_required_mb: 13000
+  research:
+    name: vibe-research
+    identifier: "google/gemma-4-26b-a4b"
+    model_key: "google/gemma-4-26b-a4b"
+    quant: "q4_k_m"
+    type: moe
+    context_length: 16384
+    port: 1234
+    stream_timeout: 45
+    timeout: 180
+    vram_required_mb: 15000
   image:
     name: vibe-image
     identifier: "FLUX.2-Klein-4B"

@@ -38,10 +38,9 @@ type Evidence struct {
 }
 
 type Collector struct {
-	GatewayURL    string
-	GatewayKey    string
-	OpenRouterKey string
-	HTTP          *http.Client
+	GatewayURL string
+	GatewayKey string
+	HTTP       *http.Client
 }
 
 // FromResponse copies only routing headers; provider cookies and auth are excluded.
@@ -137,9 +136,8 @@ func (c Collector) get(ctx context.Context, endpoint, key string, dst any) bool 
 	return json.NewDecoder(io.LimitReader(resp.Body, 2<<20)).Decode(dst) == nil
 }
 
-// Collect performs at most one authenticated gateway metadata GET and one
-// OpenRouter generation GET. It never retries, calls inference, or follows a
-// URL supplied by model output/response headers.
+// Collect performs at most one authenticated gateway metadata GET. It never
+// retries, calls inference, or follows a URL supplied by model output/response headers.
 func (c Collector) Collect(ctx context.Context, in Input) Evidence {
 	e := Observe(in)
 	if e.CallID == "" || e.DeploymentID == "" || c.GatewayKey == "" {
@@ -185,39 +183,5 @@ func (c Collector) Collect(ctx context.Context, in Input) Evidence {
 	}
 	e.Verification, e.Backend, e.Reason = "gateway-confirmed", upstream, ""
 	e.ConfiguredEffort = effort
-	if !strings.HasPrefix(upstream, "openrouter/") {
-		return e
-	}
-	if c.OpenRouterKey == "" {
-		e.Reason = "provider_lookup_credentials_unavailable"
-		return e
-	}
-	if !strings.HasPrefix(e.ResponseID, "gen-") {
-		e.Reason = "provider_generation_id_unavailable"
-		return e
-	}
-	// The destination is fixed; never send a provider key to a gateway-supplied URL.
-	endpoint := "https://openrouter.ai/api/v1/generation?" + url.Values{"id": []string{e.ResponseID}}.Encode()
-	var generation struct {
-		Data struct {
-			ID       string   `json:"id"`
-			Model    string   `json:"model"`
-			Provider string   `json:"provider_name"`
-			Cost     *float64 `json:"total_cost"`
-		} `json:"data"`
-	}
-	if !c.get(ctx, endpoint, c.OpenRouterKey, &generation) {
-		e.Reason = "provider_lookup_unavailable"
-		return e
-	}
-	g := generation.Data
-	if g.ID != e.ResponseID || g.Model != strings.TrimPrefix(upstream, "openrouter/") || Text(g.Provider) == "" {
-		e.Reason = "provider_record_mismatch"
-		return e
-	}
-	e.Verification, e.Provider = "provider-confirmed", Text(g.Provider)
-	if g.Cost != nil {
-		e.ProviderCost = cost(strconv.FormatFloat(*g.Cost, 'g', -1, 64))
-	}
 	return e
 }

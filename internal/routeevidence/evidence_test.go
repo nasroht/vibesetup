@@ -16,15 +16,15 @@ func reply(body string) *http.Response {
 	return &http.Response{StatusCode: 200, Header: make(http.Header), Body: io.NopCloser(strings.NewReader(body))}
 }
 func fixture() Input {
-	return Input{RequestedModel: "vibe-fast", ResponseModel: "vibe-fast", ResponseID: "gen-fixture",
+	return Input{RequestedModel: "vibe-fast", ResponseModel: "vibe-fast", ResponseID: "chatcmpl-fixture",
 		Headers: map[string]string{"X-LiteLLM-Call-ID": "call-fixture", "x-litellm-model-id": "deployment-fixture",
-			"x-litellm-attempted-fallbacks": "1", "x-litellm-attempted-retries": "0",
-			"x-litellm-model-api-base": "https://openrouter.ai/api/v1?token=private",
-			"x-litellm-response-cost":  "0.04982"}}
+			"x-litellm-attempted-fallbacks": "0", "x-litellm-attempted-retries": "0",
+			"x-litellm-model-api-base": "http://127.0.0.1:1234/v1?token=private",
+			"x-litellm-response-cost":  "0"}}
 }
 func collector(f transport) Collector {
 	return Collector{GatewayURL: "http://gateway.invalid/v1", GatewayKey: "fixture-gateway",
-		OpenRouterKey: "fixture-provider", HTTP: &http.Client{Transport: f}}
+		HTTP: &http.Client{Transport: f}}
 }
 func modelInfo(model string) string {
 	b, _ := json.Marshal(map[string]any{"data": []any{map[string]any{
@@ -35,15 +35,14 @@ func modelInfo(model string) string {
 
 func TestAliasAloneDoesNotVerifyOrLookup(t *testing.T) {
 	c := collector(func(*http.Request) (*http.Response, error) { t.Fatal("unexpected HTTP"); return nil, nil })
-	e := c.Collect(context.Background(), Input{ResponseModel: "gemini-architect"})
+	e := c.Collect(context.Background(), Input{ResponseModel: "vibe-research"})
 	if e.Verification != "unverified" || e.Backend != "unverified" || e.Fallbacks != nil {
 		t.Fatal(e)
 	}
 }
-func TestAllFamiliesUseSelectedDeploymentNotRequestedAlias(t *testing.T) {
-	for _, model := range []string{"openai/qwen3-14b", "chatgpt/gpt-6.1-sol", "chatgpt/gpt-6-astra",
-		"openrouter/google/gemini-3.8-flash", "openrouter/google/gemini-4-argon",
-		"openrouter/perplexity/sonar", "openai/text-embedding-nomic-embed-text-v1.5"} {
+func TestAllLocalBackendsUseSelectedDeploymentNotRequestedAlias(t *testing.T) {
+	for _, model := range []string{"openai/qwen3-14b", "openai/google/gemma-4-26b-a4b",
+		"openai/text-embedding-nomic-embed-text-v1.5"} {
 		t.Run(model, func(t *testing.T) {
 			calls := 0
 			c := collector(func(r *http.Request) (*http.Response, error) {
@@ -56,47 +55,16 @@ func TestAllFamiliesUseSelectedDeploymentNotRequestedAlias(t *testing.T) {
 				}
 				return reply(modelInfo(model)), nil
 			})
-			c.OpenRouterKey = ""
 			e := c.Collect(context.Background(), fixture())
-			if calls != 1 || e.Verification != "gateway-confirmed" || e.Backend != model || *e.Fallbacks != 1 || *e.Retries != 0 {
+			if calls != 1 || e.Verification != "gateway-confirmed" || e.Backend != model || *e.Fallbacks != 0 || *e.Retries != 0 {
 				t.Fatal(e, calls)
 			}
 			b, _ := json.Marshal(e)
 			if strings.Contains(string(b), "private") || strings.Contains(string(b), "never-output") {
 				t.Fatal("metadata leaked")
 			}
-			if e.APIBase != "https://openrouter.ai" {
+			if e.APIBase != "http://127.0.0.1:1234" {
 				t.Fatal(e.APIBase)
-			}
-		})
-	}
-}
-func TestProviderConfirmationRequiresMatchingGenerationAndModel(t *testing.T) {
-	for _, tc := range []struct{ body, status, reason string }{
-		{`{"data":{"id":"gen-fixture","model":"google/gemini-4-argon","provider_name":"Google","total_cost":0.04982}}`, "provider-confirmed", ""},
-		{`{"data":{"id":"gen-other","model":"google/gemini-4-argon","provider_name":"Google"}}`, "gateway-confirmed", "provider_record_mismatch"},
-		{`{"data":{"id":"gen-fixture","model":"google/other-model","provider_name":"Google"}}`, "gateway-confirmed", "provider_record_mismatch"},
-		{`{"data":{"id":"gen-fixture","model":"google/gemini-4-argon","provider_name":""}}`, "gateway-confirmed", "provider_record_mismatch"},
-	} {
-		t.Run(tc.reason+tc.body, func(t *testing.T) {
-			calls := 0
-			c := collector(func(r *http.Request) (*http.Response, error) {
-				calls++
-				if r.URL.Host == "gateway.invalid" {
-					return reply(modelInfo("openrouter/google/gemini-4-argon")), nil
-				}
-				if r.URL.String() != "https://openrouter.ai/api/v1/generation?id=gen-fixture" ||
-					r.Method != "GET" || r.Header.Get("Authorization") != "Bearer fixture-provider" || r.Body != nil {
-					t.Fatal("unexpected provider request", r.URL)
-				}
-				return reply(tc.body), nil
-			})
-			e := c.Collect(context.Background(), fixture())
-			if calls != 2 || e.Verification != tc.status || e.Reason != tc.reason {
-				t.Fatal(e, calls)
-			}
-			if tc.status == "provider-confirmed" && (e.Provider != "Google" || e.ProviderCost == nil) {
-				t.Fatal(e)
 			}
 		})
 	}
@@ -104,7 +72,7 @@ func TestProviderConfirmationRequiresMatchingGenerationAndModel(t *testing.T) {
 func TestDeniedMalformedAmbiguousOrStaleMetadataDoesNotConfirm(t *testing.T) {
 	for _, body := range []string{
 		"invalid json", `{"data":[]}`,
-		`{"data":[{"model_info":{"id":"other"},"litellm_params":{"model":"chatgpt/model"}}]}`,
+		`{"data":[{"model_info":{"id":"other"},"litellm_params":{"model":"openai/qwen3-14b"}}]}`,
 		`{"data":[{"model_info":{"id":"deployment-fixture"},"litellm_params":{"model":"one"}},{"model_info":{"id":"deployment-fixture"},"litellm_params":{"model":"two"}}]}`,
 	} {
 		c := collector(func(*http.Request) (*http.Response, error) { return reply(body), nil })

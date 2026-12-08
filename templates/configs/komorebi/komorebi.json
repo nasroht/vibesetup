@@ -24,11 +24,18 @@
     "bar_accent": "Mauve"
   },
   "manage_rules": [
-    {
-      "kind": "Exe",
-      "id": "Spotify.exe",
-      "matching_strategy": "Equals"
-    }
+    [
+      {
+        "kind": "Exe",
+        "id": "Spotify.exe",
+        "matching_strategy": "Equals"
+      },
+      {
+        "kind": "Class",
+        "id": "Chrome_WidgetWin_1",
+        "matching_strategy": "Equals"
+      }
+    ]
   ],
   "ignore_rules": [
     {
@@ -150,6 +157,51 @@
       "kind": "Title",
       "id": "Apple Passwords",
       "matching_strategy": "Contains"
+    },
+    {
+      "kind": "Class",
+      "id": "IME",
+      "matching_strategy": "Equals"
+    },
+    {
+      "kind": "Class",
+      "id": "MSCTFIME UI",
+      "matching_strategy": "Equals"
+    },
+    {
+      "kind": "Exe",
+      "id": "PlayniteAchievementsHelper.exe",
+      "matching_strategy": "Equals"
+    },
+    {
+      "kind": "Exe",
+      "id": "SeleneHelper.exe",
+      "matching_strategy": "Equals"
+    },
+    {
+      "kind": "Exe",
+      "id": "XboxPcTray.exe",
+      "matching_strategy": "Equals"
+    },
+    {
+      "kind": "Exe",
+      "id": "EOSOverlayRenderer-Win64-Shipping.exe",
+      "matching_strategy": "Equals"
+    },
+    {
+      "kind": "Exe",
+      "id": "EOSOverlayRenderer-Win32-Shipping.exe",
+      "matching_strategy": "Equals"
+    },
+    {
+      "kind": "Exe",
+      "id": "EpicOnlineServicesUIHelper.exe",
+      "matching_strategy": "Equals"
+    },
+    {
+      "kind": "Exe",
+      "id": "UniPlaySongVisualizer.exe",
+      "matching_strategy": "Equals"
     }
   ],
   "floating_applications": [
@@ -196,6 +248,11 @@
     {
       "kind": "Exe",
       "id": "WowClassic.exe",
+      "matching_strategy": "Equals"
+    },
+    {
+      "kind": "Exe",
+      "id": "exefile.exe",
       "matching_strategy": "Equals"
     },
     {
@@ -308,6 +365,31 @@
       "kind": "Exe",
       "id": "Spotify.exe",
       "matching_strategy": "Equals"
+    },
+    {
+      "kind": "Exe",
+      "id": "Playnite.DesktopApp.exe",
+      "matching_strategy": "Equals"
+    },
+    {
+      "kind": "Exe",
+      "id": "EpicGamesLauncher.exe",
+      "matching_strategy": "Equals"
+    },
+    {
+      "kind": "Exe",
+      "id": "upc.exe",
+      "matching_strategy": "Equals"
+    },
+    {
+      "kind": "Exe",
+      "id": "CurseForge.exe",
+      "matching_strategy": "Equals"
+    },
+    {
+      "kind": "Exe",
+      "id": "EADesktop.exe",
+      "matching_strategy": "Equals"
     }
   ],
   "border_overflow_applications": [
@@ -367,28 +449,6 @@
           "name": "web",
           "layout": "UltrawideVerticalStack",
           "apply_window_based_work_area_offset": true,
-          "work_area_offset_rules": {
-            "2": {
-              "left": 0,
-              "top": 0,
-              "right": 1276,
-              "bottom": 0
-            },
-            "3": {
-              "left": 0,
-              "top": 0,
-              "right": 0,
-              "bottom": 0
-            }
-          },
-          "layout_options_rules": {
-            "2": {
-              "column_ratios": [0.6667, 0.25]
-            },
-            "3": {
-              "column_ratios": [0.5, 0.25]
-            }
-          },
           "initial_workspace_rules": [
             {
               "kind": "Exe",
@@ -401,28 +461,6 @@
           "name": "code",
           "layout": "UltrawideVerticalStack",
           "apply_window_based_work_area_offset": true,
-          "work_area_offset_rules": {
-            "2": {
-              "left": 0,
-              "top": 0,
-              "right": 1276,
-              "bottom": 0
-            },
-            "3": {
-              "left": 0,
-              "top": 0,
-              "right": 0,
-              "bottom": 0
-            }
-          },
-          "layout_options_rules": {
-            "2": {
-              "column_ratios": [0.6667, 0.25]
-            },
-            "3": {
-              "column_ratios": [0.5, 0.25]
-            }
-          },
           "initial_workspace_rules": [
             {
               "kind": "Exe",
@@ -505,6 +543,51 @@
             {
               "kind": "Class",
               "id": "SDL_app",
+              "matching_strategy": "Equals"
+            },
+            {
+              "kind": "Exe",
+              "id": "Playnite.DesktopApp.exe",
+              "matching_strategy": "Equals"
+            },
+            {
+              "kind": "Exe",
+              "id": "XboxPcApp.exe",
+              "matching_strategy": "Equals"
+            },
+            {
+              "kind": "Exe",
+              "id": "EpicGamesLauncher.exe",
+              "matching_strategy": "Equals"
+            },
+            {
+              "kind": "Exe",
+              "id": "upc.exe",
+              "matching_strategy": "Equals"
+            },
+            {
+              "kind": "Exe",
+              "id": "UbisoftConnect.exe",
+              "matching_strategy": "Equals"
+            },
+            {
+              "kind": "Exe",
+              "id": "exefile.exe",
+              "matching_strategy": "Equals"
+            },
+            {
+              "kind": "Exe",
+              "id": "CurseForge.exe",
+              "matching_strategy": "Equals"
+            },
+            {
+              "kind": "Exe",
+              "id": "XboxPcAppFT.exe",
+              "matching_strategy": "Equals"
+            },
+            {
+              "kind": "Exe",
+              "id": "EADesktop.exe",
               "matching_strategy": "Equals"
             }
           ],

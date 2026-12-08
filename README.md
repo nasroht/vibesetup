@@ -1,4 +1,4 @@
-> **2026-11-04 routing deployment:** miniwin serves the six primary aliases; coding fallback is local Qwen -> subscription Sol Medium -> Gemini Flash -> Gemini Argon. Mac hosts are clients. Sonar and live Tavily -> Sol High research fallback passed acceptance. Gateway authentication was strengthened and its listener restricted to Tailscale. See [deployment evidence, client limitations and rollback](docs/migrations/2026-11-04-miniwin-routing-deployment.md).
+> **2026-11-27 local-only + Google AI Pro standardization:** `miniwin` serves a 100% local LiteLLM gateway (`vibe-local` / `vibe-fast` via Qwen3-14B, `vibe-research` via Tavily + Gemma 4 26B-A4B, and `vibe-embed` via Nomic Embed v1.5). OpenRouter and ChatGPT Plus OAuth are retired; cloud coding, review, and deep reasoning run natively via Google AI Pro inside Antigravity. Mac hosts remain clients. Gateway authentication is restricted to Tailscale. See [Unified Model Routing Architecture](docs/architecture/UNIFIED_MODEL_ROUTING.md) and historical [deployment evidence](docs/migrations/2026-11-04-miniwin-routing-deployment.md).
 
 # VibeSetup
 
@@ -15,7 +15,7 @@
 3. **Production-quality private operations.** Design and verify security, identity, isolation, observability, recovery, upgrades and rollback. VibeSetup is not intended for public hosting, but should be reliable enough for family use.
 4. **Human activity has priority.** Coding work opportunistically uses idle resources. Gaming, interactive Mac use, image creation and video production take precedence over background workers. No available resource is a *wait*, not a failure.
 5. **Autonomy with accountability.** Authorized agents can make small, atomic commits, run tests, deploy routine changes and recover or roll back safely. Preserve exact ownership, execution evidence, rollback procedures and a readable morning report.
-6. **Local default with convenience-first managed failover.** miniwin is the sole model gateway. Default coding requests use local Qwen (`vibe-fast`), then subscription-backed Sol Medium, Gemini Flash and Gemini Argon when needed. Mac hosts are gateway clients. Sonar research uses a separate Tavily basic → Sol High workflow. Only the approved providers and existing spending limits are allowed.
+6. **100% local gateway + native Google AI Pro.** `miniwin` is the sole LiteLLM model gateway and runs exclusively local LM Studio models (`vibe-local` / `vibe-fast` on Qwen3-14B, `vibe-research` via Tavily → local Gemma 4 26B-A4B, and `vibe-embed`). Mac hosts are gateway clients. Cloud coding and complex reasoning happen natively inside Antigravity on Google AI Pro. OpenRouter and unapproved external providers are retired/denied.
 7. **Single task authority after acceptance.** Pilot **Paseo** as the one private Kanban, task store, workflow and agent/session controller. When—and only when—its migration, export, restart, permissions and overnight tests pass, Paseo becomes the sole active task-state authority. Preserve task IDs, repo/PR links and protected evidence in a portable mapping. Do not run the legacy queue, GitHub Projects, Paseo or a custom VibeSetup task board as a second active scheduler. GitHub Issues may be linked when useful but do not own Kanban status.
 8. **Bootstrap before autonomy.** Unattended workers still require verified ownership, isolation, testing and per-task execution authorization. The approved gateway fallback policy governs inference requests; it does not authorize additional paid providers, unreviewed privileges or unattended worker launches.
 
@@ -64,7 +64,7 @@ vibesetup/
 | `github-link-adapter` (optional) | Link repository Issues/PRs and safe commit/CI evidence; **not** GitHub Projects Kanban writeback | Scoped repository permissions only |
 | `agent-runner-adapter` (fallback) | Minimal direct local OpenCode fixture runner, inactive during Paseo ownership; not a competing scheduler | Explicit supervised recovery tests only |
 | `media` | Image/ComfyUI workflows, model lifecycle and GPU reservations | Node with compatible GPU/software |
-| `research` | Sonar web research; Tavily basic → Sol High fallback | Windows/Mac workflow clients through miniwin |
+| `research` | Tavily web search → local Gemma 4 26B-A4B synthesis | Windows/Mac workflow clients through miniwin |
 | `operations` | Health, updates, backup/restore, telemetry and recovery | According to profile and trust policy |
 
 **Logical coordination is not a privileged species of node.** Before cutover, the existing legacy task records retain their current operational status; after acceptance, Paseo owns durable tasks, workflows and sessions. A VibeSetup execution claim is a *policy lock/receipt*, never a second authoritative task status. If a resource-aware coordinator proves necessary, start with one active coordinator, idempotent dispatch keys and crash-safe locks; prevent it and the legacy worker from scheduling the same work. Controlled failover is a future requirement, not achieved high availability.
@@ -180,56 +180,38 @@ A production-quality execution system needs ownership leases, crash recovery, de
 
 ## Model routing, unified taxonomy and provider spending
 
-miniwin serves the gateway at `http://100.96.121.73:4000/v1` over Tailscale. Windows and Mac clients share an intuitive, prefix-based 3-tier model taxonomy designed to make cost and billing transparent:
+`miniwin` serves the gateway at `http://100.96.121.73:4000/v1` over Tailscale. Windows and Mac clients share a 100% local gateway taxonomy paired with native Google AI Pro in Antigravity:
 
-- **`vibe-` (Tier 1: Local Silicon):** Hosted on `miniwin`'s local RTX 5080 (16GB VRAM) via LM Studio. Free, unlimited, private ($0.00 metered).
-- **`subs-` (Tier 2: Flat Subscription Quota):** Proxied via LiteLLM's `chatgpt/*` OAuth bridge using ChatGPT Plus. Flat monthly fee ($0.00 metered credits).
-- **`cred-` (Tier 3: Metered Cloud Credits):** Google Gemini models via OpenRouter. Paid credits strictly enforced under a hard \$15.00/month budget cap.
+- **`vibe-` (Tier 1: Local Silicon via LiteLLM):** Hosted on `miniwin`'s local RTX 5080 (16 GB VRAM) via LM Studio. Free, unlimited, private ($0.00 metered).
+- **Native Subscription (Tier 2: Antigravity):** **Google AI Pro** consumed natively inside Antigravity for cloud coding, deep reasoning, multimodal review, and built-in Google Search. OpenRouter and ChatGPT Plus OAuth (`chatgpt/*`) are retired.
 
-See [Unified Model Routing Architecture](docs/architecture/UNIFIED_MODEL_ROUTING.md) for complete details on client isolation, token sanitization, and failover mechanics.
+See [Unified Model Routing Architecture](docs/architecture/UNIFIED_MODEL_ROUTING.md) for complete details on client boundaries, KV-cache configuration, and operational runbooks.
 
 | Unified Identifier | Prefix / Cost | Backend Target | Role / Purpose | Legacy Aliases |
 | :--- | :--- | :--- | :--- | :--- |
-| `vibe-fast` | `vibe-` ($0.00) | LM Studio `qwen3-14b` | Default quick coding & refactoring | `fast`, `gpt-4o`, `gpt-4o-mini` |
-| `vibe-research` | `vibe-` (Free/Low) | OpenRouter `perplexity/sonar` | Native web research & citations | `research` |
-| `vibe-embed` | `vibe-` ($0.00) | LM Studio `nomic-embed-text-v1.5` | Local semantic embeddings | — |
-| `subs-gpt-developer` | `subs-` (Flat Sub) | LiteLLM `chatgpt/gpt-6.1-sol` (Medium) | Primary interactive implementation | `gpt-sol-developer`, `cloud-chatgpt-sol` |
-| `subs-gpt-architect` | `subs-` (Flat Sub) | LiteLLM `chatgpt/gpt-6.1-sol` (High) | Deep engineering & refactoring | `gpt-sol-architect` |
-| `subs-gpt-specialist` | `subs-` (Flat Sub) | LiteLLM `chatgpt/gpt-6-astra` | Bounded edge-case review | `gpt-astra-specialist` |
-| `cred-gemini-developer` | `cred-` (Metered) | OpenRouter `google/gemini-3.8-flash` | Automated failover (1M context) | `gemini-developer`, `cloud-gemini-flash` |
-| `cred-gemini-architect` | `cred-` (Metered) | OpenRouter `google/gemini-4-argon` | Terminal audit failover (1M context) | `gemini-architect`, `cloud-gemini-argon` |
+| `vibe-local` | `vibe-` ($0.00) | LM Studio `qwen3-14b` | Local coding, refactoring, and text processing (24,576 ctx) | `gpt-4o` |
+| `vibe-fast` | `vibe-` ($0.00) | LM Studio `qwen3-14b` | Default client alias for OpenCode, Paseo, Continue, AIChat, Mods (24,576 ctx) | `fast`, `14b`, `gpt-4o-mini` |
+| `vibe-research` | `vibe-` ($0.00) | LM Studio `google/gemma-4-26b-a4b` | Local research synthesis after Tavily web retrieval (16,384 ctx, Q4/Q8 KV-cache) | `research`, `gemma4` |
+| `vibe-embed` | `vibe-` ($0.00) | LM Studio `nomic-embed-text-v1.5` | Local 768-dim semantic embeddings | — |
 
 ### Client Isolation & Subscription Boundaries
-- **Native macOS `ChatGPT.app`:** Completely decoupled from LiteLLM. Uses native OpenAI model definitions (`gpt-6.1-sol`, `gpt-6-astra`, etc.) in `~/.codex/config.toml` with zero custom `model_catalog_json` injection, preventing schema crashes and model picker corruption.
-- **Antigravity:** Operates on its native internal Google AI Pro quota; accesses outside tools, file operations, and git via MCP (`litellm-gateway`).
-- **Paseo & OpenCode:** Connect directly to the sovereign LiteLLM gateway (`http://100.96.121.73:4000/v1`) using the unified `vibe-`, `subs-`, and `cred-` routes.
+- **Antigravity:** Operates on its native internal **Google AI Pro** quota; reaches local `vibe-local` / `vibe-embed` and `tavily_search` via MCP (`litellm-gateway`).
+- **Paseo, OpenCode, Continue, AIChat & Mods:** Connect to the sovereign LiteLLM gateway (`http://100.96.121.73:4000/v1`) using strictly local `vibe-` routes ($0.00 metered).
+- **Native macOS `ChatGPT.app`:** Completely decoupled from LiteLLM if installed; never inject custom `model_catalog_json` into `~/.codex/config.toml`.
 
-Default coding fallback is **Qwen (`vibe-fast`) → subscription Sol Medium (`subs-gpt-developer`) → Gemini Flash (`cred-gemini-developer`) → Gemini Argon (`cred-gemini-architect`)**. Sol High requests can fall back to Sol Medium, Flash, and Argon. Flash falls back to Argon; Argon is terminal. Legacy aliases map transparently to their prefixed counterparts. No additional paid provider is enabled on exhaustion.
+There are **zero** automatic cloud fallbacks or metered API credit tiers configured in LiteLLM. When local VRAM is occupied by FLUX/ComfyUI or a local worker is stuck after two repair attempts, park the queued work or escalate the sanitized handoff to Antigravity (Google AI Pro). See [workflow, limits and client paths](docs/agent-guides/MODEL_ESCALATION.md) and [handoff template](docs/agent-guides/HANDOFF_TEMPLATE.md).
 
+The `vibe-research` command orchestrates **Tavily web search → local Gemma 4 26B-A4B synthesis** (`vibe-research`). To refine or retry synthesis with extra focus guidance, use `vibe-research --fallback-reason "Focus on primary changelog" "Original question"`. Check important cited claims; URL syntax checks do not corroborate page content.
 
-Google quality escalation follows **Gemini Flash (`gemini-developer`) -> Gemini Argon (`gemini-architect`) -> optional Astra Medium Specialist**. Legacy `cloud-gemini-flash` / `cloud-gemini-argon` selections use the same path. The final Specialist is the existing OpenAI subscription route; no third Google model or new provider is added. Google reviews stay within existing spending limits and await owner approval. OpenCode/Paseo provide `gemini-developer` and `gemini-architect` agent modes. Google reasoning settings and LiteLLM fallback chains are unchanged. Native Codex Google/Responses compatibility is not established by this pilot; use a supported client and transfer the handoff manually. See [Google escalation checks and rollback](docs/migrations/2026-11-05-google-advisory-escalation.md).
-
-**Advisory escalation pilot (2026-11-05):** Developer (Sol Medium) recommends Architect (Sol High) after two distinct unsuccessful repair/check cycles against the same acceptance criterion, or earlier for a concrete unresolved design question. Architect can then recommend Specialist (Astra Medium). The agent explains the reason, saves a sanitized handoff, and waits for your selection/approval unless that continuation is already authorized. It does not automatically call a second model to grade ordinary answers. Repeated unchanged tests, unavailable resources, missing information, and infrastructure errors are not counted as failed repairs. Counts and evidence survive compaction through the saved record.
-
-This quality workflow is separate from LiteLLM's error/context-overflow fallbacks. A weak answer does not itself produce a router error. Explicit reviews should disable fallbacks where supported and report unknown/downgraded routing honestly. Astra Medium is a different model family, not a claim that its effort label ranks above Sol High. A live baseline found the previously unspecified Astra default was already Medium; the pilot makes that setting explicit. Small synthetic trials check behavior and usage only, not a general intelligence ranking or a guaranteed cost saving.
-
-Use the OpenCode model picker or its `architect` / `specialist` primary agents; Paseo exposes the same gateway models through its underlying agent. Optional Codex CLI profiles are `codex -p developer`, `codex -p architect`, and `codex -p specialist`. Existing sessions may need to reload instructions. The native Codex desktop model selector is not necessarily the LiteLLM provider; pass the handoff manually and identify the actual profile. See [workflow, limits and client paths](docs/agent-guides/MODEL_ESCALATION.md), [handoff template](docs/agent-guides/HANDOFF_TEMPLATE.md), and [trial/deployment evidence](docs/migrations/2026-11-05-advisory-model-escalation.md).
-
-The `vibe-research` command orchestrates **Sonar → Tavily basic search → Sol High** when the primary request fails, lacks sources or needs an explicit quality retry. A direct model call such as `aichat -m litellm:vibe-research` uses Sonar alone. Successful sourced Sonar answers do not trigger redundant Tavily searches. To retry an inadequate answer, use `vibe-research --fallback-reason "Evidence was stale" "Original question"`. Check important cited claims; URL syntax checks do not corroborate page content.
-
-The existing OpenRouter key has a **$15 monthly cap**, explicitly retained by the owner after deployment inspection corrected the attachment's $10 assumption. ChatGPT routes use the existing subscription. Provider key limits and prepaid balance are distinct from LiteLLM's budget setting; no payment method or auto-topup setting was changed. Credentials stay in private stores or untracked configuration, not this README.
-
-Configured per-route timeouts are local Qwen 45s, Sol Medium 180s, Sol High 300s, Gemini Flash 90s and Gemini Argon 180s. The gateway request timeout is 540s; common CLI wrappers allow 600s. The research command has its own 540s overall bound. These are configured limits, not a latency guarantee. The router uses zero configured retries, `allowed_fails: 1` and `cooldown_time: 60`. Resource waits never authorize evicting production models.
-
-Live routing, Mac access, Sonar and Tavily/Sol High acceptance are recorded in the [deployment report](docs/migrations/2026-11-04-miniwin-routing-deployment.md), including native-client limits, spending observations and rollback. GUI acceptance is not inferred from a successful gateway call.
+Configured per-route timeouts on `miniwin` are local Qwen (`vibe-local` / `vibe-fast`) 45s (stream 15s), local Gemma 4 26B-A4B (`vibe-research`) 180s (stream 45s). The gateway request timeout is 540s; common CLI wrappers allow 600s. The research command has its own 540s overall bound. The router uses zero retries, `allowed_fails: 1` and `cooldown_time: 60`. Resource waits never authorize evicting production models.
 
 ### Research in Paseo
 
-All supported clients should expose the same approved gateway models and role names wherever their capabilities permit it. Research is a shared workflow in coding agents because direct Sonar does not support their tool definitions.
+All supported clients expose the approved local gateway models wherever their capabilities permit it. Research uses a shared workflow so coding agents run Tavily retrieval before local synthesis.
 
-In Paseo, choose the **Research (Sonar workflow)** profile. It uses Sol Medium with OpenCode's `research` agent, which runs the `vibe-research` command. Direct Sonar is excluded from OpenCode's model picker because it rejects coding tool definitions such as `edit`. Existing sessions retain their selected model; switch those sessions to Sol Medium and research mode, or start with the research profile.
+In Paseo, choose the **Research (Tavily + Gemma 4 26B-A4B)** profile. It uses `vibe-fast` with OpenCode's `research` agent, which invokes the `vibe-research` command (Tavily → local Gemma 4 26B-A4B). Direct `vibe-research` is excluded from OpenCode's model picker so agents always run the Tavily search workflow rather than querying Gemma 4 without live web sources.
 
-In OpenCode, select the **research** agent, or run `opencode run --agent research -m litellm/gpt-sol-developer "Your research question"`. The installed primary research agent was confirmed in OpenCode 2.1.4 on 2026-11-05. Agent discovery establishes availability; a complete OpenCode research conversation is not yet accepted.
+In OpenCode, select the **research** agent, or run `opencode run --agent research -m litellm/vibe-fast "Your research question"`.
 
 ### Cheatsheet & Quick Reference
 
@@ -254,7 +236,7 @@ TranslucentTB was uninstalled on 2026-11-05 because taskbar transparency failed 
   - **Lazy Guard Recovery:** Upon image completion, the lease is released. After the standard 60-second cooldown, `gpu-guard.ps1` automatically reloads `qwen3-14b` back into VRAM for local coding tasks.
   - **Maintenance & Failsafe:** Image admission can be closed immediately for testing or maintenance by setting `$env:VIBE_IMAGE_ADMISSION = "closed"` or creating `C:\Scripts\vibe-image.maintenance`. Failing closed returns HTTP 503 before any GPU allocation or model side effect. Shared family outputs continue to be saved under `C:\family-media\images`.
 - **Video:** On-demand ComfyUI video model load when the owner asks. Safely park competing coding workloads, load the selected model, and restore eligible workers after completion. Video generation itself has not been accepted.
-- **Research:** Sonar web research through the approved OpenRouter route; Tavily basic → subscription Sol High on failure or inadequate evidence. Use the workflow command above and preserve source links and uncertainty.
+- **Research:** `vibe-research` CLI orchestrates Tavily web search followed by local Gemma 4 26B-A4B synthesis (`vibe-research` on `miniwin`). Preserve source links and uncertainty.
 
 ## Workstation UX & Visual Polish Parity (`mac-llm` Reference)
 

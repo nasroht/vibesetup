@@ -45,24 +45,8 @@ class KomorebiAhkTests(unittest.TestCase):
         for ws in workspaces:
             self.assertNotIn("workspace_rules", ws)
             self.assertEqual(ws["layout"], "UltrawideVerticalStack")
-            if ws["name"] in ("web", "code"):
-                self.assertEqual(
-                    ws["work_area_offset_rules"],
-                    {
-                        "2": {"left": 0, "top": 0, "right": 1276, "bottom": 0},
-                        "3": {"left": 0, "top": 0, "right": 0, "bottom": 0},
-                    },
-                )
-                self.assertEqual(
-                    ws["layout_options_rules"],
-                    {
-                        "2": {"column_ratios": [0.6667, 0.25]},
-                        "3": {"column_ratios": [0.5, 0.25]},
-                    },
-                )
-            else:
-                self.assertNotIn("work_area_offset_rules", ws)
-                self.assertNotIn("layout_options_rules", ws)
+            self.assertNotIn("work_area_offset_rules", ws)
+            self.assertNotIn("layout_options_rules", ws)
             if ws["name"] == "gaming":
                 self.assertFalse(ws["tile"])
                 self.assertTrue(ws["float_override"])
@@ -71,14 +55,76 @@ class KomorebiAhkTests(unittest.TestCase):
                 self.assertTrue(ws["apply_window_based_work_area_offset"])
 
         floating_ids = {entry["id"] for entry in cfg["floating_applications"]}
-        for launcher_id in ("steam.exe", "steamwebhelper.exe", "SDL_app", "Battle.net.exe"):
+        for launcher_id in (
+            "steam.exe",
+            "steamwebhelper.exe",
+            "SDL_app",
+            "Battle.net.exe",
+            "Playnite.DesktopApp.exe",
+            "XboxPcApp.exe",
+            "EpicGamesLauncher.exe",
+            "upc.exe",
+            "UbisoftConnect.exe",
+            "CurseForge.exe",
+            "XboxPcAppFT.exe",
+            "EADesktop.exe",
+        ):
             self.assertNotIn(launcher_id, floating_ids)
-        for game_id in ("wow.exe", "WowClassic.exe"):
+        for game_id in ("wow.exe", "WowClassic.exe", "exefile.exe"):
             self.assertIn(game_id, floating_ids)
+
+        gaming_rules = workspaces[2]["initial_workspace_rules"]
+        for expected_rule in (
+            {"kind": "Exe", "id": "Playnite.DesktopApp.exe", "matching_strategy": "Equals"},
+            {"kind": "Exe", "id": "XboxPcApp.exe", "matching_strategy": "Equals"},
+            {"kind": "Exe", "id": "EpicGamesLauncher.exe", "matching_strategy": "Equals"},
+            {"kind": "Exe", "id": "upc.exe", "matching_strategy": "Equals"},
+            {"kind": "Exe", "id": "UbisoftConnect.exe", "matching_strategy": "Equals"},
+            {"kind": "Exe", "id": "exefile.exe", "matching_strategy": "Equals"},
+            {"kind": "Exe", "id": "CurseForge.exe", "matching_strategy": "Equals"},
+            {"kind": "Exe", "id": "XboxPcAppFT.exe", "matching_strategy": "Equals"},
+            {"kind": "Exe", "id": "EADesktop.exe", "matching_strategy": "Equals"},
+        ):
+            self.assertIn(expected_rule, gaming_rules)
+
+        for tray_rule in (
+            {"kind": "Exe", "id": "Playnite.DesktopApp.exe", "matching_strategy": "Equals"},
+            {"kind": "Exe", "id": "EpicGamesLauncher.exe", "matching_strategy": "Equals"},
+            {"kind": "Exe", "id": "upc.exe", "matching_strategy": "Equals"},
+            {"kind": "Exe", "id": "CurseForge.exe", "matching_strategy": "Equals"},
+            {"kind": "Exe", "id": "EADesktop.exe", "matching_strategy": "Equals"},
+        ):
+            self.assertIn(tray_rule, cfg["tray_and_multi_window_applications"])
+
+        self.assertEqual(
+            cfg["manage_rules"],
+            [
+                [
+                    {"kind": "Exe", "id": "Spotify.exe", "matching_strategy": "Equals"},
+                    {"kind": "Class", "id": "Chrome_WidgetWin_1", "matching_strategy": "Equals"},
+                ]
+            ],
+        )
+        for ignore_rule in (
+            {"kind": "Class", "id": "IME", "matching_strategy": "Equals"},
+            {"kind": "Class", "id": "MSCTFIME UI", "matching_strategy": "Equals"},
+            {"kind": "Exe", "id": "PlayniteAchievementsHelper.exe", "matching_strategy": "Equals"},
+            {"kind": "Exe", "id": "SeleneHelper.exe", "matching_strategy": "Equals"},
+            {"kind": "Exe", "id": "XboxPcTray.exe", "matching_strategy": "Equals"},
+            {"kind": "Exe", "id": "EOSOverlayRenderer-Win64-Shipping.exe", "matching_strategy": "Equals"},
+            {"kind": "Exe", "id": "EOSOverlayRenderer-Win32-Shipping.exe", "matching_strategy": "Equals"},
+            {"kind": "Exe", "id": "EpicOnlineServicesUIHelper.exe", "matching_strategy": "Equals"},
+            {"kind": "Exe", "id": "UniPlaySongVisualizer.exe", "matching_strategy": "Equals"},
+        ):
+            self.assertIn(ignore_rule, cfg["ignore_rules"])
 
     def test_komorebi_ahk_ultrawide_workspaces_hotkeys_and_hud(self):
         text = AHK_PATH.read_text(encoding="utf-8")
         self.assertIn('WorkspaceNames := ["1:web", "2:code", "3:gaming", "4:media"]', text)
+        self.assertIn(
+            '["Playnite.DesktopApp.exe", "Battle.net.exe", "steam.exe", "XboxPcApp.exe", "XboxPcAppFT.exe", "EpicGamesLauncher.exe", "upc.exe", "EADesktop.exe", "CurseForge.exe", "wow.exe", "WowClassic.exe", "exefile.exe"]',
+            text,
+        )
         self.assertIn("$#+f::ToggleSoloWidth()", text)
         self.assertIn("$#+l::ToggleUltrawideScrolling()", text)
         self.assertIn("$#b::ToggleStatusBar()", text)
@@ -131,12 +177,45 @@ class KomorebiAhkTests(unittest.TestCase):
         self.assertIn('"floating_windows"', float_detect_match.group("body"))
 
         for preset_binding in (
-            '$#!Up::SetUltrawidePreset("ultrawide-vertical-stack", "-c 0.5 0.25"',
-            '$#!Down::SetUltrawidePreset("ultrawide-vertical-stack", "-c 0.6 0.2"',
-            '$#!Left::SetUltrawidePreset("ultrawide-vertical-stack", "-c 0.34 0.33"',
-            '$#!Right::SetUltrawidePreset("columns", "-c 0.5 0.5"',
+            '$#!Up::SetUltrawidePreset("balanced"',
+            '$#!Down::SetUltrawidePreset("wide"',
+            '$#!Left::SetUltrawidePreset("thirds"',
+            '$#!Right::SetUltrawidePreset("dual"',
         ):
             self.assertIn(preset_binding, text)
+
+        for helper_token in (
+            "GetUltrawidePresetSpec(",
+            "ApplyWorkspacePreset(",
+            "SyncFocusedWorkspaceLayout(",
+            "JsonParse(",
+            "SetWinEventHook",
+            "workspace-work-area-offset",
+            "KomorebicWait(",
+        ):
+            self.assertIn(helper_token, text)
+
+        self.assertNotIn('Komorebic("change-layout', text)
+        self.assertNotIn('Komorebic("layout-ratios', text)
+        self.assertNotIn('Komorebic("scrolling-layout-columns', text)
+
+        quake_hwnd_match = re.search(
+            r"GetQuakeHwnd\(\)\s*\{(?P<body>.*?)^\}",
+            text,
+            flags=re.MULTILINE | re.DOTALL,
+        )
+        self.assertIsNotNone(quake_hwnd_match, "GetQuakeHwnd function not found")
+        self.assertNotIn("winY <= 20", quake_hwnd_match.group("body"))
+
+        toggle_quake_match = re.search(
+            r"ToggleQuake\(\)\s*\{(?P<body>.*?)^\}",
+            text,
+            flags=re.MULTILINE | re.DOTALL,
+        )
+        self.assertIsNotNone(toggle_quake_match, "ToggleQuake function not found")
+        toggle_quake_body = toggle_quake_match.group("body")
+        self.assertIn('WinWait("Quake Terminal ahk_class CASCADIA_HOSTING_WINDOW_CLASS"', toggle_quake_body)
+        self.assertIn("PositionQuakeWindow(", toggle_quake_body)
 
         retile_match = re.search(
             r"RetileWorkspace\(\)\s*\{(?P<body>.*?)^\}",
@@ -167,6 +246,7 @@ class KomorebiAhkTests(unittest.TestCase):
         self.assertNotIn("enforce-workspace-rules", deck)
 
         yasb = YASB_CFG_PATH.read_text(encoding="utf-8")
+        self.assertIn('left: ["komorebi_workspaces", "komorebi_layout", "komorebi_animation"]', yasb)
         self.assertRegex(yasb, r"(?m)^\s+width:\s*3440\s*$")
         self.assertRegex(yasb, r"(?m)^\s+always_on_top:\s*true\s*$")
         self.assertRegex(yasb, r"(?m)^\s+windows_app_bar:\s*false\s*$")
@@ -183,12 +263,33 @@ class KomorebiAhkTests(unittest.TestCase):
         self.assertIn('label_alt: "󰕾 {level}"', yasb)
         self.assertNotIn("{level}%", yasb)
 
+        anim_match = re.search(
+            r"(?ms)^  komorebi_animation:\s*\n(?P<body>.*?)(?=^\s{2}[a-zA-Z0-9_]+:|\Z)",
+            yasb,
+        )
+        self.assertIsNotNone(anim_match, "komorebi_animation widget block not found")
+        anim_body = anim_match.group("body")
+        self.assertIn('type: "yasb.home.HomeWidget"', anim_body)
+        self.assertRegex(anim_body, r"(?m)^\s+system_menu:\s*false\s*$")
+        self.assertRegex(anim_body, r"(?m)^\s+power_menu:\s*false\s*$")
+        self.assertRegex(anim_body, r'(?m)^\s+border_color:\s*"None"\s*$')
+        for preset_id in ("none", "snappy", "lgug2z", "springy"):
+            entry_pattern = (
+                rf'command:\s*"C:/Scripts/vibe-komorebi-anim\.exe"\s*\n'
+                rf'\s+args:\s*\["set",\s*"{preset_id}"\]\s*\n'
+                rf'\s+shell:\s*false\s*\n'
+                rf'\s+show_window:\s*false'
+            )
+            self.assertRegex(anim_body, entry_pattern)
+
         css = YASB_CSS_PATH.read_text(encoding="utf-8")
         bar_match = re.search(r"\.yasb-bar\s*\{(?P<body>.*?)\}", css, flags=re.DOTALL)
         self.assertIsNotNone(bar_match, ".yasb-bar rule not found")
         self.assertIn("border: none;", bar_match.group("body"))
         self.assertIn(".keyboard-battery-widget", css)
         self.assertIn(".mouse-battery-widget", css)
+        self.assertIn(".home-widget", css)
+        self.assertIn(".home-menu", css)
         active_ws_match = re.search(r"\.ws-btn\.active\s*\{(?P<body>.*?)\}", css, flags=re.DOTALL)
         self.assertIsNotNone(active_ws_match, ".ws-btn.active rule not found")
         self.assertNotIn("background-color: #89b4fa;", active_ws_match.group("body"))
@@ -269,6 +370,10 @@ class KomorebiAhkTests(unittest.TestCase):
         self.assertIn("fso.DeleteFile komoSock, True", vbs)
         self.assertIn("If ahkLaunched And startupAttempt <= 4 Then", vbs)
         self.assertIn('start --clean-state --config', vbs)
+        self.assertIn("vibe-komorebi-anim.exe", vbs)
+        self.assertIn('apply"', vbs)
+        self.assertIn('nitshiftExe = "C:\\Scripts\\nitshift.exe"', vbs)
+        self.assertIn("nitshift.exe", vbs)
         if sys.platform != "win32":
             self.skipTest("cscript VBScript validation runs only on Windows")
         proc = subprocess.run(
@@ -282,6 +387,15 @@ class KomorebiAhkTests(unittest.TestCase):
             0,
             f"cscript /validate failed (exit {proc.returncode}): {proc.stdout}\n{proc.stderr}",
         )
+
+    def test_komorebi_ahk_animation_osd_startup_and_hover_safety(self):
+        text = AHK_PATH.read_text(encoding="utf-8")
+        self.assertIn("ApplySavedAnimationPreset()", text)
+        self.assertIn("OnMessage(0x8003, HandleAnimationPresetOSD)", text)
+        self.assertIn("OnMessage(0x8004, HandleNitshiftOSD)", text)
+        self.assertIn('nitshiftExe := "C:\\Scripts\\nitshift.exe"', text)
+        self.assertIn("SetTimer(EnsureCompanionDaemons, -1000)", text)
+        self.assertIn("user32\\WindowFromPoint", text)
 
 
 if __name__ == "__main__":

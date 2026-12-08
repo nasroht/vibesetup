@@ -1,3 +1,0 @@
-model = "gpt-sol-architect"
-model_provider = "litellm"
-model_reasoning_effort = "high"

@@ -58,6 +58,52 @@
     margin-left: 4px;
 }
 
+/* Komorebi Animation Preset Dropdown */
+.home-widget {
+    color: #9e87c4;
+    background-color: transparent;
+    border-radius: 6px;
+    padding: 3px 8px;
+    margin-left: 2px;
+}
+
+.home-widget .label {
+    color: #9e87c4;
+}
+
+.home-widget:hover {
+    background-color: rgba(49, 50, 68, 0.25);
+}
+
+.home-widget:hover .label {
+    color: #b4befe;
+}
+
+.home-menu {
+    background-color: rgba(14, 14, 22, 0.92);
+    border-radius: 10px;
+    padding: 6px;
+}
+
+.home-menu .menu-item {
+    padding: 6px 14px;
+    font-size: 12px;
+    color: #a6adc8;
+    border-radius: 6px;
+    font-weight: 500;
+}
+
+.home-menu .menu-item:hover {
+    background-color: rgba(137, 180, 250, 0.14);
+    color: #cdd6f4;
+}
+
+.home-menu .separator {
+    max-height: 1px;
+    background-color: rgba(69, 71, 90, 0.45);
+    margin: 4px 6px;
+}
+
 /* Active Window */
 .active-window, .active-window-widget {
     color: #8c93ab;

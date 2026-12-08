@@ -20,26 +20,6 @@ if [ -f "$HOME/.config/vibesetup/secrets.env" ]; then
     set +a
 fi
 
-# Load GEMINI_API_KEY from Keychain if not already set from secrets.env
-if [ -z "$GEMINI_API_KEY" ]; then
-    export GEMINI_API_KEY="$(security find-generic-password -a "$USER" -s "GEMINI_API_KEY" -w 2>/dev/null)"
-fi
-if [ -z "$GEMINI_API_KEY" ]; then
-    echo "[$(date '+%Y-%m-%d %H:%M:%S')] WARNING: GEMINI_API_KEY not found in Keychain or ~/.config/vibesetup/secrets.env."
-else
-    echo "[$(date '+%Y-%m-%d %H:%M:%S')] GEMINI_API_KEY loaded successfully."
-fi
-
-# Load OPENROUTER_API_KEY from Keychain if not already set from secrets.env
-if [ -z "$OPENROUTER_API_KEY" ]; then
-    export OPENROUTER_API_KEY="$(security find-generic-password -a "$USER" -s "OPENROUTER_API_KEY" -w 2>/dev/null)"
-fi
-if [ -z "$OPENROUTER_API_KEY" ]; then
-    echo "[$(date '+%Y-%m-%d %H:%M:%S')] INFO: OPENROUTER_API_KEY not configured."
-else
-    echo "[$(date '+%Y-%m-%d %H:%M:%S')] OPENROUTER_API_KEY loaded successfully."
-fi
-
 # Ensure LM Studio server is running and the 30B MLX + Nomic Embedding models are loaded
 echo "[$(date '+%Y-%m-%d %H:%M:%S')] Ensuring LM Studio server is running..."
 lms server start

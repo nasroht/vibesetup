@@ -1,17 +1,16 @@
 #!/usr/bin/env python3
 """
-ask_model.py — Unified CLI client for querying VibeSetup mesh models.
+ask_model.py — Unified CLI client for querying local VibeSetup mesh models.
 
 Supported Model Targets:
-  - fast    / vibe-fast           (Local RTX 5080 14B on miniwin)
-  - research / vibe-research      (Sonar web research via OpenRouter)
-  - argon   / cloud-gemini-argon  (Google Gemini 4 Argon - Heavy reasoning)
-  - flash   / cloud-gemini-flash  (Google Gemini 3.8 Flash - Fast cloud)
+  - local    / vibe-local     (Local RTX 5080 Qwen3-14B on miniwin)
+  - fast     / vibe-fast      (Local RTX 5080 Qwen3-14B on miniwin)
+  - research / vibe-research  (Tavily web search + local Gemma 4 26B-A4B synthesis)
 
 Usage Examples:
   python scripts/ask_model.py -m fast "Explain the architecture in 3 bullet points"
-  python scripts/ask_model.py -m flash -i scripts/vibe-server.py "Review this code for edge cases"
-  python scripts/ask_model.py -m argon "Draft the initial ADR for Kandev monorepo migration" -o docs/adr/draft.md
+  python scripts/ask_model.py -m local -i scripts/vibe-server.py "Review this code for edge cases"
+  python scripts/ask_model.py -m research "Latest Go 1.27 release notes" -o docs/notes.md
 """
 
 import argparse
@@ -27,6 +26,8 @@ GATEWAY_KEY = os.environ.get("VIBE_GATEWAY_KEY") or os.environ.get("LITELLM_API_
 LOCAL_LM_URL = os.environ.get("VIBE_LOCAL_LM_URL", "http://127.0.0.1:1234/v1")
 
 MODEL_ALIASES = {
+    "local": "vibe-local",
+    "vibe-local": "vibe-local",
     "fast": "vibe-fast",
     "vibe-fast": "vibe-fast",
     "14b": "vibe-fast",
@@ -35,14 +36,7 @@ MODEL_ALIASES = {
     "gpt-4o-mini": "vibe-fast",
     "research": "vibe-research",
     "vibe-research": "vibe-research",
-    "argon": "cloud-gemini-argon",
-    "gemini-argon": "cloud-gemini-argon",
-    "cloud-gemini-argon": "cloud-gemini-argon",
-    "flash": "cloud-gemini-flash",
-    "gemini-flash": "cloud-gemini-flash",
-    "cloud": "cloud-gemini-flash",
-    "gemini": "cloud-gemini-flash",
-    "cloud-gemini-flash": "cloud-gemini-flash",
+    "gemma4": "vibe-research",
 }
 
 DEFAULT_SYSTEM_PROMPT = (
@@ -95,7 +89,7 @@ def query_chat_completions(api_base, api_key, model_id, messages, temperature=0.
             raise RuntimeError("Research workflow failed; inspect vibe-research directly for the stage error") from None
         data = json.loads(result.stdout)
         if data.get("fallback_reason"):
-            print("Research fallback: " + data["fallback_reason"], file=sys.stderr)
+            print("Research focus: " + data["fallback_reason"], file=sys.stderr)
         return data["text"] + "\n\nSources:\n" + "\n".join(data["sources"]), ""
     url = f"{api_base.rstrip('/')}/chat/completions"
     payload = {
@@ -125,10 +119,10 @@ def resolve_target(model_alias):
     return MODEL_ALIASES.get(model_alias.lower(), model_alias)
 
 def main():
-    parser = argparse.ArgumentParser(description="Query local or mesh models in VibeSetup.")
+    parser = argparse.ArgumentParser(description="Query local mesh models in VibeSetup.")
     parser.add_argument("-V", "--version", action="version", version="vibesetup-ask 0.2.0")
     parser.add_argument("prompt", nargs="*", help="Prompt to send to the model")
-    parser.add_argument("-m", "--model", default="fast", help="Target model alias (fast, research, argon, flash). Default: fast")
+    parser.add_argument("-m", "--model", default="fast", help="Target model alias (local, fast, research). Default: fast")
     parser.add_argument("-s", "--system", default=DEFAULT_SYSTEM_PROMPT, help="Custom system prompt")
     parser.add_argument("-i", "--input-file", help="Path to input context file")
     parser.add_argument("-o", "--output-file", help="Path to write the model output")
@@ -174,7 +168,7 @@ def main():
             temperature=args.temperature, max_tokens=args.max_tokens
         )
     except Exception as gateway_err:
-        if model_id == "vibe-fast":
+        if model_id in ("vibe-fast", "vibe-local"):
             sys.stderr.write(f"Gateway unavailable ({gateway_err}), attempting direct local fallback...\n")
             try:
                 content, reasoning = query_chat_completions(

@@ -1,283 +1,391 @@
-> **2026-11-27 local-only + Google AI Pro standardization:** `miniwin` serves a 100% local LiteLLM gateway (`vibe-local` / `vibe-fast` via Qwen3-14B, `vibe-research` via Tavily + Gemma 4 26B-A4B, and `vibe-embed` via Nomic Embed v1.5). OpenRouter and ChatGPT Plus OAuth are retired; cloud coding, review, and deep reasoning run natively via Google AI Pro inside Antigravity. Mac hosts remain clients. Gateway authentication is restricted to Tailscale. See [Unified Model Routing Architecture](docs/architecture/UNIFIED_MODEL_ROUTING.md) and historical [deployment evidence](docs/migrations/2026-11-04-miniwin-routing-deployment.md).
-
 # VibeSetup
 
-**A private, production-engineered, local-first AI workshop for coding, creativity, and autonomous work.**
+**A private, local-first AI workshop for a family: chat, coding agents, images and video on one gaming PC, shared safely over Tailscale.**
 
-> **Mission:** Turn human-directed ideas into useful, testable, reversible progress across multiple projects. Use the computing resources already available at home, respect the people using those computers, preserve security and privacy, and let the owner review results over morning coffee—not babysit individual agents.
+VibeSetup is the configuration, scripts and small tools behind a home AI setup that is in daily use:
 
-**Document status (2026-11-04 routing update; control-plane snapshot dated 2026-11-02):** This README separates **historically verified functionality** from the current architecture. **Paseo (@getpaseo/cli + Desktop App) on miniwin is the active agent-session and Git worktree control plane (bound to Tailscale 100.96.121.73:6767 with password auth)**, not an accepted production dependency. The previous GitHub Issues/Projects + Paseo proposal is **superseded and on hold**; do not implement it without a new owner decision. GitHub remains the Git/PR host, not the chosen Kanban. Legacy `LLM_Tasks/` and `LLM_Results/` queues and the legacy Codex Scheduled Task have been **retired and deleted by owner decision** to eliminate dual-writer risks. Historical evaluation traces have been moved to `archive/overnight/`. The codebase is structured as a clean modular monorepo (`pyproject.toml`, `src/vibesetup/`, `adapters/`, `config/`). Actual runtime state and acceptance evidence take precedence over this document.
+- A Windows box (`miniwin`, RTX 5080 16 GB) serves local LLMs through a single authenticated **LiteLLM** gateway.
+- **Open WebUI** gives family members chat, image and video generation in the browser.
+- **FLUX.2 Klein** images and **Wan 2.1** video (via ComfyUI) run on the same GPU. They only take it when the owner is not gaming or working, and the LLM is restored afterwards by a guard.
+- **Coding agents** (OpenCode, Paseo, Codex, Antigravity) and CLI tools use the same gateway. Cloud-grade reasoning comes from the Google AI Pro subscription inside Antigravity, not from metered APIs.
+- Macs and other machines are plain **clients** of `miniwin`.
 
-## Product principles
+It is private infrastructure, not a product. This README is written so that a future me, or anyone with similar hardware, can rebuild the same setup. Paths, IPs, model names and ports below are the real ones from this install. Substitute your own.
 
-1. **One codebase; configurable, peer-capable nodes.** VibeSetup is a single monorepo and software architecture across Windows, macOS, and potentially additional hosts. A node installs the components appropriate for its profile. There are no independently developed “server” and “client” codebases to maintain.
-2. **Nodes are peers in implementation, not in privilege or hardware.** The same node software can expose model inference, execute work, host a control-plane capability, provide creative services, or simply report resources. Hardware capacity and authorized capabilities differ. Equality of node architecture must never imply unrestricted trust between hosts.
-3. **Production-quality private operations.** Design and verify security, identity, isolation, observability, recovery, upgrades and rollback. VibeSetup is not intended for public hosting, but should be reliable enough for family use.
-4. **Human activity has priority.** Coding work opportunistically uses idle resources. Gaming, interactive Mac use, image creation and video production take precedence over background workers. No available resource is a *wait*, not a failure.
-5. **Autonomy with accountability.** Authorized agents can make small, atomic commits, run tests, deploy routine changes and recover or roll back safely. Preserve exact ownership, execution evidence, rollback procedures and a readable morning report.
-6. **100% local gateway + native Google AI Pro.** `miniwin` is the sole LiteLLM model gateway and runs exclusively local LM Studio models (`vibe-local` / `vibe-fast` on Qwen3-14B, `vibe-research` via Tavily → local Gemma 4 26B-A4B, and `vibe-embed`). Mac hosts are gateway clients. Cloud coding and complex reasoning happen natively inside Antigravity on Google AI Pro. OpenRouter and unapproved external providers are retired/denied.
-7. **Single task authority after acceptance.** Pilot **Paseo** as the one private Kanban, task store, workflow and agent/session controller. When—and only when—its migration, export, restart, permissions and overnight tests pass, Paseo becomes the sole active task-state authority. Preserve task IDs, repo/PR links and protected evidence in a portable mapping. Do not run the legacy queue, GitHub Projects, Paseo or a custom VibeSetup task board as a second active scheduler. GitHub Issues may be linked when useful but do not own Kanban status.
-8. **Bootstrap before autonomy.** Unattended workers still require verified ownership, isolation, testing and per-task execution authorization. The approved gateway fallback policy governs inference requests; it does not authorize additional paid providers, unreviewed privileges or unattended worker launches.
+> **Trust order:** what is running > repository config > documentation. Many dated reports under `docs/` and `CODEX_REPORT.md` are historical. Where they disagree with this file, check the live system. A few known drifts are listed in [Known drift](#known-drift-and-gaps).
 
-## What success looks like
+---
 
-You create or move cards in **Paseo's central, labeled board** for VibeSetup, ForeverAlts and future repositories. Moving an eligible card to an execution step auto-starts the selected agent in a controlled worktree; review steps remain human-gated. Paseo should coordinate supported Codex CLI, Claude Code CLI, Kimi CLI, OpenCode and Antigravity adapters on **miniwin**, with local and expressly authorized cloud models. The Mac is a client of miniwin and an optional coding host; Mac model serving is retired. Scheduled authorized overnight work should continue without an open laptop, leaving recoverable task history, repo/PR links and a morning **review / keep / revert** summary. These are acceptance targets—not claims of working deployment.
+## Contents
 
-The platform also continues to provide enjoyable local **images** and, later, **on-demand video**. Research is optional and lower priority. A family member can use chat and image generation without acquiring infrastructure privileges.
+1. [Architecture](#architecture)
+2. [Hardware and prerequisites](#hardware-and-prerequisites)
+3. [Build it: the GPU node (Windows)](#build-it-the-gpu-node-windows)
+4. [Open WebUI, images, video and the family hub](#open-webui-images-video-and-the-family-hub)
+5. [Sharing the GPU: guard and admission](#sharing-the-gpu-guard-and-admission)
+6. [Clients: Mac, Linux and coding agents](#clients-mac-linux-and-coding-agents)
+7. [Secrets](#secrets)
+8. [Security model](#security-model)
+9. [Daily operations](#daily-operations)
+10. [Troubleshooting](#troubleshooting)
+11. [Repository map](#repository-map)
+12. [Developing and quality gates](#developing-and-quality-gates)
+13. [Known drift and gaps](#known-drift-and-gaps)
+14. [Design principles](#design-principles)
 
-Measure success in **independently accepted useful work**, not the number of services, configured models, or green health endpoints.
+---
 
-## Architecture: one product, many node profiles
-
-**Single source tree:** shared integration contracts, node lifecycle, security/authorization, resource telemetry, interfaces and test suites. **VibeSetup does not reimplement Paseo's board, task-state or session manager.** Platform-specific code is an adapter within the same repository, not a second product. The desired packaging is one versioned release with components enabled or disabled by declarative configuration, in the spirit of an immutable/role-configured operating environment. Do not equate this goal with an obligation to use any particular OS or container runtime.
-
-### Monorepo layout
+## Architecture
 
 ```text
-vibesetup/
-  go.mod                       # Go module for new tooling
-  cmd/                         # Go commands, including vibe-research
-  internal/                    # Go libraries
-  pyproject.toml               # Existing Python package/compatibility tooling
-  src/vibesetup/               # Existing Python modules; migration to Go in progress
-    tools/                     # Unified CLI utilities (sync, search, notify)
-  adapters/                    # Lightweight OS-specific runners & wrappers
-    os-windows/                # Windows PowerShell & CMD shims, Task Scheduler hooks
-    os-macos/                  # macOS bash shims, LaunchAgents, osascript hooks
-  config/                      # Declarative configuration & node profiles
-    profiles/                  # Node hardware/model profiles (miniwin.yaml, mac-llm.yaml)
-    gateway/                   # LiteLLM routing configurations
-  templates/                   # Component templates (apps/, configs/, guards/, services/)
-  tests/                       # Unit, integration, and security test suites
-  archive/                     # Historical benchmark runs, evaluation outputs, and debris
+ Family devices / Mac / laptops
+        │  (Tailscale only)
+        ▼
+ ┌──────────────────────────── miniwin (Windows, RTX 5080 16 GB) ──────────────────────────┐
+ │                                                                                         │
+ │  Open WebUI :8080 ─┐                                                                    │
+ │  OpenCode / Paseo ─┼─▶ LiteLLM gateway  100.x.y.z:4000 ─▶ LM Studio  127.0.0.1:1234     │
+ │  CLI tools (Go)  ──┘    master key, Tailscale bind           gpt-oss-20b, Gemma 4 26B,  │
+ │                                                              Nomic embed                │
+ │  Open WebUI ──▶ image API :8801 (FLUX.2 Klein)   ┐                                      │
+ │  Open WebUI ──▶ ComfyUI :8188 (Wan 2.1 video)    ┼─ share the same 16 GB GPU            │
+ │  Family hub :8850 (Go, token auth, prompt archive)┘                                     │
+ │                                                                                         │
+ │  GPU guard (scheduled task): detects games / image jobs, restores the LLM afterwards    │
+ └─────────────────────────────────────────────────────────────────────────────────────────┘
+
+ Antigravity (Google AI Pro) ── native, never routed through LiteLLM
+ Tavily web search ──▶ vibe-research CLI ──▶ local Gemma 4 synthesis
 ```
 
-### Configurable components
+### Model routes (the gateway contract)
 
-| Component capability | Function | Example placement (not hardcoded) |
+| Alias | Backend (LM Studio on `miniwin`) | Context | Used for |
+|---|---|---|---|
+| `vibe-local`, `vibe-fast` | `openai/gpt-oss-20b` (MXFP4, `reasoning_effort: low`) | 24,576 | Routine coding and text, OpenCode, Paseo, CLIs |
+| `vibe-research` | `unsloth/gemma-4-26b-a4b-it` (IQ4_NL) | 16,384 | Tavily retrieval, then cited synthesis; family chat |
+| `vibe-embed` | `text-embedding-nomic-embed-text-v1.5` | 8,192 | Local embeddings and RAG |
+| `gpt-4o`, `gpt-4o-mini` | aliases of `vibe-local`, `vibe-fast` | | Compatibility for tools that hardcode OpenAI names |
+
+There are no cloud fallbacks. Fallback lists are intentionally empty. OpenRouter and ChatGPT OAuth routes are retired. Config lives in [config/gateway/litellm-config-miniwin.yaml](config/gateway/litellm-config-miniwin.yaml). Policy and rationale are in [docs/architecture/UNIFIED_MODEL_ROUTING.md](docs/architecture/UNIFIED_MODEL_ROUTING.md).
+
+### Media
+
+| Capability | Engine | Where |
 |---|---|---|
-| `node-agent` | Identity, enrollment, heartbeat, resource status, local pause/resume, bounded work execution | Every enrolled worker node |
-| `inference` | Load/serve configured local model, report available context and health | miniwin; Mac hosts are clients |
-| `work-executor` | Enforce VibeSetup authorization/resource policy on approved Paseo-run or manually approved local work | miniwin first; other nodes only after acceptance |
-| `coordination` (future/conditional) | Resource admission, bounded dispatch attempts and recovery where Paseo cannot enforce required policy; **never a second task queue or scheduler** | One authorized coordinator if evidence requires it |
-| `paseo-integration` | Narrow documented task/workflow/automation/session references, Git/PR evidence and policy hooks; Paseo is the candidate board authority | Owner-only Paseo backend on miniwin |
-| `github-link-adapter` (optional) | Link repository Issues/PRs and safe commit/CI evidence; **not** GitHub Projects Kanban writeback | Scoped repository permissions only |
-| `agent-runner-adapter` (fallback) | Minimal direct local OpenCode fixture runner, inactive during Paseo ownership; not a competing scheduler | Explicit supervised recovery tests only |
-| `media` | Image/ComfyUI workflows, model lifecycle and GPU reservations | Node with compatible GPU/software |
-| `research` | Tavily web search → local Gemma 4 26B-A4B synthesis | Windows/Mac workflow clients through miniwin |
-| `operations` | Health, updates, backup/restore, telemetry and recovery | According to profile and trust policy |
+| Images | FLUX.2 Klein 4B (fp8) behind an OpenAI-style image API on `:8801`; ComfyUI for graph workflows | `D:\AI-Models`, `D:\ComfyUI` |
+| Video | Wan 2.1 I2V 14B 480p through ComfyUI with `ComfyUI-WanVideoWrapper` | `D:\ComfyUI` |
+| Upscaling and background removal | Real-ESRGAN x4 and rembg inside the FLUX runner | `C:\Scripts\flux_runner.py` |
 
-**Logical coordination is not a privileged species of node.** Before cutover, the existing legacy task records retain their current operational status; after acceptance, Paseo owns durable tasks, workflows and sessions. A VibeSetup execution claim is a *policy lock/receipt*, never a second authoritative task status. If a resource-aware coordinator proves necessary, start with one active coordinator, idempotent dispatch keys and crash-safe locks; prevent it and the legacy worker from scheduling the same work. Controlled failover is a future requirement, not achieved high availability.
+---
 
-### Example node configuration (illustrative; not an installed schema)
+## Hardware and prerequisites
 
-```yaml
-node:
-  id: miniwin
-  profile: workstation
-  components:
-    node_agent: true
-    inference: true
-    work_executor: true
-    coordination_candidate: true
-    paseo_integration: false  # pilot only; enable after scoped credentials and safety checks
-    media: true
-  resource_policy:
-    only_when_idle: true
-    local_pause_wins: true
-  management_origin_eligible: true
-```
+**GPU node (what this was built on)**
 
-The Mac profile disables model serving and enables client components; it uses the same codebase. A future RTX 3080 PC could enable only `node_agent`, `inference` and `work_executor`; no forked lightweight-node codebase is allowed. Node identity, operator authorization and installed privileges are separate concepts—an `id` or boolean in an editable file must not grant administrative authority by itself.
-
-### Northbound, east–west and southbound boundaries
-
-| Direction | Interfaces and contracts |
+| Item | Value |
 |---|---|
-| **Northbound** | **Paseo** Kanban/workflow/automation and owner mobile review (pilot); WebUI chat for permitted family use; morning report and approved local controls |
-| **East–west** | Versioned identity/authz, host capabilities/heartbeats, resource eligibility, at-most-one execution lock per task, event/result receipts; no replicated Paseo board database |
-| **Southbound** | **Paseo** ACP and supported native-agent sessions/worktrees, inactive direct OpenCode recovery fixture, LM Studio/MLX/LiteLLM, Git, test runners, Windows/macOS adapters, GPU allocation, Open WebUI, ComfyUI |
+| GPU | NVIDIA RTX 5080, 16 GB VRAM |
+| RAM | About 64 GB (the profile file says 32 GB, which is stale) |
+| OS | Windows 11 |
+| Disks | `C:` for scripts and apps; `D:` for models, ComfyUI, Open WebUI data and the family archive |
+| Network | Tailscale on every device |
 
-Interfaces must be testable, auditable, versioned and restrictive by default. Prefer a module to a separately deployed microservice when network separation provides no tangible benefit. VibeSetup is a service-oriented architecture, not a competition to maximize the number of processes.
+A 16 GB card runs **one large model at a time**. That one fact drives the whole design: the guard, the admission checks and the idle-GPU rule for media.
 
-## Identity, security and family boundaries
+**Software on the GPU node**
 
-### Trusted management origins
+- Windows tools: [Scoop](https://scoop.sh), PowerShell 7, [uv](https://docs.astral.sh/uv/), Go, Git, gitleaks. The list is in [adapters/os-windows/scoop-manifest.json](adapters/os-windows/scoop-manifest.json).
+- [LM Studio](https://lmstudio.ai) with the `lms` CLI.
+- [Tailscale](https://tailscale.com).
+- Python 3.11 (managed by uv) for Open WebUI, ComfyUI and the image runner.
+- Accounts: a [Tavily](https://tavily.com) API key for research; Hugging Face access for FLUX and Wan weights; Google AI Pro for Antigravity.
 
-**Privileged cross-node commands may be initiated only by the owner's authenticated administrative context from the two designated management-capable nodes: `miniwin` and `mac-llm`.** This is a requirement for the authorization system, not proof that such enforcement exists today.
+---
 
-- Trust requires **both authenticated human/agent identity and a registered device identity** with the necessary capability and task scope. Hostnames, IP addresses, possession of a Tailscale address, WebUI access or a node's configurable profile are *not* sufficient authorization.
-- An authorized, constrained worker may execute its **own assigned local task** on another registered node. It must not gain generic SSH, remote shell, arbitrary file access or machine-administration privileges on other nodes.
-- Future family/user nodes default to **no remote administration** and least-privileged local execution only. A child using WebUI or eventually OpenCode must not be able to direct a privileged call to miniwin/mac-llm, alter their model deployment, reach their operating-system shells, or submit a task that indirectly does so.
-- Local machine administration remains controlled by that machine's OS accounts and policies; VibeSetup should not impersonate an administrator for a family session. Prevent cross-tenant access in the API and job runner, not just by hiding buttons.
-- Keep signed/auditable task-to-principal-to-node attribution, separate operator and worker credentials, limited secrets exposure, per-project filesystem allowlists, and negative authorization tests. Avoid high-privilege service identity unless required and justified.
-- Routine service deployments and **understood, verified, reversible security tightening** may be autonomous within a predefined risk policy. Any expansion of reachability, weakening of controls, identity/privilege change, destructive/high-data-loss action or monetary action requires human review. Do not treat a prompted local model as a security authority.
+## Build it: the GPU node (Windows)
 
-### Family use
+The repository is the **source**. Live scripts are deployed to `C:\Scripts` by the bootstrap and `scripts/update_*` helpers. Keep the repo and the deployed copy in sync, and prefer editing the repo.
 
-Children receive individual **Open WebUI accounts and private chat/workspaces** for everyday learning, including help with Roblox coding. They may create images using permitted shared image services, but initially get **no infrastructure administration, central agent-management, or remote-host operations**. OpenCode access is a possible future capability, not part of the initial family rollout.
+### 0. One-shot bootstrap (optional)
 
-Generated images can be stored in a **shared family image location on miniwin's RTX 5080 host**, with clear notice that the owner can view them; this shared output does **not** make private chat histories or files shared. Enforce user/workspace isolation, sensible age-appropriate safety settings, storage ownership, auditability and content boundaries. A chat prompt must not execute shell commands or change the model host. Child accounts should have no access to cloud or monetary approvals.
+```powershell
+git clone git@github.com:nasroht/vibesetup.git
+cd vibesetup
+.\bootstrap.ps1 -Node miniwin -DryRun   # render configs, change nothing
+.\bootstrap.ps1 -Node miniwin           # installs packages, tasks, Open WebUI, ComfyUI
+.\bootstrap.ps1 -Node miniwin -SkipVideo
+```
 
-## Project model and one Paseo task authority (conditional)
+The bootstrap self-elevates. It reads [config/profiles/miniwin.yaml](config/profiles/miniwin.yaml), renders configs with `scripts/render_configs.py`, applies WinGet DSC and Scoop packages, and registers scheduled tasks. Read `adapters/os-windows/bootstrap.ps1` before running it on a machine you care about. The manual steps below are what it automates, and they are the reliable fallback.
 
-Individual repositories—VibeSetup, ForeverAlts and future projects—own their code, standards, tests, deployment policy and permitted secrets. Each task executes in its own repository checkout/worktree; agents must not mix context, permissions or dirty changes.
+### 1. Tailscale and network posture
 
-**Preferred pilot: Paseo as the board and execution authority on miniwin.** Configure an owner-only workspace with an explicit `Backlog → Ready → Running → Review → Done` workflow and `Blocked` policy gate. Test a card dragged into `Running` launching exactly one selected agent, and a transition into `Review` requiring human validation. Confirm how multiple repositories appear in one usable overview before calling it a central board. GitHub remains the repository, commit and PR system. A linked Issue is optional context, not a second Kanban or dispatcher. Never infer `Done` merely from agent text or a process exit: link diff, independent tests, commit/PR, acceptance and approved status transition.
+1. Install Tailscale and sign in. Note the node's address with `tailscale ip -4`. This install uses `100.96.121.73`.
+2. Bind every service to **loopback or the Tailscale IPv4**, never `0.0.0.0` unless you accept LAN exposure. LM Studio is loopback-only. LiteLLM and the family hub bind to the Tailscale IP.
+3. Restrict who can reach the node with your tailnet ACLs. Binding alone is not access control.
 
-**Authority during transition:** Paseo is **not** authoritative just because its pilot is installed. The legacy Markdown queue (`LLM_Tasks/` and `LLM_Results/`) and its Codex Scheduled Task have been retired and deleted to ensure zero dual-writer contention. Use isolated synthetic fixtures; keep Paseo automation disabled for non-fixture repositories. After successful board, export/backup, authentication, agent, scheduler, crash and reconciliation tests, the owner can approve production task authority in Paseo. Never enable a GitHub Projects or Paseo bridge as another task-state writer.
+### 2. LM Studio (inference engine)
 
-Keep secrets, private prompts, private host/network details and raw logs out of GitHub Issues/PRs and other externally visible task metadata. Restrict Paseo access to the owner: the UI and API are privileged because workspaces can launch shell-capable CLIs.
+1. Install LM Studio, then bootstrap `lms` (`~\.lmstudio\bin\lms.exe`).
+2. Download the models: `openai/gpt-oss-20b`, `unsloth/gemma-4-26b-a4b-it` and `nomic-embed-text-v1.5`.
+3. In LM Studio, set **KV-cache quantization to Q4/Q8** and context to **24,576** for gpt-oss and **16,384** for Gemma. This is what makes them fit in 16 GB.
+4. Start the server on loopback only. The scheduled task `VibeSetup-LMStudio-Server` runs:
 
-`docs/cleanup-log.md` (formerly root `CLEANUP_LOG.md`) remains persistent **architecture/audit working memory** for Codex, with phases, file maps and `RESUME HERE` checkpoints. It is not a task queue; proposed deletions need reachability/tests and owner review. Match agents to project and resource needs, not permanent project personalities. Codex is initially preferred for difficult planning/review; OpenCode with local models is a candidate for bounded unattended execution, subject to measured reliability.
+   ```powershell
+   lms server start --bind 127.0.0.1 --port 1234
+   ```
 
-## Preferred agent control plane: Paseo (pilot, not production acceptance)
+   Template: `adapters/os-windows/` and `C:\Scripts\start-lmstudio-server.ps1`.
 
-**Decision update (2026-11-01):** **Pilot Paseo first on miniwin; hold GitHub Projects + Paseo.** Paseo is attractive because it combines board drag-to-start, repo worktrees, multi-agent sessions and built-in time-based automations. Selecting it as the pilot does **not** authorize installation, network exposure, unattended cloud calls or migration of real tasks. No Paseo instance or CLI behavior is certified by this README.
+### 3. LiteLLM gateway
 
-### What the pilot must prove
+1. Create a venv with uv and install `litellm[proxy]`.
+2. Generate a long random master key and store it (see [Secrets](#secrets)). `LITELLM_MASTER_KEY` is **required**. The config sets `dangerously_permit_weak_or_unset_master_key: false`.
+3. Copy [config/gateway/litellm-config-miniwin.yaml](config/gateway/litellm-config-miniwin.yaml) to `C:\Scripts\litellm-config-miniwin.yaml`.
+4. Run `C:\Scripts\start-ai-gateway.ps1`. It reads the key from Credential Manager or an owner-only file, and binds to the Tailscale address on `:4000`. Register it as the scheduled task `VibeSetup-LiteLLM-Gateway`. The registration scripts are `register-ai-gateway-task.ps1` and `scripts/update_vibe_server_task.ps1`.
+5. Verify (`/health/liveliness` is public; everything else needs the key):
 
-1. **Native Windows host and durability:** pin an official Paseo release, verify installer/checksum and back up existing state. The preferred host is **miniwin** under an ordinary owner account, using a local-only listener at first. Paseo's documented `paseo service` supports Linux systemd and macOS launchd, **not native Windows Service Control Manager**. A desktop/foreground process is not proof of overnight service survival. Test sleep/lock, user logoff, process crash, Windows Update/reboot, app relaunch and data recovery. If an OS-managed unattended launch is needed, design and gain separate approval for its account, PATH, credentials, working directory, process tree, updates, restart policy and Windows security impact. Do not quietly install an arbitrary service wrapper.
-2. **CLI compatibility on miniwin:** discover actual installed binaries, versions and account access. Verify Codex CLI, Claude Code CLI, Kimi CLI, OpenCode and Antigravity individually with isolated fixtures; distinguish interactive terminal passthrough from **structured ACP/native profiles that schedules can use**. Paseo's Antigravity integration requires the ACP `agy_acp_server.exe` **and** its companion harness on Windows; an existing `agy` CLI alone does not validate it. Verify available models, mode, tool/permission prompts, path handling, worktree branches, log/provenance capture and resumption before using any profile unattended.
-3. **Drag-to-work and review:** one synthetic card moved to `Running` should start **one** designated worktree agent; a human Review gate stops unsafe continuation. Exercise duplicate card/step events, retries, agent crashes, changed branches and conflicting edits; preserve failed outcomes as evidence.
-4. **True scheduled overnight work:** test Paseo's workspace cron automation using a supported **Worktree/structured agent profile**, explicit repository and base branch, max concurrency **1**, no fallback provider and a review step. The desired **00:20 overnight start and every-five-hour cadence** are candidate schedules, subject to confirming timezone, task intent and non-overlap. Prove actual unattended firing, timestamp/timezone accuracy, backlog/concurrency behavior, bounded retry and clear `skipped` or `failed` receipts. Test outage during schedule, restart, interrupted shell work, unknown result, duplicate prevention, and morning recovery. Do not assume that every missed firing is backfilled or that a run marked triggered has completed useful work.
-5. **Protected phone/remote oversight:** Paseo provides browser/mobile UI, but its backend documentation warns that a default network listener may be `0.0.0.0` with authentication off. Begin localhost-only. Verify exact bind/authentication/TLS and user/device admission before any owner-only Tailscale exposure, with denial tests for family clients and public/LAN routes. Do not change Tailscale ACLs/grants, SSH access or firewall rules without explicit owner approval of the exact diff; Tailscale membership by itself is not application authorization.
-6. **Mac remains optional:** miniwin can run CLI agents while the owner operates from the Mac via approved SSH. Mac CLI clients use miniwin's gateway; Mac model serving is retired. Coding execution directly on the Mac is an optional, separately accepted capability. Paseo can use SSH remote executors where supported, but **native Windows is not a supported remote SSH executor destination**; this does not block a miniwin-hosted pilot. Any later Mac executor trial must prove gateway access, SSH policy, worktree paths and resource priority without interrupting interactive work.
-7. **Failure and exit:** export Paseo workflow/automation definitions and task/evidence mappings, back up its durable state, prove restore/upgrade and clean uninstall. A failed pilot leaves legacy task/results untouched and GitHub repository/PR history intact. Document PASS/PARTIAL/NO-GO before promoting the new task owner.
+   ```powershell
+   curl http://100.96.121.73:4000/health/liveliness
+   curl http://100.96.121.73:4000/v1/models -H "Authorization: Bearer $(Get-Content ~\.config\vibesetup\litellm.key)"
+   ```
 
-### Scoped bootstrap, credentials and autonomy
+### 4. Research CLI (Go)
 
-Paseo runs agents with the executable paths and credentials accessible to its backend/executor account. **A workflow prompt is not a security boundary.** Keep it an **owner-only operator surface**; family WebUI users do not inherit any backend, API or shell tools. While in bootstrap, run one synthetic local-only OpenCode worktree with verified endpoint and **zero external fallback**. Try any Codex/Claude/Kimi/Antigravity cloud route only as a manually owner-initiated, specifically granted task. Agents that possess unapproved provider credentials or can spawn a cloud CLI via shell cannot be trusted for unattended local-only schedules; isolate them by OS account/process/secret permissions or keep automatic execution disabled until effective denial is tested. Local-versus-cloud classification depends on the **actual endpoint**, not the CLI brand.
+```powershell
+go build -o C:\Scripts\vibe-research.exe .\cmd\vibe-research
+vibe-research "your question"
+```
 
-| Mode | Permitted agent work | Schedule and deployments |
-|---|---|---|
-| **Bootstrap / current target** | Manual, owner-supervised fixture work, local-first; separate explicit grants for any external models | Schedules off; no automatic privileged deployment |
-| **Controlled overnight pilot** | Structured local-only agent profiles after endpoint/credential enforcement and recovery proofs | Small isolated worktrees, one active scheduled owner, human Review, evidence-based safe rollback |
-| **Autonomous operation (future)** | Policy-enforced local tasks plus separately task-granted external calls | Repeatable overnight recovery, resource admission, limited reversible releases and human gates for risky operations |
+The CLI calls Tavily MCP for sources and `vibe-research` (Gemma 4) to synthesize an answer. It needs `TAVILY_API_KEY` in `~\.config\vibesetup\secrets.env`. Other Go tools: `vibe-gateway-key` (key retrieval), `vibe-route-evidence` (route proofs), and desktop helpers (`vibe-komorebi-anim`, battery pills).
 
-**Milestone ordering:** inventory the miniwin runtime and current scheduler; establish exact Paseo release/security baseline and isolated workspace; test card drag-to-start and the CLI matrix; prove Windows restart/liveness; manually fire a local-only automation; then validate the proposed overnight cron with recovery and no-cloud tests. Only afterward consider one-owner legacy cutover, cross-repository usage, phone control, Mac executor and production autonomy. A functioning desktop Kanban by itself is **not** sufficient acceptance.
+---
 
-**Vendor references reviewed 2026-11-01:** [Paseo Windows support](https://paseo.ai/docs/windows-support), [Tasks and workflows](https://paseo.ai/docs/tasks-and-workflows), [Agents and profiles](https://paseo.ai/docs/agents-and-profiles), [Automation and MCP](https://paseo.ai/docs/automation-and-mcp), [Run as a service](https://paseo.ai/docs/run-as-a-service), [Mobile remote access](https://paseo.ai/docs/mobile-remote-access), [Security](https://paseo.ai/docs/security-and-trust), and [Tailscale grants](https://tailscale.com/docs/features/access-control/grants). Revalidate pinned-release behavior; a documentation statement is a test hypothesis, not a deployment receipt.
-## Resource-aware scheduling and SETI@home-style nodes
+## Open WebUI, images, video and the family hub
 
-An enrolled node reports capability, eligibility and resource state, not intrusive details about the person using it. The central scheduler must respect local controls and interactive workloads.
+### Open WebUI
 
-- If miniwin is gaming or generating media, prefer to **wait** until it is safely idle. Mac coding execution is an optional, separately accepted future fallback; do not interrupt Mac interactive use to keep a queue moving. If no permitted capable node is free, **wait**.
-- Distinguish `WAITING_RESOURCES` (no attempt used) from `RETRY_SCHEDULED` (bounded transient error), `BLOCKED` (needs human/policy resolution), and `FAILED` (genuine execution failure).
-- Use configurable jittered backoff, e.g. 5 → 15 → 30 → 60 minutes, with capacity-change event wakeups. A long occupied period cannot flood logs, restart models repeatedly or fail the whole queue.
-- Provide **manual availability release / recheck now** from board and local tray agent. That notifies the scheduler to re-evaluate promptly; it does not override real GPU/memory constraints or a user's local pause.
-- A future lightweight tray/menu-bar component provides Available When Idle, Pause, Resume, current work, reservations and local override. Central schedules and limits apply, but the local user can pause participation immediately. Emergency stop may require task recovery.
-- Support additional nodes, e.g. an RTX 3080 PC, by enrolling and configuring the **same** codebase. No public volunteer-computing or untrusted third-party workers are implied.
-- A task is migrated via a durable checkpoint, isolated workspace and replay-safe work item; **not** by pretending an in-memory LLM conversation can teleport to a different GPU.
+Open WebUI runs **natively** in a uv venv rather than in Docker. The Docker compose in `adapters/apps/open-webui/` is a generic reference for non-Windows nodes.
 
-## Autonomous development, deployments and recovery
+```powershell
+uv venv D:\AI-Models\open-webui-env --python 3.11
+uv pip install --python D:\AI-Models\open-webui-env\Scripts\python.exe open-webui
+```
 
-Within declared per-project and per-node policies, suitable workers may edit code, install approved development dependencies, run tests, make **small atomic commits**, merge/integrate and deploy routine updates, including family-facing apps. Tests, service-specific health checks, before/after evidence and a **verified rollback** are compulsory. Changes to privileged/security-sensitive infrastructure receive stronger acceptance and may require approval.
+`C:\Scripts\run-open-webui.ps1` is a watchdog loop with a global mutex. The important environment variables are:
 
-A production-quality execution system needs ownership leases, crash recovery, deduplicated work, append-preserving results, bounded retries, immutable receipts, audit logs and disaster recovery for its own state. Keep deployment units and file ownership narrow. A rollback of source does not automatically reverse schema migrations, outputs or external side effects; refuse automated rollback when unsafe and request operator intervention.
+| Variable | Value / purpose |
+|---|---|
+| `OPENAI_API_BASE_URL` | `http://<tailscale-ip>:4000/v1` (the gateway) |
+| `OPENAI_API_KEY` | Read from `~\.config\vibesetup\litellm.key` |
+| `DATA_DIR` | `D:\AI-Models\open-webui-data` (SQLite DB, uploads, vector DB, secret key) |
+| `ENABLE_OLLAMA_API` | `False` |
+| `ENABLE_RAG_WEB_SEARCH`, `RAG_WEB_SEARCH_ENGINE` | `True`, `tavily` (key from `secrets.env`) |
+| `ENABLE_IMAGE_GENERATION`, `IMAGE_GENERATION_ENGINE`, `IMAGE_GENERATION_API_BASE_URL` | `True`, `openai`, `http://localhost:8801/v1` |
+| `WEBUI_AUTH` | **Set this to `True` for any multi-user use.** The current runner sets `False`. See [Known drift](#known-drift-and-gaps). |
 
-**Morning coffee summary:** per-project tasks completed, commits and diffs, tests and independent validation, deployed versus unmerged status, recovered/failed attempts, resource waits, approval requests, cloud calls/expenses, and supported one-action review/keep/revert operations with a clear blast radius.
+Start and stop with `start-open-webui.ps1` (`-Stop`, `-AutoStart` adds a Startup shortcut). Log: `C:\Scripts\open-webui.log`. Scripts for the Open WebUI prompts and actions are `scripts/configure_openwebui_prompt.py` and `scripts/register_openwebui_actions.py`.
 
-## Model routing, unified taxonomy and provider spending
+**Per-person setups.** Each family member gets their own account or instance, with separate chats and workspaces, that points at the same gateway and the same media backends. Image and video requests are queued and only run when the GPU is free (next section). Give children Open WebUI accounts, never the gateway master key.
 
-`miniwin` serves the gateway at `http://100.96.121.73:4000/v1` over Tailscale. Windows and Mac clients share a 100% local gateway taxonomy paired with native Google AI Pro in Antigravity:
+### Images (FLUX.2 Klein)
 
-- **`vibe-` (Tier 1: Local Silicon via LiteLLM):** Hosted on `miniwin`'s local RTX 5080 (16 GB VRAM) via LM Studio. Free, unlimited, private ($0.00 metered).
-- **Native Subscription (Tier 2: Antigravity):** **Google AI Pro** consumed natively inside Antigravity for cloud coding, deep reasoning, multimodal review, and built-in Google Search. OpenRouter and ChatGPT Plus OAuth (`chatgpt/*`) are retired.
+1. Create the Python 3.11 venv at `D:\AI-Models\vibe-image-env` with CUDA PyTorch (cu124 or newer for Blackwell) plus `diffusers accelerate transformers einops sentencepiece huggingface_hub`.
+2. Download `FLUX.2-klein-4B` to `D:\AI-Models\FLUX.2-klein-4B`.
+3. The runner is `flux_runner.py`. Its image API on `:8801` is the Open WebUI backend. Local CLI wrappers are `vibe-img` and `vibe-image` (`templates/apps/vibe-img.ps1`, `vibe-image.ps1`).
+4. Every entrypoint calls `image_admission.py`, which checks whether the GPU may be used (see below).
 
-See [Unified Model Routing Architecture](docs/architecture/UNIFIED_MODEL_ROUTING.md) for complete details on client boundaries, KV-cache configuration, and operational runbooks.
+### Video (Wan 2.1 through ComfyUI)
 
-| Unified Identifier | Prefix / Cost | Backend Target | Role / Purpose | Legacy Aliases |
-| :--- | :--- | :--- | :--- | :--- |
-| `vibe-local` | `vibe-` ($0.00) | LM Studio `qwen3-14b` | Local coding, refactoring, and text processing (24,576 ctx) | `gpt-4o` |
-| `vibe-fast` | `vibe-` ($0.00) | LM Studio `qwen3-14b` | Default client alias for OpenCode, Paseo, Continue, AIChat, Mods (24,576 ctx) | `fast`, `14b`, `gpt-4o-mini` |
-| `vibe-research` | `vibe-` ($0.00) | LM Studio `google/gemma-4-26b-a4b` | Local research synthesis after Tavily web retrieval (16,384 ctx, Q4/Q8 KV-cache) | `research`, `gemma4` |
-| `vibe-embed` | `vibe-` ($0.00) | LM Studio `nomic-embed-text-v1.5` | Local 768-dim semantic embeddings | — |
+```powershell
+.\scripts\setup_video.ps1      # clones ComfyUI and custom nodes, creates the CUDA venv, links model paths
+C:\Scripts\start-comfyui.ps1   # -Status | -Stop | -Foreground
+```
 
-### Client Isolation & Subscription Boundaries
-- **Antigravity:** Operates on its native internal **Google AI Pro** quota; reaches local `vibe-local` / `vibe-embed` and `tavily_search` via MCP (`litellm-gateway`).
-- **Paseo, OpenCode, Continue, AIChat & Mods:** Connect to the sovereign LiteLLM gateway (`http://100.96.121.73:4000/v1`) using strictly local `vibe-` routes ($0.00 metered).
-- **Native macOS `ChatGPT.app`:** Completely decoupled from LiteLLM if installed; never inject custom `model_catalog_json` into `~/.codex/config.toml`.
+- ComfyUI lives in `D:\ComfyUI` and listens on `:8188` (`run-comfyui.ps1`). It is also admission-gated.
+- Custom nodes: ComfyUI-Manager, ComfyUI-WanVideoWrapper, ComfyUI-VideoHelperSuite, ComfyUI-Custom-Scripts and ComfyUI-StoryboardEditor.
+- Shared weights are linked with `extra_model_paths.yaml` (`D:/AI-Models/checkpoints`, `upscalers`). Wan weights (`Wan2_1-I2V-14B-480P`, fp8) go in the ComfyUI `diffusion_models`, `text_encoders`, `vae` and `clip_vision` folders.
+- A 14B video model needs about 15 GB, so the LLM has to be unloaded first.
 
-There are **zero** automatic cloud fallbacks or metered API credit tiers configured in LiteLLM. When local VRAM is occupied by FLUX/ComfyUI or a local worker is stuck after two repair attempts, park the queued work or escalate the sanitized handoff to Antigravity (Google AI Pro). See [workflow, limits and client paths](docs/agent-guides/MODEL_ESCALATION.md) and [handoff template](docs/agent-guides/HANDOFF_TEMPLATE.md).
+### Family hub (`vibe-family-hub`, port 8850)
 
-The `vibe-research` command orchestrates **Tavily web search → local Gemma 4 26B-A4B synthesis** (`vibe-research`). To refine or retry synthesis with extra focus guidance, use `vibe-research --fallback-reason "Focus on primary changelog" "Original question"`. Check important cited claims; URL syntax checks do not corroborate page content.
+A small Go service on the Tailscale IP. It authenticates with a bearer token (`family-hub.token`), talks to the gateway (default chat model `vibe-research`), and archives prompts to `D:\Family-Archive\<date>\` (`prompts.jsonl`, `chat-prompts.jsonl`). It runs as the scheduled task `VibeSetup-Family-Hub` through `start-family-hub.ps1`. That script refuses to start until the Tailscale IP exists, so it never falls back to a wildcard bind. **Its source is not in this repository yet.** See [Known drift](#known-drift-and-gaps).
 
-Configured per-route timeouts on `miniwin` are local Qwen (`vibe-local` / `vibe-fast`) 45s (stream 15s), local Gemma 4 26B-A4B (`vibe-research`) 180s (stream 45s). The gateway request timeout is 540s; common CLI wrappers allow 600s. The research command has its own 540s overall bound. The router uses zero retries, `allowed_fails: 1` and `cooldown_time: 60`. Resource waits never authorize evicting production models.
+---
 
-### Research in Paseo
+## Sharing the GPU: guard and admission
 
-All supported clients expose the approved local gateway models wherever their capabilities permit it. Research uses a shared workflow so coding agents run Tavily retrieval before local synthesis.
+Everyone's priorities, highest first: the owner (gaming, interactive work) > family creative jobs > background agents.
 
-In Paseo, choose the **Research (Tavily + Gemma 4 26B-A4B)** profile. It uses `vibe-fast` with OpenCode's `research` agent, which invokes the `vibe-research` command (Tavily → local Gemma 4 26B-A4B). Direct `vibe-research` is excluded from OpenCode's model picker so agents always run the Tavily search workflow rather than querying Gemma 4 without live web sources.
+- **GPU guard** (`adapters/os-windows/gpu-guard.ps1`, `guard-lifecycle.ps1`, `guard.miniwin.json`). A scheduled task, `VibeSetup-RecoveryOnly-Guard`, runs at login and every five minutes. It runs as the normal user, with Limited privileges and one instance at a time. It watches configured processes and paths (games, `flux`, `comfyui`). When they exit, and the GPU has at least `required_free_vram_mb` free, it reloads the production LLM through the loopback LM Studio API. **It is recovery-only.** It does not start the server, rebind ports, or evict arbitrary models.
+- **Image admission** (`image_admission.py`, `scripts/Invoke-Phase3AContainment.ps1`). Image and ComfyUI entrypoints fail closed unless the lifecycle and guard ownership checks pass. Image generation is meant to run through this gate, not around it.
+- **Rule:** if the GPU is busy, a job waits with backoff. It does not fail, and it does not evict a production model for a queued task.
 
-In OpenCode, select the **research** agent, or run `opencode run --agent research -m litellm/vibe-fast "Your research question"`.
+The guard log is `C:\Scripts\gpu-guard.log`. The list of game executables is in `guard.miniwin.json`. Edit it for your own games.
 
-### Cheatsheet & Quick Reference
+---
 
-- **Desktop Cheatsheet ([`CHEAT.md`](CHEAT.md)):** Unified cross-platform keybindings, workstation shortcuts, and AI operations for Windows (Komorebi/WHKD), macOS (AeroSpace), and Linux.
-- **Windows HUD:** **Super + <** (`Win + <`) opens the native AutoHotkey HUD ([`komorebi.ahk`](templates/configs/komorebi/komorebi.ahk)) showing desktop shortcuts, model roles, and fallback chains. Press Escape to dismiss.
-- **macOS HUD:** **Super + < / >** (`Cmd + < / >`) toggles the floating AeroSpace Cheatsheet HUD ([`cheatsheet-mac.py`](templates/apps/cheatsheet-mac.py)).
-- **Unified Model Routing Architecture:** Full taxonomy, client isolation rules, and troubleshooting runbooks are documented in [`docs/architecture/UNIFIED_MODEL_ROUTING.md`](docs/architecture/UNIFIED_MODEL_ROUTING.md).
+## Clients: Mac, Linux and coding agents
 
-TranslucentTB was uninstalled on 2026-11-05 because taskbar transparency failed on Windows build 26220.9836. Its [saved configuration](templates/configs/windows/translucenttb.json) remains available for a future retry; the desktop launcher no longer starts it. A weekly check follows [upstream issue 1394](https://github.com/TranslucentTB/TranslucentTB/issues/1394) and official releases. See the [retirement receipt](docs/migrations/2026-11-05-translucenttb-retirement.md).
+**Rule: clients never serve models.** A client needs the gateway URL and a key.
 
-**Windows Update & Reboot Startup Self-Healing (`launch_workspaces.vbs`):** Windows feature/build upgrades (e.g., Windows 11 26H2 build `26320.10003` on 2026-11-18 and `26320.10022`) reset `HKCU\Control Panel\Desktop\ForegroundLockTimeout` back to `200000` ms or enforce a live `SPI_GETFOREGROUNDLOCKTIMEOUT` lockout (`2147483647` ms), which caused background-launched `komorebi.exe` to panic at `AllowSetForegroundWindow` (`komorebi\src\main.rs:219:13`). To prevent this:
-- [`launch_workspaces.vbs`](templates/configs/windows/launch_workspaces.vbs) self-heals `HKCU\Control Panel\Desktop\ForegroundLockTimeout` to `0` (`REG_DWORD`), clears any stale `%LOCALAPPDATA%\komorebi\komorebi.sock` when `komorebi.exe` is absent, and logs startup state to `~/.config/vibesetup/desktop-startup.log`.
-- [`komorebi.ahk`](templates/configs/komorebi/komorebi.ahk), `yasb.exe`, and `Flow.Launcher.exe` are launched **unconditionally before** the readiness loop. `komorebi.ahk` clears any stale `komorebi.sock` and runs `EnsureKomorebiRunning()` via a brief foreground-activation handoff (`VibeKomorebiBootstrap` + `AllowSetForegroundWindow` + direct `komorebi.exe` spawn) with bounded one-shot backoff on startup, while **`Win + Shift + O`** invokes `LaunchOrRecoverWM()` directly in-process (instead of hidden `schtasks`) so hotkey recovery inherits real user input foreground permission.
-- [`launch_workspaces.vbs`](templates/configs/windows/launch_workspaces.vbs) gives the AHK foreground-handoff bootstrap the first 4 attempts (~8 seconds) before falling back to `komorebic.exe start --clean-state` across its 20-attempt (~40 second) readiness loop; `YASB`'s `KomorebiEventListener` automatically connects as soon as Komorebi's named pipe comes online.
-- **Keyboard Input & Lock-Screen Layout Self-Healing:** The 2026-11-24 Windows 11 26H2 (`26300.9278`) update poisoned the Welcome/Lock screen (`HKEY_USERS\.DEFAULT`) with `Substitutes\00000414 = 00000480` (Uyghur Legacy), a corrupted `User Profile System Backup` (`0414:00000480`), and `CTF\Assemblies` / `0x00000444` (Tatar Cyrillic) entries while resetting `HKCU` input hotkeys. [`fix-keyboard-and-accessibility.ps1`](templates/apps/fix-keyboard-and-accessibility.ps1) audits (`-CheckOnly`) and enforces Norwegian (`00000414`) across both `HKCU` (preserving `WindowsOverride = en-GB`) and `HKEY_USERS\.DEFAULT`; [`launch_workspaces.vbs`](templates/configs/windows/launch_workspaces.vbs) runs `-UserOnly -Quiet` on every logon, and [`register-keyboard-guard-task.ps1`](templates/services/register-keyboard-guard-task.ps1) registers `VibeSetup-Keyboard-Guard` (`NT AUTHORITY\SYSTEM`, triggered at startup and on Windows Update `EventID=19`) to keep the Lock Screen intact across updates.
+| Client | Setup |
+|---|---|
+| **macOS (`mac-llm`)** | `adapters/os-macos/bootstrap.sh` (Homebrew via `Brewfile`, `defaults.sh`). Native menu bar only. The profile has `primary_gateway: false`. |
+| **Linux node** | `adapters/os-linux/` (packages, systemd GPU guard, Hyprland, gamemode hooks). Profile `config/profiles/cachy-node.yaml`. |
+| **OpenCode** | `adapters/apps/opencode/opencode.json` and `templates/configs/opencode.json`; base URL `http://<miniwin>:4000/v1`, model `vibe-fast`. |
+| **Paseo** (agent sessions and Git worktrees) | `adapters/apps/paseo/` and `C:\Scripts\start-paseo-daemon.ps1`. Bind to Tailscale with a password. Worktrees live outside the repo. |
+| **Codex, Claude Code, Kimi** | Templates in `templates/configs/codex/`. Run them through Paseo or directly. |
+| **Antigravity** | Google AI Pro, native. Used for coding, review and deep reasoning. **Not** proxied through LiteLLM. |
+| **Aichat, Mods, Continue** | `templates/configs/aichat-config.yaml`, `mods.yml`, `continue-config.yaml`; default model `vibe-fast`. |
 
-## Creative and research services
+Task routing, in short: routine text goes to `vibe-local`, research to `vibe-research`, embeddings to `vibe-embed`, and interactive coding and deep reasoning go to Antigravity.
 
-- **Images:** Coordinated GPU image admission enables local FLUX runners ([`vibe-image.ps1`](templates/apps/vibe-image.ps1), [`vibe-img.ps1`](templates/apps/vibe-img.ps1), and Open WebUI / Tailscale via [`vibe-server.py`](templates/services/vibe-server.py)) on miniwin's RTX 5080 without risking VRAM exhaustion or conflicting with coding workloads:
-  - **Coordinated `qwen3-14b` Preemption:** When free VRAM is under 10 GB, image admission unloads *only* `qwen3-14b` via `lms unload qwen3-14b`. The LM Studio HTTP server (`:1234`) remains running so cloud fallback and server health are never disrupted.
-  - **Guard Lease Coordination:** Active diffusion runners register an ephemeral lease at `C:\Scripts\vibe-image.active.json`. [`gpu-guard.ps1`](templates/guards/gpu-guard.ps1) inspects this lease in `Test-GameOrExclusiveWorkload` and defers recovery while FLUX/SDXL inference is active.
-  - **Lazy Guard Recovery:** Upon image completion, the lease is released. After the standard 60-second cooldown, `gpu-guard.ps1` automatically reloads `qwen3-14b` back into VRAM for local coding tasks.
-  - **Maintenance & Failsafe:** Image admission can be closed immediately for testing or maintenance by setting `$env:VIBE_IMAGE_ADMISSION = "closed"` or creating `C:\Scripts\vibe-image.maintenance`. Failing closed returns HTTP 503 before any GPU allocation or model side effect. Shared family outputs continue to be saved under `C:\family-media\images`.
-- **Video:** On-demand ComfyUI video model load when the owner asks. Safely park competing coding workloads, load the selected model, and restore eligible workers after completion. Video generation itself has not been accepted.
-- **Research:** `vibe-research` CLI orchestrates Tavily web search followed by local Gemma 4 26B-A4B synthesis (`vibe-research` on `miniwin`). Preserve source links and uncertainty.
+---
 
-## Workstation UX & Visual Polish Parity (`mac-llm` Reference)
+## Secrets
 
-Both operator workstations (`miniwin` on Windows 11 with **Komorebi + WHKD + YASB** and `mac-llm` on macOS with **AeroSpace + JankyBorders + Ghostty**) share a unified keyboard-driven tiling architecture and **Catppuccin Mocha** visual system.
+Nothing secret belongs in Git. `.gitignore` excludes `.env*`, `*.key` and `*.pem`. CI runs gitleaks.
 
-### 1. Keyboard Standard: `miniwin` (Komorebi / Hyprland) as Source of Truth
-`miniwin`'s [`whkdrc`](templates/configs/komorebi/whkdrc) defines the canonical muscle-memory standard across the mesh, modeled on Hyprland and Komorebi defaults (`Super` / `Win` as the primary window-manager modifier, with workspaces `1:web`, `2:code`, `3:term`, `4:gaming`, `5:chat`, `6:music`).
-- **Why `mac-llm` adapts to `miniwin`:** Rather than maintaining two diverging mental models, [`templates/configs/aerospace.toml`](templates/configs/aerospace.toml) maps `Super` (`Cmd`) to match `miniwin` (`Cmd + 1..6` workspace switching, `Cmd + Shift + 1..6` move-and-follow, `Cmd + Arrows` focus, `Cmd + Shift + Arrows` window move, `Cmd + M` monocle/fullscreen, `Cmd + Shift + R` retile/balance, `Cmd + O` reload config, `Cmd + < / >` floating Cheatsheet HUD).
-- **No `Win + Alt + H/J/K/L` on `miniwin`:** `miniwin` strictly uses `Win + Arrows` / `Win + Shift + Arrows` for directional focus and window movement; we intentionally do **NOT** configure `Win + H/J/K/L` or `Win + Alt + H/J/K/L` (preserving `Win + L` for Windows Lock Workstation and avoiding extra chord overrides).
-- **Norwegian ISO Keyboard & macOS Native Clipboard Safety:** Using `Super + 1..6` for workspaces on `mac-llm` completely frees `Option + 1..6` so Norwegian currency/code symbols (`Option + 2` `@`, `Option + 3` `£`, `Option + 4` `\$`) work natively in every app. Only the 3 keys that would collide with macOS system clipboard/quit (`Cmd + C` Copy, `Cmd + V` Paste, `Cmd + Q` Quit) use `Alt` / `Cmd + Shift` (`Alt + C` close, `Alt + V` float, `Alt + Q` / `Cmd + Return` terminal).
+| Secret | Location on `miniwin` |
+|---|---|
+| LiteLLM master key | Windows Credential Manager (primary) or `~\.config\vibesetup\litellm.key` (owner-only ACL) |
+| Tavily key | `~\.config\vibesetup\secrets.env` (`export TAVILY_API_KEY=...`) |
+| Family hub token | `~\.config\vibesetup\family-hub.token` |
+| Open WebUI session key | `D:\AI-Models\open-webui-data\webui_secret_key.txt` (generated on first run) |
 
-### 2. `mac-llm` Reference Configurations & Rationale for `miniwin` Adoption
-The following upgrades are live on `mac-llm` and serve as the reference blueprint for [`TODO-miniwin-coffe.md`](TODO-miniwin-coffe.md):
+Helpers: `templates/apps/manage-secrets.ps1` and `cmd/vibe-gateway-key`. On macOS use the Keychain. Rotate by replacing the secret, restarting the owning task, and revoking the old key everywhere.
 
-| Layer | `mac-llm` Implementation (Reference) | Rationale & Benefit | Corresponding `miniwin` Target ([`TODO-miniwin-coffe.md`](TODO-miniwin-coffe.md)) |
-| :--- | :--- | :--- | :--- |
-| **Window Borders & Mode Feedback** | **JankyBorders** (`borders`) with a 5px diagonal Catppuccin Mauve $\rightarrow$ Sapphire gradient (`0xffcba6f7` $\rightarrow$ `0xff89b4fa`) that shifts to 6.5px Red $\rightarrow$ Peach in AeroSpace `service` mode (`Alt + Shift + ;`). | Gives instant peripheral-vision feedback on which split pane has keyboard focus and whether the WM is in normal tiling vs. rescue/layout-surgery mode. | Switch [`komorebi.json`](templates/configs/komorebi/komorebi.json) from `Base16/Ashes` to `Catppuccin/Mocha` with rounded corners (`border_style: "Rounded"`) and state-distinct border colors (`Mauve` single, `Sapphire` stack, `Peach` monocle, `Green` float). |
-| **Status Bar & Workspace HUD** | **Single Native Menu Bar + SwipeAeroSpace** with transparent appearance (`SLSMenuBarUseBlurredAppearance = false`), visible desktop state (`_HIHideMenuBar = false`), and 3-finger trackpad swipe overview. (SketchyBar permanently retired; no third-party top overlay bars). | Preserves 100% native macOS menu bar stability, Control Center, native system tray apps, and hardware notch compatibility without double-bar clutter or AppleScript lag. | Add a custom AI Mesh & VRAM Guard pill widget to [`yasb/config.yaml`](templates/configs/yasb/config.yaml) displaying RTX 5080 state (`Qwen3-14B`, `ComfyUI`, or `Gaming Lock`). |
-| **GPU Terminal Shaders & Typography** | **Ghostty** ([`ghostty-config`](templates/configs/ghostty-config)) at 120Hz ProMotion ("More Space" $1800 \times 1169$), `0.88` frosted blur, `copy-on-select`, and real-time GLSL shaders ([`cursor_blaze.glsl`](templates/configs/ghostty/shaders/cursor_blaze.glsl), [`crt_bloom.glsl`](templates/configs/ghostty/shaders/crt_bloom.glsl)). | Smooth neon cursor comet trails make rapid cursor jumps across code/diffs immediately trackable; frosted blur and balanced padding improve contrast. | Enable `"copyOnSelect": true` and optional DirectX HLSL pixel shader (`experimental.pixelShaderPath`) in [`windows-terminal-settings.json`](templates/configs/windows-terminal-settings.json). |
-| **One-Key "Coffee Shop Music Deck"** | **`vibe-deck`** ([`templates/apps/vibe-deck.sh`](templates/apps/vibe-deck.sh), `Alt + D` on Workspace `6:music`): strictly leaves `1:web` (Safari/Chrome) untouched and tiles **Top (~65%)** official `Spotify.app` reskinned with **Spicetify Catppuccin Mocha** auto-playing **StreamBeats - Lofi** (`spotify:playlist:4kAqBBEZQsBIXMIJl6u8tO`) and **Bottom (~35%)** full-width `cava` 60fps Catppuccin gradient spectrum visualizer. | Preserves 100% native Spotify Lossless audio quality on `6:music` above a wide 60fps spectrum analyzer without ever moving browser windows off `1:web`. | Port `vibe-deck.ps1` + Spicetify Catppuccin Mocha to `miniwin` Workspace 6 (`spotify`) with **Top `Spotify` + Bottom `cava` (WASAPI Loopback)** only—never moving `chrome.exe` off Workspace 1 (`web`). |
-| **Scratchpad & Cheatsheet HUD** | **`vibe-scratchpad`** ([`templates/apps/vibe-scratchpad.sh`](templates/apps/vibe-scratchpad.sh), `Alt + S`) + floating Ghostty **Cheatsheet HUD** ([`cheatsheet-mac.py`](templates/apps/cheatsheet-mac.py), `Super + < / >`). | Summons an on-demand floating terminal pocket or formatted shortcut reference over any workspace without disturbing the tiling tree. | Bind Komorebi's native scratchpad (`Alt + S`) alongside the existing `Super + < / >` Windows Terminal `cheatsheet.ps1` HUD. |
-| **Unified Catppuccin Mocha TUI Suite** | Declarative Catppuccin Mocha configs for [`fastfetch`](templates/configs/fastfetch/config.jsonc), [`btop`](templates/configs/btop/themes/catppuccin_mocha.theme), [`yazi`](templates/configs/yazi/theme.toml) (inline Ghostty image/PDF previews), [`lazygit`](templates/configs/lazygit/config.yml), [`bat`](templates/configs/bat/config), [`zellij`](templates/configs/zellij/config.kdl), and `fzf`. | Every CLI and TUI utility opened inside a terminal split shares the exact same `#1e1e2e` / `#cba6f7` / `#89b4fa` palette as the window manager and status bar. | Deploy the same [`templates/configs/`](templates/configs/) TUI themes to `miniwin` and [`Microsoft.PowerShell_profile.ps1`](templates/configs/Microsoft.PowerShell_profile.ps1). |
+---
 
-## Acceptance targets: private production quality
+## Security model
 
-Engineering readiness is not the same as public launch or a requirement for full redundant high availability. Define, test and evidence:
+- **Tailscale is the perimeter.** No port forwards, no public exposure. LM Studio is loopback-only. LiteLLM and the family hub bind to the Tailscale IP.
+- **The gateway requires a master key.** Only `/health*` is public.
+- **Hosts are equal in software and unequal in privilege.** A hostname or Tailscale IP does not authorize administration. Only the owner's identity may change other nodes.
+- **Family isolation.** Children get Open WebUI (and hub) accounts only: no gateway master key, no shell, no access to private repos. Shared generated images are intentional. Chats, code and credentials are not shared.
+- **Agents are scoped.** They work in worktrees on small, testable commits, with human review before merging. Local models do not certify their own production acceptance.
+- **Known open risk:** earlier audits found the image API reachable on the LAN. Confirm bind addresses with `Get-NetTCPConnection -State Listen` and fix any `0.0.0.0` listeners you did not intend.
 
-1. **Security:** family account isolation; negative tests preventing child-origin cross-node control (direct API, worker queue, SSH proxy, prompt/tool and forged task paths); secrets and permissions; no unapproved external inference or spending.
-2. **Reliability:** model/service health and bounded self-healing; eligible-host failover after durable recovery; no retry storms; repeatable install/upgrades/restore and rollback; observable degradation.
-3. **Worker integrity:** no double ownership, lost attempt evidence, orphaned jobs or blind branch merge; independent task tests and reproducible receipts.
-4. **Usability:** one accepted private Paseo task authority (no duplicate task DB); card drag starts one correct agent/worktree; usable owner phone oversight; miniwin remains the execution host even when operated from a Mac; safe project switching, review/approval links, local pause/resume, manual resource wake and morning review with actual revert capability. Remote Mac coding/editor/browser flows are optional later tests.
-5. **Value:** independently accepted useful tasks per week, review burden, local-only work ratio, measured context/OOM rates, recovery success and operational maintenance time.
+---
 
-**Release in stages:** (a) one reliable supervised local worker; (b) durable project aggregation and protected multi-user WebUI; (c) tested idle scheduling/self-healing and two-node failover; (d) bounded unattended deploy/rollback; (e) optional third-node tray and video. Family access should not be enabled until the relevant security acceptance passes.
+## Daily operations
 
-## Historical acceptance snapshot and current constraints
+```powershell
+# What is running?
+Get-ScheduledTask | Where TaskName -like 'VibeSetup*' | Select TaskName,State
+Get-NetTCPConnection -State Listen | Where LocalPort -in 1234,4000,8080,8188,8801,8850
+nvidia-smi --query-gpu=memory.used,memory.total --format=csv
+lms ps                                    # which model is loaded
 
-Historical reports establish working bounded OpenCode tools/feedback, local authenticated inference, gateway/MCP acceptance, and the **Phase 3A contained image API** with generation admission closed. The owner reports a functioning separate Open WebUI image workflow. The Mac 30B model produced a Metal out-of-memory error during an OpenCode run. The local worker queue still has documented claim/liveness/retry/result-persistence defects and is **not accepted for unattended/concurrent use**. A newer acceptance document records a partial architecture ledger of **36 PASS / 7 BLOCKED** at its dated scope audit; that is not a fresh runtime probe or a declaration of overall production GO. Never overwrite older evidence or assume a planned feature works simply because it appears here.
+# Gateway smoke test
+curl http://100.96.121.73:4000/health/liveliness
+vibe-research "ping"                      # end-to-end: Tavily + Gemma
 
-Refer to [Architecture](ARCHITECTURE.md), [Operations](OPERATIONS.md), [Status](docs/status.md), [Architecture acceptance](docs/architecture-acceptance.md), and root [Agent rules](agents.md) for current operational truth and system policies. Preserve existing services, accounts, model aliases, guards, security containment and rollback records during migration. The miniwin guard's hidden-window startup change is recorded in current operating docs and was tested in a running session, not across reboot.
+# Restart pieces
+C:\Scripts\start-open-webui.ps1 -Stop; C:\Scripts\start-open-webui.ps1
+C:\Scripts\start-comfyui.ps1 -Stop;    C:\Scripts\start-comfyui.ps1
+Start-ScheduledTask VibeSetup-LiteLLM-Gateway
+```
 
-## Next practical milestone
+- **Logs** are in `C:\Scripts\`: `gpu-guard.log`, `open-webui.log`, `comfyui.log`, `family-hub.log`.
+- **Backups:** `D:\AI-Models\open-webui-data` (the DB) and `D:\Family-Archive`. Back up `C:\Scripts` before every deploy. `C:\Scripts\backups` is used by the helper scripts.
+- **Deploying a change:** edit in the repo, run the quality gates, copy to `C:\Scripts`, restart the single owning task, and verify. Keep a rollback copy.
+- **Cheatsheet:** [CHEAT.md](CHEAT.md). **Runbook:** [OPERATIONS.md](OPERATIONS.md). **Status log:** [docs/status.md](docs/status.md).
 
-First: preserve checkpoints and record the **Paseo-first conditional pilot ADR**, explicitly superseding the earlier GitHub Projects + Paseo handoff. Inventory the real miniwin service/CLI state without changing it. Pin a Paseo Windows build, install **only after scoped owner approval**, keep its owner-only backend localhost-only, and create three synthetic fixture cards. Prove move-to-`Running` auto-start, isolated worktrees and the actual installed **Codex, Claude Code, Kimi, OpenCode and Antigravity** adapter paths. Use the approved gateway routes for bounded manual CLI tests; unattended execution still requires its separate acceptance gates. **Before claiming reliable overnight autonomy**, prove native Windows lifecycle/supervision, an actual worktree cron run, restarts, missed/duplicate run behavior, single ownership, safe retry, no-cloud enforcement and morning evidence; proposed 00:20 and five-hour schedules remain disabled until accepted. Next: review controlled phone/Tailscale access (no implicit firewall/ACL changes), add cross-repo review/PR linkage, and optionally test Mac execution later. Legacy Markdown task queues have been retired. In parallel, implement **enforceable principal/node/task authorization** before family or unattended privileged operations. Retain existing model/media routes and rollback safeguards.
+---
+
+## Troubleshooting
+
+| Symptom | Likely cause and fix |
+|---|---|
+| LiteLLM returns errors or timeouts | LM Studio not up or the wrong model loaded. Run `lms ps`, and check `http://127.0.0.1:1234/v1/models`. |
+| `/health/liveliness` fails from `127.0.0.1` | Expected. The gateway binds only to the Tailscale IP, so use that address. |
+| Gateway will not start | Missing `LITELLM_MASTER_KEY`. See [Secrets](#secrets). |
+| Chat slow or OOM after a game or image job | The LLM was evicted. Wait for the guard (5-minute cycle), or reload with `lms load`. Check `gpu-guard.log`. |
+| Image or video job will not start | Admission gate closed or the GPU is busy. Check the guard and `image_admission.py` output. Do not bypass it. |
+| Open WebUI cannot reach models | Wrong `OPENAI_API_BASE_URL` or key file, or Tailscale is down on that device. |
+| Open WebUI or ComfyUI not listening | They are on-demand. Start them with `start-open-webui.ps1` or `start-comfyui.ps1`. |
+| Family hub refuses to start | The Tailscale IP is not ready. This is intentional and it never binds wildcard. |
+| `&&` fails in PowerShell | Windows PowerShell 5.1 does not support it. Use `;` or install PowerShell 7. |
+
+---
+
+## Repository map
+
+```text
+bootstrap.ps1 / bootstrap.sh     Entry points; delegate to adapters/os-*/
+adapters/
+  os-windows/                    Bootstrap, DSC, Scoop manifest, GPU guard, desktop (Komorebi, whkd) helpers
+  os-macos/                      Brewfile, defaults, launchd plists, vibe-* shims
+  os-linux/                      Packages, systemd GPU guard, Hyprland, gamemode
+  apps/                          Per-app installers: open-webui, comfyui, litellm, opencode, paseo, ssh, vscode, ghostty
+config/
+  profiles/                      Node manifests (miniwin, mac-llm, cachy-node)
+  gateway/                       LiteLLM configs
+templates/                       Rendered/deployed assets: apps/, configs/, guards/, services/
+cmd/, internal/                  Go tools: vibe-research, gateway-key, route-evidence, battery and desktop helpers
+src/vibesetup/                   Remaining Python (inference, node agent, paseo helpers); migrating to Go
+scripts/                         Operational scripts: render_configs.py, setup_video.ps1, containment, Open WebUI config
+firmware/                        Keychron K2 HE battery firmware patches (desktop extra)
+docs/                            ADRs, architecture, agent guides, migrations, inventory, status
+tests/                           Unit, integration and security tests
+archive/                         Historical evaluations and debris
+```
+
+**Desktop extras.** `miniwin` also runs a tiling desktop (Komorebi, whkd, YASB) with Go battery and animation helpers. macOS uses AeroSpace and the stock menu bar only. These are comfort features and are not needed for the AI stack.
+
+---
+
+## Developing and quality gates
+
+Go is the language for new tooling. Python is being ported over time.
+
+Before merging or publishing:
+
+```powershell
+python -m unittest discover -s tests -p "test_*.py"
+python scripts/render_configs.py --check-drift      # repo templates vs rendered configs
+gitleaks protect --staged                           # secret scan
+go test ./...                                       # Go packages
+```
+
+CI (`.github/workflows/lint.yaml`) runs gitleaks and syntax checks on pushes and PRs to `main`.
+
+Working rules for agents and humans:
+
+- Work on branches or worktrees. Keep commits small and attributable.
+- Inspect existing changes before editing. Never reset, clean or revert blindly.
+- Preserve rollback paths. Report what you ran and what passed, failed or was skipped.
+- When a local model is stuck after two failed repair cycles, escalate to Antigravity or to a human with a sanitized handoff ([docs/agent-guides/MODEL_ESCALATION.md](docs/agent-guides/MODEL_ESCALATION.md)).
+- Agent rules are in [agents.md](agents.md) and [docs/agent-guides/](docs/agent-guides/).
+
+---
+
+## Known drift and gaps
+
+Honest list of things the next maintainer should know. Fix them as you touch the area.
+
+1. **Primary model naming is inconsistent.** The deployed gateway uses `gpt-oss-20b` for `vibe-local` and `vibe-fast`, but older docs (`ARCHITECTURE.md`, `UNIFIED_MODEL_ROUTING.md`, parts of `AGENTS.md`, the global policy) and `guard.miniwin.json` still say Qwen3-14B. The guard's `model_key` therefore restores a model the gateway no longer targets. Reconcile them. The gateway config is the truth for routing.
+2. **Uncommitted routing changes.** The gateway configs, `miniwin.yaml`, the guard JSON and related tests have local edits at the time of writing. Review them and commit.
+3. **Family hub source is missing.** `vibe-family-hub.exe` is deployed in `C:\Scripts` but has no `cmd/` source in this repo. Add it so the setup can be rebuilt.
+4. **Open WebUI auth.** The deployed runner sets `WEBUI_AUTH=False`. That is fine only behind Tailscale for a single trusted user. Enable auth and accounts for per-person separation.
+5. **Per-person Open WebUI isolation** is described here as the intended and in-use pattern. It is not fully encoded in repo config. Capture the actual instance and account layout.
+6. **Docs sprawl.** Dated migration and checkpoint files are evidence, not instructions. `docs/status.md` and `CODEX_REPORT.md` carry long histories. Consider archiving.
+7. **Guard scope.** The guard is recovery-only by design. Automatic eviction and failover are disabled until ownership and lifecycle are proven.
+8. **Profile hardware values** (RAM) are stale.
+9. **Docker compose files** in `adapters/apps/` are generic references. The live Windows install does not use them.
+
+---
+
+## Design principles
+
+1. **One codebase, configurable nodes.** Same repo on Windows, macOS and Linux. Each node enables what fits its hardware.
+2. **People first.** Gaming and interactive use outrank background work. A busy resource means *wait*, not *fail*.
+3. **Local first, one approved cloud.** Local models through one gateway, plus Google AI Pro natively in Antigravity. Nothing else is called silently.
+4. **Private by default.** Tailscale only, secrets out of Git, families separated.
+5. **Accountable autonomy.** Small commits, tests, rollback, readable summaries.
+6. **Evidence over claims.** Verify the live system before asserting what is deployed.
+
+*Built to be rebuilt. If this README and the running system disagree, fix the one that is wrong.*

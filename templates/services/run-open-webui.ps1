@@ -3,7 +3,6 @@ $ErrorActionPreference = "Continue"
 
 $env:PORT = "8080"
 $env:HOST = "0.0.0.0"
-$env:WEBUI_AUTH = "False"
 $env:ENABLE_OLLAMA_API = "False"
 $env:OPENAI_API_BASE_URL = "http://100.96.121.73:4000/v1"
 $env:OPENAI_API_KEY = ([IO.File]::ReadAllText((Join-Path $HOME '.config/vibesetup/litellm.key'))).Trim()
@@ -14,6 +13,24 @@ if (-not (Test-Path $dataDir)) {
     New-Item -ItemType Directory -Path $dataDir -Force | Out-Null
 }
 $env:DATA_DIR = $dataDir
+
+# --- Authentication ---------------------------------------------------------
+# Per-person accounts are the intended mode: auth ON, public signup OFF, new
+# accounts start "pending" until the admin approves them.
+# Safety: an install created in no-auth mode owns a passwordless default admin
+# and would be locked out. Auth therefore turns on only after
+# scripts\Enable-OpenWebUIAuth.ps1 has given that admin credentials and written
+# the flag file below. Fresh installs (no webui.db yet) start with auth ON.
+$authFlag = Join-Path $dataDir 'auth-enabled.flag'
+$freshInstall = -not (Test-Path (Join-Path $dataDir 'webui.db'))
+if ($freshInstall -or (Test-Path $authFlag)) {
+    $env:WEBUI_AUTH = "True"
+    $env:ENABLE_SIGNUP = "False"
+    $env:DEFAULT_USER_ROLE = "pending"
+} else {
+    $env:WEBUI_AUTH = "False"
+    Write-Warning "Open WebUI is running WITHOUT authentication. Run scripts\Enable-OpenWebUIAuth.ps1."
+}
 
 # Secret Key persistence
 $secretKeyFile = Join-Path $dataDir "webui_secret_key.txt"

@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Art &amp; Video Studio</title>
+<style>
+  :root {
+    --bg: #0f172a; --card: #1e293b; --border: #334155;
+    --text: #f8fafc; --muted: #94a3b8;
+    --accent: #38bdf8; --accent2: #a78bfa; --good: #4ade80; --warn: #fbbf24; --bad: #f87171;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: radial-gradient(circle at top, #172554 0%, var(--bg) 55%);
+    color: var(--text); min-height: 100vh; padding: 24px 16px 60px;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+  header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  header h1 { font-size: 1.7rem; background: linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip: text; color: transparent; }
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px;
+    border-radius: 999px; background: var(--card); border: 1px solid var(--border); font-size: 0.85rem;
+  }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--warn); }
+  .dot.good { background: var(--good); box-shadow: 0 0 8px var(--good); }
+  .card {
+    background: rgba(30, 41, 59, 0.92); border: 1px solid var(--border);
+    border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 16px;
+  }
+  .tabs { display: flex; gap: 8px; }
+  .tab {
+    flex: 1; padding: 12px; border-radius: 12px; border: 1px solid var(--border);
+    background: #0f172a; color: var(--muted); font-size: 1rem; font-weight: 600; cursor: pointer;
+  }
+  .tab.active { background: linear-gradient(135deg, #0284c7, #6d28d9); color: white; border-color: transparent; }
+  textarea {
+    width: 100%; min-height: 92px; border-radius: 12px; border: 1px solid var(--border);
+    background: #0f172a; color: var(--text); padding: 14px; font-size: 1rem; resize: vertical;
+  }
+  .styles { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    padding: 7px 13px; border-radius: 999px; border: 1px solid var(--border);
+    background: #0f172a; color: var(--text); font-size: 0.88rem; cursor: pointer;
+  }
+  .chip.active { background: var(--accent); color: #0f172a; font-weight: 600; border-color: transparent; }
+  .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+  select {
+    background: #0f172a; color: var(--text); border: 1px solid var(--border);
+    border-radius: 10px; padding: 9px 12px; font-size: 0.92rem;
+  }
+  button.go {
+    padding: 13px 28px; border-radius: 12px; border: none; font-size: 1.05rem; font-weight: 700;
+    cursor: pointer; background: linear-gradient(90deg, #38bdf8, #818cf8); color: #0f172a;
+  }
+  button.go:disabled { opacity: 0.55; cursor: wait; }
+  .notice { padding: 12px 14px; border-radius: 10px; font-size: 0.92rem; display: none; }
+  .notice.show { display: block; }
+  .notice.info { background: rgba(56,189,248,0.14); border: 1px solid #38bdf8; color: #bae6fd; }
+  .notice.err { background: rgba(248,113,113,0.14); border: 1px solid #f87171; color: #fecaca; }
+  .result-box { text-align: center; }
+  .result-box img, .result-box video { max-width: 100%; max-height: 520px; border-radius: 12px; border: 1px solid var(--border); }
+  .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+  .g-item { background: #0f172a; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+  .g-item img, .g-item video { width: 100%; height: 150px; object-fit: cover; display: block; }
+  .g-meta { padding: 8px 10px; font-size: 0.78rem; color: var(--muted); }
+  .g-meta strong { color: var(--text); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>AI Art &amp; Video Studio</h1>
+    <div class="status-pill"><span class="dot" id="hubDot"></span><span id="hubText">Checking Dad's RTX 5080...</span></div>
+  </header>
+
+  <div class="card">
+    <div class="tabs">
+      <button class="tab active" id="tabImage" onclick="setKind('image')">Make an Image</button>
+      <button class="tab" id="tabVideo" onclick="setKind('video')">Make a Video</button>
+    </div>
+
+    <textarea id="prompt" placeholder="Describe what you want to create! Example: A friendly LEGO dragon flying over a glowing castle at sunset..."></textarea>
+
+    <div>
+      <div style="font-size:0.82rem;color:var(--muted);margin-bottom:8px;">Pick a style:</div>
+      <div class="styles" id="styles">
+        <button class="chip active" data-style="Cartoon">Cartoon</button>
+        <button class="chip" data-style="LEGO">LEGO</button>
+        <button class="chip" data-style="Pixel Art">Pixel Art</button>
+        <button class="chip" data-style="Sci-Fi">Sci-Fi</button>
+        <button class="chip" data-style="Anime">Anime</button>
+        <button class="chip" data-style="Watercolor">Watercolor</button>
+        <button class="chip" data-style="Realistic">Realistic</button>
+      </div>
+    </div>
+
+    <div class="row">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+        <select id="ratio">
+          <option value="1:1">Square (1:1)</option>
+          <option value="16:9" selected>Widescreen (16:9)</option>
+          <option value="9:16">Tall (9:16)</option>
+        </select>
+        <select id="target">
+          <option value="3080ti" selected>My RTX 3080 Ti (Always Ready)</option>
+          <option value="auto">Auto (Use Dad's 5080 if Free)</option>
+          <option value="5080">Dad's RTX 5080 (Extra Fast / Wan 14B)</option>
+        </select>
+      </div>
+      <button class="go" id="goBtn" onclick="generate()">Create!</button>
+    </div>
+
+    <div class="notice" id="notice"></div>
+    <div class="result-box" id="result"></div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <h2 style="font-size:1.15rem;">My Creations</h2>
+      <a href="http://127.0.0.1:8080" style="color:var(--accent);text-decoration:none;font-size:0.9rem;">Open AI Chat &rarr;</a>
+    </div>
+    <div class="gallery" id="gallery"></div>
+  </div>
+</div>
+
+<script>
+let kind = 'image';
+let style = 'Cartoon';
+
+document.querySelectorAll('.chip').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.chip').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    style = btn.dataset.style;
+  });
+});
+
+function setKind(k) {
+  kind = k;
+  document.getElementById('tabImage').classList.toggle('active', k === 'image');
+  document.getElementById('tabVideo').classList.toggle('active', k === 'video');
+  document.getElementById('ratio').style.display = k === 'image' ? 'inline-block' : 'none';
+  document.getElementById('goBtn').textContent = k === 'image' ? 'Create Image!' : 'Create Video!';
+}
+
+function showNotice(msg, isErr) {
+  const el = document.getElementById('notice');
+  el.textContent = msg;
+  el.className = 'notice show ' + (isErr ? 'err' : 'info');
+}
+
+async function pollStatus() {
+  try {
+    const r = await fetch('/api/status');
+    const d = await r.json();
+    const dot = document.getElementById('hubDot');
+    const txt = document.getElementById('hubText');
+    if (d.hub && d.hub.reachable && d.hub.idle) {
+      dot.className = 'dot good';
+      txt.textContent = "Dad's RTX 5080 is Free!";
+    } else if (d.hub && d.hub.reachable) {
+      dot.className = 'dot';
+      txt.textContent = "Dad's 5080 Busy (Using 3080 Ti)";
+    } else {
+      dot.className = 'dot';
+      txt.textContent = "3080 Ti Local Mode";
+    }
+  } catch (e) {}
+}
+
+async function loadGallery() {
+  try {
+    const r = await fetch('/api/gallery');
+    const d = await r.json();
+    const g = document.getElementById('gallery');
+    if (!d.items || !d.items.length) {
+      g.innerHTML = '<div style="color:var(--muted);font-size:0.9rem;">Your first creation will show up here!</div>';
+      return;
+    }
+    g.innerHTML = d.items.map(it => {
+      const media = it.kind === 'video'
+        ? `<video src="${it.file_url}" muted loop onmouseover="this.play()" onmouseout="this.pause()"></video>`
+        : `<img src="${it.file_url}" loading="lazy">`;
+      const esc = (s) => (s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+      return `<div class="g-item"><a href="${it.file_url}" target="_blank">${media}</a><div class="g-meta"><strong>${esc(it.prompt)}</strong>${esc(it.style)} &bull; ${it.engine === '5080-offload' ? 'RTX 5080' : 'RTX 3080 Ti'}</div></div>`;
+    }).join('');
+  } catch (e) {}
+}
+
+async function generate() {
+  const prompt = document.getElementById('prompt').value.trim();
+  if (!prompt) { showNotice('Type an idea first!', true); return; }
+  const btn = document.getElementById('goBtn');
+  btn.disabled = true;
+  document.getElementById('result').innerHTML = '';
+  showNotice(kind === 'video'
+    ? 'Making your video... this usually takes 1-3 minutes on the 3080 Ti (or longer on Wan 14B).'
+    : 'Painting your image... usually takes 15-40 seconds!', false);
+  try {
+    const r = await fetch('/api/generate', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        kind, prompt, style,
+        ratio: document.getElementById('ratio').value,
+        target: document.getElementById('target').value,
+        frames: 33
+      })
+    });
+    const d = await r.json();
+    if (!r.ok) {
+      showNotice((d.error && d.error.message) || 'Something went wrong — try again!', true);
+      return;
+    }
+    showNotice(d.notice || (d.engine === '5080-offload' ? "Done on Dad's RTX 5080!" : "Done on your RTX 3080 Ti!"), false);
+    const box = document.getElementById('result');
+    if (d.kind === 'video') {
+      box.innerHTML = `<video src="${d.file_url}" controls autoplay loop></video>`;
+    } else {
+      box.innerHTML = `<a href="${d.file_url}" target="_blank"><img src="${d.file_url}"></a>`;
+    }
+    loadGallery();
+  } catch (e) {
+    showNotice('Could not reach the studio service — try again!', true);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+setKind('image');
+pollStatus();
+loadGallery();
+setInterval(pollStatus, 15000);
+</script>
+</body>
+</html>

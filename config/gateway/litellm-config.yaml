@@ -5,10 +5,10 @@
 # ==============================================================================
 
 model_list:
-  # Tier 1: Local Silicon (vibe-local / vibe-fast) - 14B on local RTX 5080 ($0 metered)
+  # Tier 1: Local Silicon (vibe-local / vibe-fast) - gpt-oss-20b on local RTX 5080 ($0 metered)
   - model_name: vibe-local
     litellm_params:
-      model: openai/qwen3-14b
+      model: openai/gpt-oss-20b
       api_base: "http://127.0.0.1:1234/v1"
       api_key: lm-studio
       stream_timeout: 15
@@ -16,11 +16,11 @@ model_list:
       max_retries: 0
       max_input_tokens: 24576
       extra_body:
-        reasoning_effort: none  # Qwen3: disable thinking for low-latency local inference
+        reasoning_effort: low
 
   - model_name: vibe-fast
     litellm_params:
-      model: openai/qwen3-14b
+      model: openai/gpt-oss-20b
       api_base: "http://127.0.0.1:1234/v1"
       api_key: lm-studio
       stream_timeout: 15
@@ -28,19 +28,21 @@ model_list:
       max_retries: 0
       max_input_tokens: 24576
       extra_body:
-        reasoning_effort: none
+        reasoning_effort: low
 
   # Research synthesis: Tavily MCP retrieves web sources, then Gemma 4 26B-A4B synthesizes locally.
   # On 16 GB VRAM (RTX 5080), configure LM Studio KV Cache Quantization = Q4/Q8 and Context = 16384.
   - model_name: vibe-research
     litellm_params:
-      model: openai/google/gemma-4-26b-a4b
+      model: openai/unsloth/gemma-4-26b-a4b-it
       api_base: "http://127.0.0.1:1234/v1"
       api_key: lm-studio
       stream_timeout: 45
       timeout: 180
       max_retries: 0
       max_input_tokens: 16384
+      extra_body:
+        reasoning_effort: none  # Gemma 4: disable thinking for bounded local synthesis latency
 
   # Tier 1: Local Embeddings (Nomic Embed Text v1.5 on miniwin)
   - model_name: vibe-embed

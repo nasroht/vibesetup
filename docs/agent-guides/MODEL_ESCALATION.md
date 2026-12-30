@@ -6,7 +6,7 @@ Use this workflow when a local task is stuck and a focused review may help. It i
 
 | Role | Environment | Model |
 | --- | --- | --- |
-| Local Worker | LiteLLM (`vibe-local` / `vibe-fast`) | Qwen3-14B (LM Studio on `miniwin`, $0 metered) |
+| Local Worker | LiteLLM (`vibe-local` / `vibe-fast`) | gpt-oss-20b (LM Studio on `miniwin`, $0 metered) |
 | Local Research | `vibe-research` CLI / `research` agent | Tavily web search → Gemma 4 26B-A4B (LM Studio on `miniwin`, $0 metered) |
 | Escalation / Review | Antigravity (native) | Google AI Pro subscription |
 

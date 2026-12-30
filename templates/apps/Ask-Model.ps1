@@ -1,11 +1,11 @@
 <#
 .SYNOPSIS
-    Query local VibeSetup mesh models (Qwen3-14B and Tavily + Gemma 4 26B-A4B research).
+    Query local VibeSetup mesh models (gpt-oss-20b and Tavily + Gemma 4 26B-A4B research).
 
 .DESCRIPTION
     Wraps the unified mesh gateway to dispatch prompts, code, and files to:
-      - local    / vibe-local     (Local RTX 5080 Qwen3-14B on miniwin)
-      - fast     / vibe-fast      (Local RTX 5080 Qwen3-14B on miniwin)
+      - local    / vibe-local     (Local RTX 5080 gpt-oss-20b on miniwin)
+      - fast     / vibe-fast      (Local RTX 5080 gpt-oss-20b on miniwin)
       - research / vibe-research  (Tavily web search + local Gemma 4 26B-A4B synthesis)
 
 .EXAMPLE

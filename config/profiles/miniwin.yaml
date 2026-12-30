@@ -5,14 +5,14 @@ tailscale_ip: 100.96.121.73
 hardware:
   gpu: "NVIDIA GeForce RTX 5080"
   vram_mb: 16303
-  system_ram_mb: 32768
+  system_ram_mb: 63030
 models:
   primary:
     name: vibe-fast
-    identifier: "qwen3-14b"
-    model_key: "qwen/qwen3-14b"
-    quant: "q4_k_m"
-    type: dense
+    identifier: "gpt-oss-20b"
+    model_key: "openai/gpt-oss-20b"
+    quant: "mxfp4"
+    type: moe
     context_length: 24576
     port: 1234
     stream_timeout: 45
@@ -20,15 +20,15 @@ models:
     vram_required_mb: 13000
   research:
     name: vibe-research
-    identifier: "google/gemma-4-26b-a4b"
-    model_key: "google/gemma-4-26b-a4b"
-    quant: "q4_k_m"
+    identifier: "unsloth/gemma-4-26b-a4b-it"
+    model_key: "unsloth/gemma-4-26b-a4b-it"
+    quant: "ud_iq4_nl"
     type: moe
     context_length: 16384
     port: 1234
     stream_timeout: 45
     timeout: 180
-    vram_required_mb: 15000
+    vram_required_mb: 13500
   image:
     name: vibe-image
     identifier: "FLUX.2-Klein-4B"

@@ -25,6 +25,7 @@ DEFAULT_PREEMPT_MODELS: tuple[str, ...] = (
     "qwen/qwen3-14b",
     "google/gemma-4-26b-a4b",
     "gemma-4-26b-a4b",
+    "unsloth/gemma-4-26b-a4b-it",
 )
 
 

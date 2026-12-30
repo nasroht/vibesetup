@@ -24,8 +24,8 @@ class MiniwinMigration(unittest.TestCase):
         self.assertNotIn("chatgpt/", source)
         self.assertNotIn("openrouter/", source)
         self.assertNotIn("OPENROUTER_API_KEY", source)
-        self.assertIn("model: openai/qwen3-14b", source)
-        self.assertIn("model: openai/google/gemma-4-26b-a4b", source)
+        self.assertIn("model: openai/gpt-oss-20b", source)
+        self.assertIn("model: openai/unsloth/gemma-4-26b-a4b-it", source)
         for relative in ("templates/configs/litellm-config-miniwin.yaml", "templates/configs/litellm-config.yaml", "config/gateway/litellm-config.yaml", "adapters/apps/litellm/litellm-config.yaml"):
             with self.subTest(relative=relative):
                 self.assertEqual((ROOT / relative).read_text(), source)

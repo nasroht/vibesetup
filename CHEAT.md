@@ -48,7 +48,7 @@ Modifiers: **`SUPER` (`Win` / `Cmd`)** and **`Alt` (`Option`)** (Cross-platform 
 ## 3. Gaming Model Offload & GPU Protection
 
 - **Game Detection**: Triggered automatically via **GameMode hooks** (Linux) and **GPU Guard** (Windows & Linux).
-- **VRAM Eviction**: Unloads `vibe-fast` (Qwen3-14B) and stops background ComfyUI batch containers whenever games launch.
+- **VRAM Eviction**: Unloads allowlisted owned LLMs (e.g. `vibe-fast` gpt-oss-20b) and stops background ComfyUI batch containers whenever games launch.
 - **VRAM Recovery**: Waits for game exit and free VRAM before restarting `vibe-fast`. ComfyUI remains strictly **on-demand** (no auto-restart).
 - **Windows Registry Helper**:
   - Disable conflicting Windows shortcuts: `powershell -File adapters/os-windows/disable-win-hotkeys.ps1`
@@ -61,7 +61,7 @@ Modifiers: **`SUPER` (`Win` / `Cmd`)** and **`Alt` (`Option`)** (Cross-platform 
 | Endpoint / Service | Port | Node | Routing / Purpose |
 | :--- | :--- | :--- | :--- |
 | **LiteLLM Gateway** | `4000` | `miniwin` (Sole Gateway) | Primary AI Gateway & Router across cluster (`http://100.96.121.73:4000/v1`) |
-| **LM Studio (Qwen3-14B)** | `1234` | `miniwin` | Ultra-fast local coding/chat engine (RTX 5080, $0 metered) |
+| **LM Studio (gpt-oss-20b)** | `1234` | `miniwin` | Ultra-fast local coding/chat engine (RTX 5080, $0 metered) |
 | **Open WebUI** | `8080` | `miniwin` | Web UI for chat, models & image generation (Dynamic `/v1/models` retrieval) |
 | **ComfyUI (Flux/Wan)** | `8188` | `miniwin` | Hardware-accelerated diffusion pipeline |
 | **Paseo Daemon** | `6767` | `miniwin` / `mac-llm` | Worktree agent controller and session runner |
@@ -75,8 +75,8 @@ Models use explicit billing prefixes to make cost transparent:
 
 | Tier / Prefix | Model Identifier | Backend Target | Cost / Billing | CLI Invocation Example |
 | :--- | :--- | :--- | :--- | :--- |
-| **Tier 1 (`vibe-`)** | `vibe-local` | LM Studio Qwen3 14B | **$0.00** (Local Silicon) | `vibe-ask -m local "question"` |
-| **Tier 1 (`vibe-`)** | `vibe-fast` | LM Studio Qwen3 14B | **$0.00** (Local Silicon) | `mods -m vibe-fast "quick question"`<br>`aichat -m litellm:vibe-fast` |
+| **Tier 1 (`vibe-`)** | `vibe-local` | LM Studio gpt-oss-20b | **$0.00** (Local Silicon) | `vibe-ask -m local "question"` |
+| **Tier 1 (`vibe-`)** | `vibe-fast` | LM Studio gpt-oss-20b | **$0.00** (Local Silicon) | `mods -m vibe-fast "quick question"`<br>`aichat -m litellm:vibe-fast` |
 | **Tier 1 (`vibe-`)** | `vibe-research` | Tavily + LM Studio Gemma 4 26B-A4B | **$0.00** Gateway (Tavily search) | `vibe-research "topic"` |
 | **Tier 1 (`vibe-`)** | `vibe-embed` | Nomic Embed Text v1.5 | **$0.00** (Local Embeddings) | Used by RAG & Vector Stores |
 | **Native Cloud** | Google AI Pro | Antigravity (Native) | Included (Subscription) | Interactive Antigravity sessions & `search_web` |

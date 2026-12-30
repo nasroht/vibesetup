@@ -45,19 +45,26 @@ func TestMiniwinGatewayIsLocalOnlyWithGemma4Research(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := map[string]string{
-		"vibe-local":    "openai/qwen3-14b",
-		"vibe-fast":     "openai/qwen3-14b",
-		"vibe-research": "openai/google/gemma-4-26b-a4b",
+		"vibe-local":    "openai/gpt-oss-20b",
+		"vibe-fast":     "openai/gpt-oss-20b",
+		"vibe-research": "openai/unsloth/gemma-4-26b-a4b-it",
 		"vibe-embed":    "openai/text-embedding-nomic-embed-text-v1.5",
 	}
 	got := map[string]string{}
+	var researchExtraBody map[string]any
 	for _, model := range config.Models {
 		m, _ := model.Params["model"].(string)
 		got[model.Name] = m
+		if model.Name == "vibe-research" {
+			researchExtraBody, _ = model.Params["extra_body"].(map[string]any)
+		}
 	}
 	for alias, target := range want {
 		if got[alias] != target {
 			t.Fatalf("%s: got %q, want %q", alias, got[alias], target)
 		}
+	}
+	if effort, _ := researchExtraBody["reasoning_effort"].(string); effort != "none" {
+		t.Fatalf("vibe-research extra_body.reasoning_effort: got %q, want %q", effort, "none")
 	}
 }

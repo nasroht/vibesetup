@@ -3,8 +3,8 @@
 ask_model.py — Unified CLI client for querying local VibeSetup mesh models.
 
 Supported Model Targets:
-  - local    / vibe-local     (Local RTX 5080 Qwen3-14B on miniwin)
-  - fast     / vibe-fast      (Local RTX 5080 Qwen3-14B on miniwin)
+  - local    / vibe-local     (Local RTX 5080 gpt-oss-20b on miniwin)
+  - fast     / vibe-fast      (Local RTX 5080 gpt-oss-20b on miniwin)
   - research / vibe-research  (Tavily web search + local Gemma 4 26B-A4B synthesis)
 
 Usage Examples:
@@ -172,7 +172,7 @@ def main():
             sys.stderr.write(f"Gateway unavailable ({gateway_err}), attempting direct local fallback...\n")
             try:
                 content, reasoning = query_chat_completions(
-                    LOCAL_LM_URL, "lm-studio", "qwen3-14b", messages,
+                    LOCAL_LM_URL, "lm-studio", "gpt-oss-20b", messages,
                     temperature=args.temperature, max_tokens=args.max_tokens
                 )
             except Exception as local_err:

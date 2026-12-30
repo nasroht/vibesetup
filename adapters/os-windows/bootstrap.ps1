@@ -108,11 +108,11 @@ if (-not $lmsExe) {
     }
 }
 if ($lmsExe) {
-    Write-Host "--> Downloading Qwen 14B Q5_K_M model non-interactively..." -ForegroundColor Yellow
-    & $lmsExe get -y qwen/qwen3-14b@q4_k_m
-    Write-Host "--> Starting LM Studio local server on port 1234 (bind: 0.0.0.0)..." -ForegroundColor Yellow
-    & $lmsExe server start --port 1234 --bind 0.0.0.0 --cors
-    Write-Host "LM Studio server active and accessible across mesh." -ForegroundColor Green
+    Write-Host "--> Downloading gpt-oss-20b (MXFP4) non-interactively..." -ForegroundColor Yellow
+    & $lmsExe get -y openai/gpt-oss-20b
+    Write-Host "--> Starting LM Studio local server on port 1234 (bind: 127.0.0.1, loopback only)..." -ForegroundColor Yellow
+    & $lmsExe server start --port 1234 --bind 127.0.0.1
+    Write-Host "LM Studio server active on loopback; LiteLLM exposes it over Tailscale." -ForegroundColor Green
 } else {
     Write-Warning "LM Studio CLI (lms) not found. Launch LM Studio once to bootstrap CLI."
 }

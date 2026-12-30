@@ -31,7 +31,7 @@ Historically, mixing local silicon, ChatGPT Plus OAuth (`chatgpt/*`), and OpenRo
 - **Host:** `miniwin` (RTX 5080 16 GB VRAM, LM Studio serving on `:1234`, LiteLLM on `100.96.121.73:4000`).
 - **Cost:** **$0.00** metered credits. Completely local, private, and unlimited.
 - **Models:**
-  - `vibe-local` / `vibe-fast`: `openai/qwen3-14b` (24,576-token context). Fast, low-latency code completion, refactoring, and routine text (`reasoning_effort: none`).
+  - `vibe-local` / `vibe-fast`: `openai/gpt-oss-20b` (24,576-token context). Fast, low-latency code completion, refactoring, and routine text (`reasoning_effort: low`).
   - `vibe-research`: `openai/google/gemma-4-26b-a4b` (16,384-token context; configure **KV Cache Quantization = Q4/Q8** in LM Studio). Used by the `vibe-research` CLI after Tavily MCP web retrieval for cited synthesis.
   - `vibe-embed`: `openai/text-embedding-nomic-embed-text-v1.5` (8,192-token context) for local 768-dim vector embeddings.
 
@@ -45,8 +45,8 @@ Historically, mixing local silicon, ChatGPT Plus OAuth (`chatgpt/*`), and OpenRo
 
 | Model Identifier | Prefix | Backend Target Engine | Metered Cost | Context Limit | Primary Client / Purpose | Legacy Aliases |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `vibe-local` | `vibe-` | LM Studio `qwen3-14b` on `miniwin` | **$0.00** | 24,576 | Direct local text/code via MCP & CLI | `gpt-4o` |
-| `vibe-fast` | `vibe-` | LM Studio `qwen3-14b` on `miniwin` | **$0.00** | 24,576 | OpenCode, Paseo, Continue, AIChat, Mods default | `fast`, `14b`, `gpt-4o-mini` |
+| `vibe-local` | `vibe-` | LM Studio `gpt-oss-20b` on `miniwin` | **$0.00** | 24,576 | Direct local text/code via MCP & CLI | `gpt-4o` |
+| `vibe-fast` | `vibe-` | LM Studio `gpt-oss-20b` on `miniwin` | **$0.00** | 24,576 | OpenCode, Paseo, Continue, AIChat, Mods default | `fast`, `14b`, `gpt-4o-mini` |
 | `vibe-research` | `vibe-` | LM Studio `google/gemma-4-26b-a4b` + Tavily | **$0.00** (Tavily free/key) | 16,384 | `vibe-research` CLI, Paseo/OpenCode Research Agent | `research`, `gemma4` |
 | `vibe-embed` | `vibe-` | LM Studio `nomic-embed-text-v1.5` | **$0.00** | 8,192 | Local semantic search, RAG | — |
 
@@ -136,7 +136,7 @@ python scripts/render_configs.py --deploy
 
 | Tier | Model | CLI Usage | Purpose |
 | :--- | :--- | :--- | :--- |
-| **Local Silicon (`vibe-`)** | `vibe-local` / `vibe-fast` | `mods -m vibe-fast "prompt"`<br>`aichat -m litellm:vibe-fast`<br>`vibe-ask -m fast "question"` | Local coding, refactoring, routine text (RTX 5080 Qwen3-14B, \$0 metered) |
+| **Local Silicon (`vibe-`)** | `vibe-local` / `vibe-fast` | `mods -m vibe-fast "prompt"`<br>`aichat -m litellm:vibe-fast`<br>`vibe-ask -m fast "question"` | Local coding, refactoring, routine text (RTX 5080 gpt-oss-20b, \$0 metered) |
 | **Local Research (`vibe-`)** | `vibe-research` | `vibe-research "topic"`<br>`vibe-ask -m research "topic"` | Tavily web search → local Gemma 4 26B-A4B synthesis (\$0 OpenRouter) |
 | **Local Embeddings (`vibe-`)** | `vibe-embed` | `litellm_embed` MCP | 768-dim local semantic embeddings (Nomic v1.5) |
 | **Native Cloud** | Google AI Pro | Antigravity native session | Complex coding, architecture, code review, built-in `search_web` |

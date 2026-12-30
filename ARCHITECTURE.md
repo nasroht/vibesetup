@@ -1,4 +1,4 @@
-> **2026-11-27 local-only + Google AI Pro standardization:** `miniwin` serves a 100% local LiteLLM gateway (`vibe-local` / `vibe-fast` Qwen3-14B, `vibe-research` Tavily + Gemma 4 26B-A4B, `vibe-embed` Nomic Embed v1.5). OpenRouter and ChatGPT Plus OAuth are retired; cloud coding and complex reasoning run natively via Google AI Pro inside Antigravity. Mac hosts are clients. Historical [2026-11-04 deployment evidence](docs/migrations/2026-11-04-miniwin-routing-deployment.md) and earlier two-host serving descriptions below are historical.
+> **2026-11-27 local-only + Google AI Pro standardization:** `miniwin` serves a 100% local LiteLLM gateway (`vibe-local` / `vibe-fast` gpt-oss-20b, `vibe-research` Tavily + Gemma 4 26B-A4B, `vibe-embed` Nomic Embed v1.5). OpenRouter and ChatGPT Plus OAuth are retired; cloud coding and complex reasoning run natively via Google AI Pro inside Antigravity. Mac hosts are clients. Historical [2026-11-04 deployment evidence](docs/migrations/2026-11-04-miniwin-routing-deployment.md) and earlier two-host serving descriptions below are historical.
 
 # VibeSetup architecture
 
@@ -20,12 +20,12 @@ Both normal client configurations retain the aliases and defaults. LiteLLM route
 
 | Host/component | Runtime verified at handoff | Limits |
 |---|---|---|
-| miniwin RTX5080 | Qwen3-14B Q4_K_M, identifier `qwen3-14b` | context24576, parallel1 |
+| miniwin RTX5080 | gpt-oss-20b MXFP4, identifier `gpt-oss-20b` | context24576, parallel1 |
 | M2 Pro Mac,32GB unified memory | Qwen3-Coder-30B-A3B MLX4bit plus Nomic embedding model | LLM context24576, parallel1 |
 | LiteLLM/Mac dispatcher | Original user jobs running; original bindings retained | gateway Tailscale IPv4; dispatcher/backend loopback |
 | Candidate, currently unloaded | Cached Qwen3.5-9B Q6_K passed6/7 full agent cases and7/7 independent patch checks | 64k loaded with~5.5GiB free VRAM;50k recall failed;32k validation NOT RUN |
 
-Windows CIM reports~61.55GiB visible system memory; node profile (`config/profiles/miniwin.yaml`, formerly inventory) still says32GiB. Do not use that profile value as verified hardware evidence.
+Windows CIM reports ~61.5 GiB visible system memory (63,030 MB physical); the node profile (`config/profiles/miniwin.yaml`) was corrected to match on 2026-12-31.
 
 ## Confidence boundaries
 
@@ -46,7 +46,7 @@ Repository generation now retains local-only routing and installs the required p
 
 Mac dispatcher source hash `ea20f51a88b5432bd5a855fe9ecc09eaf49939f20683882d1d1b0cde13ce2b3c`: all chat/completions/responses inference aliases acquire the lease, with cancellation cleanup coverage. Only its verified user LaunchAgent was restarted. A real local request returned OK from30B and left30B+Nomic resident24576/parallel1. MCP code is deployed on both hosts, preserving all service/global assignments; no MCP service restart is needed for new stdio processes. Windows cheatsheet text corrections are deployed; Mac UI private-diff patch remains pending.
 
-Gateway configuration currently routes vibe-fast to openai/qwen3-14b on miniwin:1234 and vibe-deep to openai/qwen3-coder-30b-a3b-instruct-mlx via127.0.0.1:1235, output4096, empty configured fallback lists. Bounded authenticated requests to actual Tailscale listener100.105.134.125:4000 returned OK./OK and finish stop. Bodies report aliases, so these canaries alone do not independently prove backend attribution. On Mac, mac-llm resolves127.0.0.1; the installed Mac OpenCode configuration correctly uses100.105.134.125:4000/v1. The failed loopback diagnostic is preserved; no client/global DNS change was made.
+Gateway configuration currently routes vibe-fast to openai/gpt-oss-20b on miniwin:1234 and vibe-deep to openai/qwen3-coder-30b-a3b-instruct-mlx via127.0.0.1:1235, output4096, empty configured fallback lists. Bounded authenticated requests to actual Tailscale listener100.105.134.125:4000 returned OK./OK and finish stop. Bodies report aliases, so these canaries alone do not independently prove backend attribution. On Mac, mac-llm resolves127.0.0.1; the installed Mac OpenCode configuration correctly uses100.105.134.125:4000/v1. The failed loopback diagnostic is preserved; no client/global DNS change was made.
 
 ```mermaid
 flowchart LR

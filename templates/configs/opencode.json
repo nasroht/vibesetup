@@ -19,14 +19,14 @@
       },
       "models": {
         "vibe-local": {
-          "name": "vibe-local (Win RTX 5080 Qwen3-14B)",
+          "name": "vibe-local (Win RTX 5080 gpt-oss-20b)",
           "limit": {
             "context": 24576,
             "output": 4096
           }
         },
         "vibe-fast": {
-          "name": "vibe-fast (Win RTX 5080 Qwen3-14B)",
+          "name": "vibe-fast (Win RTX 5080 gpt-oss-20b)",
           "limit": {
             "context": 24576,
             "output": 4096

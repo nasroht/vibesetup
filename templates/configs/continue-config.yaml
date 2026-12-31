@@ -2,7 +2,7 @@ name: Sovereign AI Vibe Coding Setup
 version: 1.0.0
 schema: v1
 models:
-  - name: vibe-local (RTX 5080 Qwen3-14B local)
+  - name: vibe-local (RTX 5080 gpt-oss-20b local)
     provider: openai
     model: vibe-local
     apiBase: http://100.96.121.73:4000/v1
@@ -16,7 +16,7 @@ models:
     defaultCompletionOptions:
       contextLength: 24576
       temperature: 0.2
-  - name: vibe-fast (RTX 5080 Qwen3-14B local)
+  - name: vibe-fast (RTX 5080 gpt-oss-20b local)
     provider: openai
     model: vibe-fast
     apiBase: http://100.96.121.73:4000/v1

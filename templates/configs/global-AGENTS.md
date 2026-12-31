@@ -4,13 +4,13 @@ Applies to Antigravity, OpenCode, Paseo, and Codex sessions started under this u
 
 ## The Decision Matrix (Task Fit & Inference Tiering)
 
-OpenRouter and ChatGPT Plus OAuth (`chatgpt/*`) are retired; the active user subscription is **100% Google AI Pro** (consumed natively inside Antigravity), paired with **100% local LM Studio models** on `miniwin` via the sovereign LiteLLM gateway. Mac hosts remain clients of `miniwin`; do not restore Mac model serving. Research via `vibe-research` CLI uses **Tavily web search → local Gemma 4 26B-A4B synthesis** (`openai/google/gemma-4-26b-a4b`, 16,384-token context with Q4/Q8 KV-cache quantization on RTX 5080).
+OpenRouter and ChatGPT Plus OAuth (`chatgpt/*`) are retired; the active user subscription is **100% Google AI Pro** (consumed natively inside Antigravity), paired with **100% local LM Studio models** on `miniwin` via the sovereign LiteLLM gateway. Mac hosts remain clients of `miniwin`; do not restore Mac model serving. Research via `vibe-research` CLI uses **Tavily web search → local Gemma 4 26B-A4B synthesis** (`openai/unsloth/gemma-4-26b-a4b-it`, 16,384-token context with Q4/Q8 KV-cache quantization on RTX 5080).
 
 Never activate an unapproved cloud provider silently outside Antigravity or the sovereign LiteLLM gateway.
 
 | Tier | Route | Target Engines | Intended Workloads | Metered Cost |
 | :--- | :--- | :--- | :--- | :--- |
-| **1. Local Silicon** | `vibe-local` / `vibe-fast` (`miniwin` RTX 5080; sole model gateway)<br>`vibe-research`<br>`vibe-embed` | LM Studio (`openai/qwen3-14b`, `openai/google/gemma-4-26b-a4b`, `nomic-embed-text-v1.5`) | • `vibe-local` / `vibe-fast`: routine local text & coding (24,576 ctx)<br>• `vibe-research`: Tavily web search → local Gemma 4 26B-A4B synthesis (16,384 ctx)<br>• `vibe-embed`: local 768-dim semantic embeddings | **$0.00**<br>(0 API credits) |
+| **1. Local Silicon** | `vibe-local` / `vibe-fast` (`miniwin` RTX 5080; sole model gateway)<br>`vibe-research`<br>`vibe-embed` | LM Studio (`openai/gpt-oss-20b`, `openai/unsloth/gemma-4-26b-a4b-it`, `nomic-embed-text-v1.5`) | • `vibe-local` / `vibe-fast`: routine local text & coding (24,576 ctx)<br>• `vibe-research`: Tavily web search → local Gemma 4 26B-A4B synthesis (16,384 ctx)<br>• `vibe-embed`: local 768-dim semantic embeddings | **$0.00**<br>(0 API credits) |
 | **2. Native Subscription** | Antigravity native models | Google AI Pro (native inside Antigravity) | • Interactive coding, code review, deep reasoning, multimodal inspection, and built-in `search_web` | **Included**<br>(Google AI Pro) |
 
 - **Deferred Vision Alias:** `vibe-vision` is deferred in LiteLLM; Antigravity inspects images natively via `read_file`.
@@ -58,7 +58,7 @@ Applies specifically to **Antigravity** sessions (OpenCode, Paseo, and Codex kee
 
 ## Advisory model escalation
 
-This is an advisory workflow. Preserve the 100% local LiteLLM gateway routing (`vibe-local` / `vibe-fast` Qwen3-14B, `vibe-research` Tavily → Gemma 4 26B-A4B) and Google AI Pro inside Antigravity. When a local model (`vibe-local` / `vibe-fast`) is stuck on a task, escalate to Antigravity (Google AI Pro) or human review with a sanitized handoff rather than adding metered cloud APIs. Identify the active client and actual routing honestly; if routing is unknown, state that rather than inventing it.
+This is an advisory workflow. Preserve the 100% local LiteLLM gateway routing (`vibe-local` / `vibe-fast` gpt-oss-20b, `vibe-research` Tavily → Gemma 4 26B-A4B) and Google AI Pro inside Antigravity. When a local model (`vibe-local` / `vibe-fast`) is stuck on a task, escalate to Antigravity (Google AI Pro) or human review with a sanitized handoff rather than adding metered cloud APIs. Identify the active client and actual routing honestly; if routing is unknown, state that rather than inventing it.
 
 - From the first failed repair, record the stable acceptance criterion, distinct hypothesis, scoped change and completed check. Recommend escalation after two failed counted repair/check cycles, or earlier for a repeated disproven approach or a concrete unresolved architecture decision. An unchanged rerun, missing dependency/requirement or occupied resource does not count. Investigate, ask, or report WAITING_RESOURCES with bounded backoff. Preserve counts through compaction/restart; owner changes to criteria require a linked revision, not silent counter resets.
 - Say **Escalation suggested: Antigravity (Google AI Pro)** (or human review), give the reason and unresolved question, link a sanitized handoff and propose one focused review plus verification. Await owner selection/approval unless that bounded continuation is already explicitly authorized. Never silently call unapproved external providers.

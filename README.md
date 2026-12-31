@@ -12,7 +12,7 @@ VibeSetup is the configuration, scripts and small tools behind a home AI setup t
 
 It is private infrastructure, not a product. This README is written so that a future me, or anyone with similar hardware, can rebuild the same setup. Paths, IPs, model names and ports below are the real ones from this install. Substitute your own.
 
-> **Trust order:** what is running > repository config > documentation. Many dated reports under `docs/` and `CODEX_REPORT.md` are historical. Where they disagree with this file, check the live system. A few known drifts are listed in [Known drift](#known-drift-and-gaps).
+> **Trust order:** what is running > repository config > documentation. Many dated reports under `docs/` and `CODEX_REPORT.md` are historical. Where they disagree with this file, check the live system. Open items are listed in [Known drift](#known-drift-and-gaps), and the current verified state is in [docs/status.md](docs/status.md).
 
 ---
 
@@ -86,7 +86,7 @@ There are no cloud fallbacks. Fallback lists are intentionally empty. OpenRouter
 | Item | Value |
 |---|---|
 | GPU | NVIDIA RTX 5080, 16 GB VRAM |
-| RAM | About 64 GB (the profile file says 32 GB, which is stale) |
+| RAM | 64 GB (63,030 MB reported) |
 | OS | Windows 11 |
 | Disks | `C:` for scripts and apps; `D:` for models, ComfyUI, Open WebUI data and the family archive |
 | Network | Tailscale on every device |
@@ -183,11 +183,22 @@ uv pip install --python D:\AI-Models\open-webui-env\Scripts\python.exe open-webu
 | `ENABLE_OLLAMA_API` | `False` |
 | `ENABLE_RAG_WEB_SEARCH`, `RAG_WEB_SEARCH_ENGINE` | `True`, `tavily` (key from `secrets.env`) |
 | `ENABLE_IMAGE_GENERATION`, `IMAGE_GENERATION_ENGINE`, `IMAGE_GENERATION_API_BASE_URL` | `True`, `openai`, `http://localhost:8801/v1` |
-| `WEBUI_AUTH` | **Set this to `True` for any multi-user use.** The current runner sets `False`. See [Known drift](#known-drift-and-gaps). |
+| `WEBUI_AUTH`, `ENABLE_SIGNUP`, `DEFAULT_USER_ROLE` | `True`, `False`, `pending` on fresh installs and once `auth-enabled.flag` exists in `DATA_DIR`. An install created in no-auth mode keeps `False` until you run `scripts/Enable-OpenWebUIAuth.ps1`. See [Authentication](#open-webui-authentication). |
 
 Start and stop with `start-open-webui.ps1` (`-Stop`, `-AutoStart` adds a Startup shortcut). Log: `C:\Scripts\open-webui.log`. Scripts for the Open WebUI prompts and actions are `scripts/configure_openwebui_prompt.py` and `scripts/register_openwebui_actions.py`.
 
-**Per-person setups.** Each family member gets their own account or instance, with separate chats and workspaces, that points at the same gateway and the same media backends. Image and video requests are queued and only run when the GPU is free (next section). Give children Open WebUI accounts, never the gateway master key.
+#### Open WebUI authentication
+
+Per-person accounts need auth on. The runner template turns it on for fresh installs. An install first created in no-auth mode has a single passwordless admin, and switching auth on would lock you out, so migrate it once:
+
+```powershell
+.\scripts\Enable-OpenWebUIAuth.ps1 -AdminEmail you@example.com   # stops Open WebUI, backs up webui.db, sets admin credentials, writes auth-enabled.flag
+C:\Scripts\start-open-webui.ps1
+```
+
+Then add one account per person (Admin Panel, Users). Signup stays off and any new account starts `pending`.
+
+**Per-person setups.** The family layout is two machines with a shared hub, not several Open WebUI copies on one box. The owner's Open WebUI runs on `miniwin`. The son has his own PC (RTX 3080 Ti) with his own Open WebUI, local Ollama and `vibe-kid-studio`, which offloads heavy image and video jobs to the 5080 through the family hub when the GPU is idle. Details, request flow, ports and secrets are in [docs/architecture/FAMILY_LAYOUT.md](docs/architecture/FAMILY_LAYOUT.md). Give children family-hub tokens and Open WebUI accounts, never the gateway master key.
 
 ### Images (FLUX.2 Klein)
 
@@ -208,9 +219,20 @@ C:\Scripts\start-comfyui.ps1   # -Status | -Stop | -Foreground
 - Shared weights are linked with `extra_model_paths.yaml` (`D:/AI-Models/checkpoints`, `upscalers`). Wan weights (`Wan2_1-I2V-14B-480P`, fp8) go in the ComfyUI `diffusion_models`, `text_encoders`, `vae` and `clip_vision` folders.
 - A 14B video model needs about 15 GB, so the LLM has to be unloaded first.
 
-### Family hub (`vibe-family-hub`, port 8850)
+### Family hub and kid studio (`vibe-family-hub` :8850, `vibe-kid-studio` :8860)
 
-A small Go service on the Tailscale IP. It authenticates with a bearer token (`family-hub.token`), talks to the gateway (default chat model `vibe-research`), and archives prompts to `D:\Family-Archive\<date>\` (`prompts.jsonl`, `chat-prompts.jsonl`). It runs as the scheduled task `VibeSetup-Family-Hub` through `start-family-hub.ps1`. That script refuses to start until the Tailscale IP exists, so it never falls back to a wildcard bind. **Its source is not in this repository yet.** See [Known drift](#known-drift-and-gaps).
+Both are Go and are built from this repo:
+
+```powershell
+go build -o C:\Scripts\vibe-family-hub.exe .\cmd\vibe-family-hub    # on miniwin
+go build -o vibe-kid-studio.exe .\cmd\vibe-kid-studio              # on the kid PC
+```
+
+- **Hub (miniwin).** Binds only to the Tailscale IP (it refuses `0.0.0.0`). Every route except `/v1/health` needs the family bearer token. It proxies chat to the gateway (`vibe-research`, kid-safe system prompt enforced server-side), runs FLUX and Wan jobs only when the GPU is idle (no game running, GPU under 35%, no maintenance file), and writes an append-only prompt and media archive to `D:\Family-Archive\<date>\`. It runs as `VibeSetup-Family-Hub` through `start-family-hub.ps1`, which waits for the Tailscale IP before starting.
+- **Kid studio (kid PC).** Loopback UI and OpenAI-style image endpoint on `127.0.0.1:8860`. It renders locally on the 3080 Ti (freeing Ollama VRAM first) or offloads to the hub when it is idle, filters prompts with `internal/familysafety`, and queues archive uploads for retry if `miniwin` is offline.
+- **Parent controls.** The archive is the review trail. Creating `C:\Scripts\vibe-image.maintenance` makes the hub report busy and keeps family jobs off the GPU.
+
+Full flow: [docs/architecture/FAMILY_LAYOUT.md](docs/architecture/FAMILY_LAYOUT.md).
 
 ---
 
@@ -218,11 +240,11 @@ A small Go service on the Tailscale IP. It authenticates with a bearer token (`f
 
 Everyone's priorities, highest first: the owner (gaming, interactive work) > family creative jobs > background agents.
 
-- **GPU guard** (`adapters/os-windows/gpu-guard.ps1`, `guard-lifecycle.ps1`, `guard.miniwin.json`). A scheduled task, `VibeSetup-RecoveryOnly-Guard`, runs at login and every five minutes. It runs as the normal user, with Limited privileges and one instance at a time. It watches configured processes and paths (games, `flux`, `comfyui`). When they exit, and the GPU has at least `required_free_vram_mb` free, it reloads the production LLM through the loopback LM Studio API. **It is recovery-only.** It does not start the server, rebind ports, or evict arbitrary models.
+- **GPU guard** (source of truth `templates/guards/gpu-guard.ps1`, `guard-lifecycle.ps1`, `guard.miniwin.json`; the copies in `adapters/os-windows/` are kept identical). A scheduled task, `VibeSetup-RecoveryOnly-Guard`, runs at login and every five minutes as the normal user, with Limited privileges and one instance at a time. It watches configured processes and paths (games, `flux`, `comfyui`). While one runs and `evict_on_busy` is true, it unloads **only** the owned models listed in `evict_models`. When the workload ends and at least `required_free_vram_mb` is free, it reloads the production LLM (`gpt-oss-20b`, 24,576 context) through the loopback LM Studio API and verifies its identity. **Scope is deliberately narrow.** It never starts, stops or rebinds the LM Studio server, never touches models outside the allowlist, and has no automatic failover. Widening that needs proven ownership and lifecycle first. The task name still says "RecoveryOnly" for historical reasons.
 - **Image admission** (`image_admission.py`, `scripts/Invoke-Phase3AContainment.ps1`). Image and ComfyUI entrypoints fail closed unless the lifecycle and guard ownership checks pass. Image generation is meant to run through this gate, not around it.
 - **Rule:** if the GPU is busy, a job waits with backoff. It does not fail, and it does not evict a production model for a queued task.
 
-The guard log is `C:\Scripts\gpu-guard.log`. The list of game executables is in `guard.miniwin.json`. Edit it for your own games.
+The guard log is `C:\Scripts\gpu-guard.log`. The list of game executables and the eviction allowlist are in `guard.miniwin.json`. Edit them for your own games and models.
 
 ---
 
@@ -292,7 +314,7 @@ Start-ScheduledTask VibeSetup-LiteLLM-Gateway
 - **Logs** are in `C:\Scripts\`: `gpu-guard.log`, `open-webui.log`, `comfyui.log`, `family-hub.log`.
 - **Backups:** `D:\AI-Models\open-webui-data` (the DB) and `D:\Family-Archive`. Back up `C:\Scripts` before every deploy. `C:\Scripts\backups` is used by the helper scripts.
 - **Deploying a change:** edit in the repo, run the quality gates, copy to `C:\Scripts`, restart the single owning task, and verify. Keep a rollback copy.
-- **Cheatsheet:** [CHEAT.md](CHEAT.md). **Runbook:** [OPERATIONS.md](OPERATIONS.md). **Status log:** [docs/status.md](docs/status.md).
+- **Cheatsheet:** [CHEAT.md](CHEAT.md). **Runbook:** [OPERATIONS.md](OPERATIONS.md). **Current status:** [docs/status.md](docs/status.md) (older histories are in `docs/archive/history/`).
 
 ---
 
@@ -303,7 +325,7 @@ Start-ScheduledTask VibeSetup-LiteLLM-Gateway
 | LiteLLM returns errors or timeouts | LM Studio not up or the wrong model loaded. Run `lms ps`, and check `http://127.0.0.1:1234/v1/models`. |
 | `/health/liveliness` fails from `127.0.0.1` | Expected. The gateway binds only to the Tailscale IP, so use that address. |
 | Gateway will not start | Missing `LITELLM_MASTER_KEY`. See [Secrets](#secrets). |
-| Chat slow or OOM after a game or image job | The LLM was evicted. Wait for the guard (5-minute cycle), or reload with `lms load`. Check `gpu-guard.log`. |
+| Chat slow or OOM after a game or image job | The LLM was unloaded for the workload. Wait for the guard (5-minute cycle), or reload with `lms load openai/gpt-oss-20b --identifier gpt-oss-20b --gpu max --context-length 24576 --parallel 1 -y`. Check `gpu-guard.log`. |
 | Image or video job will not start | Admission gate closed or the GPU is busy. Check the guard and `image_admission.py` output. Do not bypass it. |
 | Open WebUI cannot reach models | Wrong `OPENAI_API_BASE_URL` or key file, or Tailscale is down on that device. |
 | Open WebUI or ComfyUI not listening | They are on-demand. Start them with `start-open-webui.ps1` or `start-comfyui.ps1`. |
@@ -325,7 +347,7 @@ config/
   profiles/                      Node manifests (miniwin, mac-llm, cachy-node)
   gateway/                       LiteLLM configs
 templates/                       Rendered/deployed assets: apps/, configs/, guards/, services/
-cmd/, internal/                  Go tools: vibe-research, gateway-key, route-evidence, battery and desktop helpers
+cmd/, internal/                  Go tools: vibe-research, family-hub, kid-studio, familysafety, gateway-key, route-evidence, battery and desktop helpers
 src/vibesetup/                   Remaining Python (inference, node agent, paseo helpers); migrating to Go
 scripts/                         Operational scripts: render_configs.py, setup_video.ps1, containment, Open WebUI config
 firmware/                        Keychron K2 HE battery firmware patches (desktop extra)
@@ -365,17 +387,16 @@ Working rules for agents and humans:
 
 ## Known drift and gaps
 
-Honest list of things the next maintainer should know. Fix them as you touch the area.
+Honest list of things the next maintainer should know. Fix them as you touch the area. The current verified state is in [docs/status.md](docs/status.md).
 
-1. **Primary model naming is inconsistent.** The deployed gateway uses `gpt-oss-20b` for `vibe-local` and `vibe-fast`, but older docs (`ARCHITECTURE.md`, `UNIFIED_MODEL_ROUTING.md`, parts of `AGENTS.md`, the global policy) and `guard.miniwin.json` still say Qwen3-14B. The guard's `model_key` therefore restores a model the gateway no longer targets. Reconcile them. The gateway config is the truth for routing.
-2. **Uncommitted routing changes.** The gateway configs, `miniwin.yaml`, the guard JSON and related tests have local edits at the time of writing. Review them and commit.
-3. **Family hub source is missing.** `vibe-family-hub.exe` is deployed in `C:\Scripts` but has no `cmd/` source in this repo. Add it so the setup can be rebuilt.
-4. **Open WebUI auth.** The deployed runner sets `WEBUI_AUTH=False`. That is fine only behind Tailscale for a single trusted user. Enable auth and accounts for per-person separation.
-5. **Per-person Open WebUI isolation** is described here as the intended and in-use pattern. It is not fully encoded in repo config. Capture the actual instance and account layout.
-6. **Docs sprawl.** Dated migration and checkpoint files are evidence, not instructions. `docs/status.md` and `CODEX_REPORT.md` carry long histories. Consider archiving.
-7. **Guard scope.** The guard is recovery-only by design. Automatic eviction and failover are disabled until ownership and lifecycle are proven.
-8. **Profile hardware values** (RAM) are stale.
-9. **Docker compose files** in `adapters/apps/` are generic references. The live Windows install does not use them.
+1. **Open WebUI auth on `miniwin` is not switched on yet.** The runner template and `scripts/Enable-OpenWebUIAuth.ps1` are ready and the script was tested on a copy of the database. It needs the owner to choose an admin email and password. Until then the existing install keeps running without auth.
+2. **The son's PC is only partly documented.** Its Open WebUI settings, accounts and autostart cannot be read from `miniwin`. The list of what to capture is at the end of [docs/architecture/FAMILY_LAYOUT.md](docs/architecture/FAMILY_LAYOUT.md).
+3. **Open WebUI (`:8080`) and ComfyUI (`:8188`) bind to all interfaces.** Bind them to the Tailscale IP like the hub.
+4. **The global agent policy file (outside this repo)** still calls `vibe-local`/`vibe-fast` Qwen3-14B. Update it to `gpt-oss-20b`.
+5. **Historical docs still mention Qwen3-14B** (dated reports in `docs/archive/`, `docs/migrations/`, some test fixtures and `config/profiles/cachy-node.yaml`). They are evidence of past states. Test fixtures use the name only as a sample model id.
+6. **Old Mac-era architecture text** in `ARCHITECTURE.md` (`vibe-deep`, dispatcher, Gemini failover) is historical. Mac model serving is retired.
+7. **Docker compose files** in `adapters/apps/` are generic references. The live Windows install does not use them.
+8. **Python is still being ported to Go** (`src/vibesetup/`, parts of `scripts/`).
 
 ---
 

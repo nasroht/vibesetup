@@ -35,5 +35,5 @@ VibeSetup is a private, production-quality, local-first AI development and creat
 - Read task-specific allowed/forbidden paths, dependencies, attempt limits and safe tests. Do not let two workers claim conflicting files or reuse a stale lease without verified recovery.
 - Distinguish `WAITING_RESOURCES`, recoverable transient errors, `BLOCKED` human decisions and tested completion. A local worker cannot independently certify its own production acceptance.
 - Preserve existing mission records, immutable results and unrelated working-tree edits. Do not repeat completed scored cases merely to generate a new report.
-- Update `CODEX_REPORT.md` once after a substantial phase when the active workflow requires it. Keep authoritative checkpoints machine-resumable; never substitute a prose report for runtime acceptance.
+- Update `docs/status.md` (short, dated, verified) after a substantial phase; the old `CODEX_REPORT.md` is archived under `docs/archive/history/`. Keep authoritative checkpoints machine-resumable; never substitute a prose report for runtime acceptance.
 - Consult `docs/agent-guides/AGENT_OPERATIONS.md` only for relevant shell, model, validation, reporting or remote-access details.
